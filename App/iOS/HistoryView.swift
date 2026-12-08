@@ -59,7 +59,9 @@ private struct RunRow: View {
 
 struct RunDetailView: View {
     @EnvironmentObject private var health: HealthService
+    @EnvironmentObject private var strava: StravaService
     let run: RunSummary
+    @State private var trackPoints: [TrackPoint] = []
     @State private var route: [CLLocationCoordinate2D] = []
     @State private var routeLoaded = false
     @State private var splits: [Split] = []
@@ -118,6 +120,9 @@ struct RunDetailView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                if strava.isConnected && routeLoaded {
+                    stravaSection
+                }
                 if !run.sourceName.isEmpty {
                     Text("Recorded by \(run.sourceName)")
                         .font(.footnote)
@@ -131,10 +136,51 @@ struct RunDetailView: View {
         .task {
             let locations = await health.route(for: run.id)
             route = locations.map(\.coordinate)
-            splits = RunStats.splits(for: locations.map {
+            trackPoints = locations.map {
                 TrackPoint(timestamp: $0.timestamp, latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude, altitude: $0.altitude, horizontalAccuracy: $0.horizontalAccuracy)
-            })
+            }
+            splits = RunStats.splits(for: trackPoints)
             routeLoaded = true
         }
+    }
+
+    @ViewBuilder
+    private var stravaSection: some View {
+        switch strava.uploads[run.id] {
+        case .uploading:
+            ProgressView("Uploading to Strava")
+        case .uploaded(let activityID):
+            if let activityID, let url = URL(string: "https://www.strava.com/activities/\(activityID)") {
+                Link(destination: url) {
+                    Label("View on Strava", systemImage: "checkmark.circle.fill")
+                }
+            } else {
+                Label("Sent to Strava", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            }
+        case .failed(let message):
+            VStack(spacing: 8) {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                uploadButton(title: "Try again")
+            }
+        case nil:
+            uploadButton(title: "Upload to Strava")
+        }
+    }
+
+    private func uploadButton(title: String) -> some View {
+        Button {
+            Task {
+                let heartRates = await health.heartRates(for: run.id)
+                await strava.upload(run: run, points: trackPoints, heartRates: heartRates)
+            }
+        } label: {
+            Label(title, systemImage: "arrow.up.circle")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
     }
 }

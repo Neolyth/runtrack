@@ -76,6 +76,18 @@ final class HealthService: ObservableObject {
         return locations
     }
 
+    /// Heart rate readings taken during a run, oldest first.
+    func heartRates(for id: UUID) async -> [HeartRateSample] {
+        guard let workout = workoutsByID[id] else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let samples = (try? await descriptor.result(for: store)) ?? []
+        return samples.map { HeartRateSample(timestamp: $0.startDate, beatsPerMinute: $0.quantity.doubleValue(for: unit)) }
+    }
+
     /// Saves a run recorded on this iPhone as a workout with its route.
     func saveRun(start: Date, end: Date, distanceMeters: Double, pauses: [DateInterval], locations: [CLLocation]) async throws {
         let configuration = HKWorkoutConfiguration()

@@ -14,6 +14,8 @@ settings:
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     CURRENT_PROJECT_VERSION: "1"
+    STRAVA_CLIENT_ID: ""
+    STRAVA_CLIENT_SECRET: ""
 packages:
   RunTrackCore:
     path: Packages/RunTrackCore
@@ -35,6 +37,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [location]
+        # Filled in at build time from the build settings of the same names.
+        StravaClientID: $(STRAVA_CLIENT_ID)
+        StravaClientSecret: $(STRAVA_CLIENT_SECRET)
         NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs.
         NSHealthShareUsageDescription: RunTrack reads your runs and heart rate from Apple Health to show your history and progress.
         NSHealthUpdateUsageDescription: RunTrack saves the runs you record to Apple Health.
