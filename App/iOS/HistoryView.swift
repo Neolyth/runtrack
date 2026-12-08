@@ -62,6 +62,7 @@ struct RunDetailView: View {
     let run: RunSummary
     @State private var route: [CLLocationCoordinate2D] = []
     @State private var routeLoaded = false
+    @State private var splits: [Split] = []
 
     var body: some View {
         ScrollView {
@@ -91,6 +92,32 @@ struct RunDetailView: View {
                     StatView(title: "Avg heart rate", value: run.averageHeartRate.map { String(Int($0.rounded())) } ?? "–", unit: "bpm")
                     StatView(title: "Energy", value: run.activeEnergyKilocalories.map { String(Int($0.rounded())) } ?? "–", unit: "kcal")
                 }
+                if !splits.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Splits")
+                            .font(.headline)
+                        let slowest = splits.map(\.seconds).max() ?? 1
+                        ForEach(splits, id: \.kilometer) { split in
+                            HStack(spacing: 8) {
+                                Text("\(split.kilometer)")
+                                    .frame(width: 28, alignment: .trailing)
+                                    .foregroundStyle(.secondary)
+                                // Faster kilometers get longer bars.
+                                GeometryReader { proxy in
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .fill(.tint)
+                                        .frame(width: proxy.size.width * min(1, (slowest / max(split.seconds, 1)) * 0.6))
+                                }
+                                .frame(height: 10)
+                                Text(split.pace.formatted)
+                                    .monospacedDigit()
+                                    .frame(width: 52, alignment: .trailing)
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if !run.sourceName.isEmpty {
                     Text("Recorded by \(run.sourceName)")
                         .font(.footnote)
@@ -102,7 +129,11 @@ struct RunDetailView: View {
         .navigationTitle(run.startDate.formatted(date: .abbreviated, time: .omitted))
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            route = await health.route(for: run.id)
+            let locations = await health.route(for: run.id)
+            route = locations.map(\.coordinate)
+            splits = RunStats.splits(for: locations.map {
+                TrackPoint(timestamp: $0.timestamp, latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude, altitude: $0.altitude, horizontalAccuracy: $0.horizontalAccuracy)
+            })
             routeLoaded = true
         }
     }

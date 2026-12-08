@@ -57,23 +57,23 @@ final class HealthService: ObservableObject {
     }
 
     /// The GPS track of a run, or an empty list when it has none (for example a treadmill run).
-    func route(for id: UUID) async -> [CLLocationCoordinate2D] {
+    func route(for id: UUID) async -> [CLLocation] {
         guard let workout = workoutsByID[id] else { return [] }
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workoutRoute(HKQuery.predicateForObjects(from: workout))],
             sortDescriptors: [SortDescriptor(\.startDate)]
         )
-        var coordinates: [CLLocationCoordinate2D] = []
+        var locations: [CLLocation] = []
         do {
             for route in try await descriptor.result(for: store) {
                 for try await location in HKWorkoutRouteQueryDescriptor(route).results(for: store) {
-                    coordinates.append(location.coordinate)
+                    locations.append(location)
                 }
             }
         } catch {
             lastError = error.localizedDescription
         }
-        return coordinates
+        return locations
     }
 
     /// Saves a run recorded on this iPhone as a workout with its route.

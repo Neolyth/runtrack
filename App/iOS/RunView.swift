@@ -26,6 +26,11 @@ struct RunView: View {
                         idleControls
                     } else {
                         stats
+                        if let last = session.tracker.splits.last {
+                            Text("Kilometer \(last.kilometer) in \(last.pace.formatted)")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                         controls
                     }
                 }

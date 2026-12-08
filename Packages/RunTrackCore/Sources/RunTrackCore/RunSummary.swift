@@ -58,3 +58,23 @@ public enum RunStats {
         return order.compactMap { totals[$0] }
     }
 }
+
+extension RunStats {
+    /// Per-kilometer splits for a recorded track. A gap between fixes longer than
+    /// `pauseGap` seconds is treated as a pause, so standing at a traffic light with
+    /// the run paused does not slow down that kilometer.
+    public static func splits(for points: [TrackPoint], pauseGap: Double = 10) -> [Split] {
+        guard let first = points.first else { return [] }
+        var tracker = RunTracker()
+        tracker.start(at: first.timestamp)
+        var previous = first
+        for point in points {
+            if point.timestamp.timeIntervalSince(previous.timestamp) > pauseGap {
+                tracker.pause(at: previous.timestamp)
+                tracker.resume(at: point.timestamp)
+            }
+            if tracker.add(point) { previous = point }
+        }
+        return tracker.splits
+    }
+}
