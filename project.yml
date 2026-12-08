@@ -1,0 +1,62 @@
+# The Xcode project is generated from this file by XcodeGen (in CI: `xcodegen generate`).
+# RunTrack.xcodeproj is not committed.
+name: RunTrack
+options:
+  bundleIdPrefix: com.neolyth
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  RunTrackCore:
+    path: Packages/RunTrackCore
+targets:
+  RunTrack:
+    type: application
+    platform: iOS
+    sources: [App/iOS]
+    dependencies:
+      - package: RunTrackCore
+      - target: RunTrackWatch
+    info:
+      path: App/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: RunTrack
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack
+        TARGETED_DEVICE_FAMILY: "1"
+  RunTrackWatch:
+    type: application
+    platform: watchOS
+    sources: [App/Watch]
+    dependencies:
+      - package: RunTrackCore
+    info:
+      path: App/Watch/Info.plist
+      properties:
+        CFBundleDisplayName: RunTrack
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.neolyth.runtrack
+        # The watch app must work on a run without the phone.
+        WKRunsIndependentlyOfCompanionApp: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack.watchkitapp
+schemes:
+  RunTrack:
+    build:
+      targets:
+        RunTrack: all
