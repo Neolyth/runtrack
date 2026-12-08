@@ -1,30 +1,26 @@
 import SwiftUI
-import RunTrackCore
 
 @main
 struct RunTrackApp: App {
+    @StateObject private var health = HealthService()
+    @StateObject private var session = RunSession()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            TabView {
+                RunView()
+                    .tabItem { Label("Run", systemImage: "figure.run") }
+                HistoryView()
+                    .tabItem { Label("History", systemImage: "list.bullet") }
+                TrendsView()
+                    .tabItem { Label("Progress", systemImage: "chart.bar.fill") }
+            }
+            .environmentObject(health)
+            .environmentObject(session)
+            .task {
+                await health.requestAuthorization()
+                await health.reloadRuns()
+            }
         }
     }
-}
-
-struct ContentView: View {
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "figure.run")
-                .font(.system(size: 64))
-                .foregroundStyle(.tint)
-            Text("RunTrack")
-                .font(.largeTitle.bold())
-            Text("Sample pace: \(Pace(secondsPerKilometer: 315).formatted) /km")
-                .foregroundStyle(.secondary)
-        }
-        .padding()
-    }
-}
-
-#Preview {
-    ContentView()
 }

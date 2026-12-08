@@ -1,0 +1,132 @@
+import CoreLocation
+import Foundation
+import HealthKit
+import RunTrackCore
+
+/// Reads and writes runs in Apple Health, which is the app's record of every run,
+/// whether it was recorded on the iPhone, on the Watch or by another app.
+@MainActor
+final class HealthService: ObservableObject {
+    @Published private(set) var runs: [RunSummary] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var lastError: String?
+
+    private let store = HKHealthStore()
+    private var workoutsByID: [UUID: HKWorkout] = [:]
+
+    var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    private var shareTypes: Set<HKSampleType> {
+        [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.distanceWalkingRunning)]
+    }
+
+    private var readTypes: Set<HKObjectType> {
+        [
+            HKObjectType.workoutType(), HKSeriesType.workoutRoute(),
+            HKQuantityType(.distanceWalkingRunning), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+        ]
+    }
+
+    func requestAuthorization() async {
+        guard isAvailable else { return }
+        do {
+            try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    /// Loads running workouts from every source, newest first.
+    func reloadRuns() async {
+        guard isAvailable else { return }
+        isLoading = true
+        defer { isLoading = false }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForWorkouts(with: .running))],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
+            limit: 1000
+        )
+        do {
+            let workouts = try await descriptor.result(for: store)
+            workoutsByID = Dictionary(workouts.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
+            runs = workouts.map(Self.summary)
+            lastError = nil
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    /// The GPS track of a run, or an empty list when it has none (for example a treadmill run).
+    func route(for id: UUID) async -> [CLLocationCoordinate2D] {
+        guard let workout = workoutsByID[id] else { return [] }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workoutRoute(HKQuery.predicateForObjects(from: workout))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        )
+        var coordinates: [CLLocationCoordinate2D] = []
+        do {
+            for route in try await descriptor.result(for: store) {
+                for try await location in HKWorkoutRouteQueryDescriptor(route).results(for: store) {
+                    coordinates.append(location.coordinate)
+                }
+            }
+        } catch {
+            lastError = error.localizedDescription
+        }
+        return coordinates
+    }
+
+    /// Saves a run recorded on this iPhone as a workout with its route.
+    func saveRun(start: Date, end: Date, distanceMeters: Double, pauses: [DateInterval], locations: [CLLocation]) async throws {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .running
+        configuration.locationType = .outdoor
+
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        try await builder.beginCollection(at: start)
+
+        var events: [HKWorkoutEvent] = []
+        for pause in pauses {
+            events.append(HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: pause.start, duration: 0), metadata: nil))
+            events.append(HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: pause.end, duration: 0), metadata: nil))
+        }
+        if !events.isEmpty {
+            try await builder.addWorkoutEvents(events)
+        }
+        if distanceMeters > 0 {
+            let distance = HKQuantitySample(
+                type: HKQuantityType(.distanceWalkingRunning),
+                quantity: HKQuantity(unit: .meter(), doubleValue: distanceMeters),
+                start: start,
+                end: end
+            )
+            try await builder.addSamples([distance])
+        }
+        try await builder.endCollection(at: end)
+        guard let workout = try await builder.finishWorkout() else { return }
+
+        if !locations.isEmpty {
+            let routeBuilder = HKWorkoutRouteBuilder(healthStore: store, device: .local())
+            try await routeBuilder.insertRouteData(locations)
+            _ = try await routeBuilder.finishRoute(with: workout, metadata: nil)
+        }
+    }
+
+    private static func summary(for workout: HKWorkout) -> RunSummary {
+        let distance = workout.statistics(for: HKQuantityType(.distanceWalkingRunning))?
+            .sumQuantity()?.doubleValue(for: .meter())
+        let heartRate = workout.statistics(for: HKQuantityType(.heartRate))?
+            .averageQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
+        let energy = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+            .sumQuantity()?.doubleValue(for: .kilocalorie())
+        return RunSummary(
+            id: workout.uuid,
+            startDate: workout.startDate,
+            duration: workout.duration,
+            distanceMeters: distance ?? 0,
+            averageHeartRate: heartRate,
+            activeEnergyKilocalories: energy,
+            sourceName: workout.sourceRevision.source.name
+        )
+    }
+}

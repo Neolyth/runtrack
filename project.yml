@@ -32,6 +32,14 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs.
+        NSHealthShareUsageDescription: RunTrack reads your runs and heart rate from Apple Health to show your history and progress.
+        NSHealthUpdateUsageDescription: RunTrack saves the runs you record to Apple Health.
+    entitlements:
+      path: App/iOS/RunTrack.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack
@@ -52,6 +60,15 @@ targets:
         WKCompanionAppBundleIdentifier: com.neolyth.runtrack
         # The watch app must work on a run without the phone.
         WKRunsIndependentlyOfCompanionApp: true
+        WKBackgroundModes: [workout-processing]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs.
+        NSHealthShareUsageDescription: RunTrack reads heart rate and distance during your run.
+        NSHealthUpdateUsageDescription: RunTrack saves the runs you record to Apple Health.
+    entitlements:
+      path: App/Watch/RunTrackWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack.watchkitapp
