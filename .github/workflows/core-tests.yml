@@ -1,0 +1,17 @@
+name: Core tests
+
+# Fast, cheap check of the shared logic on Linux. The full app build is in ci.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test shared code
+        run: swift test --package-path Packages/RunTrackCore
