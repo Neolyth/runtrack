@@ -105,14 +105,14 @@ final class RunTrackerTests: XCTestCase {
     }
 
     func testSplitsFromTrackSkipPauses() {
-        // 1 km at 5:00/km, a 2 minute stop, then another 1.2 km at 5:00/km.
+        // 1 km at 5:00/km with a fix every 3 s, a 2 minute stop, then another 1.2 km at the same pace.
         var points: [TrackPoint] = []
-        for i in 0...10 { points.append(point(Double(i) * 100, Double(i) * 30)) }
-        for i in 1...12 { points.append(point(1000 + Double(i) * 100, 420 + Double(i) * 30)) }
+        for i in 0...100 { points.append(point(Double(i) * 10, Double(i) * 3)) }
+        for i in 1...120 { points.append(point(1000 + Double(i) * 10, 420 + Double(i) * 3)) }
         let splits = RunStats.splits(for: points)
-        XCTAssertEqual(splits.count, 2)
-        XCTAssertEqual(splits[0].seconds, 300, accuracy: 2)
-        XCTAssertEqual(splits[1].seconds, 300, accuracy: 2)
+        XCTAssertEqual(splits.map(\.kilometer), [1, 2])
+        XCTAssertEqual(splits.first?.seconds ?? 0, 300, accuracy: 2)
+        XCTAssertEqual(splits.last?.seconds ?? 0, 300, accuracy: 2)
         XCTAssertTrue(RunStats.splits(for: []).isEmpty)
     }
 }
