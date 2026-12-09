@@ -64,7 +64,7 @@ public enum Coach {
         lines.append("- Runs per week (last 8 weeks): \(f1(a.runsPerWeek)); weeks with 2+ runs: \(Int((a.consistency * 8).rounded())) of 8")
         lines.append("- Longest run (last 8 weeks): \(f1(a.longestRunKm)) km")
         if let vdot = a.vdot {
-            lines.append("- Estimated VDOT \(f1(vdot)) from best recent effort (\(a.bestEffortDescription ?? "")); predicted \(goal.distance.name) today: \(a.predictedTime.map(RunFormat.duration) ?? "?")")
+            lines.append("- Estimated VDOT \(f1(vdot)) from \(a.bestEffortDescription ?? "best recent effort"); predicted \(goal.distance.name) today: \(a.predictedTime.map(RunFormat.duration) ?? "?")")
         } else {
             lines.append("- Not enough runs to estimate fitness.")
         }

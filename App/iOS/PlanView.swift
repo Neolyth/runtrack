@@ -125,6 +125,16 @@ private struct PlanIntro: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
 
+                Button(action: start) {
+                    Label("Set a goal", systemImage: "target")
+                        .font(.headline)
+                        .foregroundStyle(Theme.blue)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
                 VStack(alignment: .leading, spacing: 14) {
                     IntroRow(icon: "waveform.path.ecg", title: "Starts where you are", text: "Weekly distance, long runs, pace and heart rate from your history.")
                     IntroRow(icon: "calendar", title: "A plan that adapts", text: "Each week it checks what you actually ran and adjusts the next weeks.")
@@ -133,15 +143,6 @@ private struct PlanIntro: View {
                 }
                 .card(padding: 18)
 
-                Button(action: start) {
-                    Text("Set a goal")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-                .buttonStyle(.plain)
             }
             .padding()
         }

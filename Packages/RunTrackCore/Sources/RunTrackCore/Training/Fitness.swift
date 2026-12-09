@@ -141,6 +141,9 @@ public struct FitnessAssessment: Codable, Equatable, Sendable {
 }
 
 public enum FitnessAssessor {
+    /// Training runs are not races: the best one is taken as about 4% short of an all-out effort.
+    static let trainingEffortAllowance = 1.04
+
     /// Looks at the last 12 weeks of runs before `now` and judges them against the goal.
     public static func assess(runs: [RunSummary], goal: TrainingGoal, now: Date, calendar: Calendar = .current) -> FitnessAssessment {
         let day = 86_400.0
@@ -158,12 +161,19 @@ public enum FitnessAssessor {
         let consistentWeeks = weekCounts.values.filter { $0 >= 2 }.count
 
         // Fitness from the best effort of the last 8 weeks. Training runs are rarely
-        // all-out, so this is a floor; a race or time trial sharpens it.
+        // all-out, so a small allowance is added; a recent race says more and wins.
         var bestVDOT: Double?
         var bestRun: RunSummary?
         for run in last8 where run.distanceMeters >= 3000 && run.duration >= 12 * 60 {
             guard let v = VDOT.from(meters: run.distanceMeters, seconds: run.duration), v > 20, v < 85 else { continue }
             if v > (bestVDOT ?? 0) { bestVDOT = v; bestRun = run }
+        }
+        var effortText = bestRun.map { "your \(RunFormat.kilometersShort($0.distanceMeters)) km in \(RunFormat.duration($0.duration))" }
+        bestVDOT = bestVDOT.map { $0 * trainingEffortAllowance }
+        if let meters = goal.recentRaceMeters, let seconds = goal.recentRaceSeconds,
+           let race = VDOT.from(meters: meters, seconds: seconds), race > 20, race < 85 {
+            bestVDOT = race
+            effortText = "your recent \(RunFormat.kilometersShort(meters)) km race in \(RunFormat.duration(seconds))"
         }
 
         var assessment = FitnessAssessment(
@@ -175,7 +185,7 @@ public enum FitnessAssessor {
             runsPerWeek: Double(last8.count) / 8,
             consistency: Double(consistentWeeks) / 8,
             vdot: bestVDOT.map { ($0 * 10).rounded() / 10 },
-            bestEffortDescription: bestRun.map { "\(RunFormat.kilometersShort($0.distanceMeters)) km in \(RunFormat.duration($0.duration))" },
+            bestEffortDescription: effortText,
             predictedTime: bestVDOT.map { VDOT.raceTime(meters: goal.distance.meters, vdot: $0) },
             findings: []
         )

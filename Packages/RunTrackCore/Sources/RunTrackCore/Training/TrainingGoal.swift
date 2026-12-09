@@ -15,6 +15,14 @@ public enum RaceDistance: String, Codable, CaseIterable, Sendable, Identifiable 
         }
     }
 
+    /// For tight places such as a segmented picker.
+    public var shortName: String {
+        switch self {
+        case .half: return "Half"
+        default: return name
+        }
+    }
+
     public var name: String {
         switch self {
         case .fiveK: return "5K"
@@ -86,8 +94,14 @@ public struct TrainingGoal: Codable, Equatable, Sendable {
     public var longRunWeekday: Int
     /// The race's name, such as "Vienna City Half".
     public var raceName: String
+    /// A recent race or time trial, which says more about fitness than training runs.
+    public var recentRaceMeters: Double?
+    public var recentRaceSeconds: Double?
 
-    public init(distance: RaceDistance, raceDate: Date, targetTime: Double? = nil, runsPerWeek: Int = 4, longRunWeekday: Int = 1, raceName: String = "") {
+    public init(distance: RaceDistance, raceDate: Date, targetTime: Double? = nil, runsPerWeek: Int = 4, longRunWeekday: Int = 1, raceName: String = "",
+                recentRaceMeters: Double? = nil, recentRaceSeconds: Double? = nil) {
+        self.recentRaceMeters = recentRaceMeters
+        self.recentRaceSeconds = recentRaceSeconds
         self.distance = distance
         self.raceDate = raceDate
         self.targetTime = targetTime

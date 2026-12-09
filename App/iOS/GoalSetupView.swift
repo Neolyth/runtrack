@@ -15,11 +15,18 @@ struct GoalSetupView: View {
     @State private var targetMinutes = 55
     @State private var runsPerWeek = 4
     @State private var longRunWeekday = 1
+    @State private var hasRecentRace = false
+    @State private var recentDistance: RaceDistance = .tenK
+    @State private var recentHours = 0
+    @State private var recentMinutes = 55
+    @State private var recentSeconds = 0
 
     private var goal: TrainingGoal {
         TrainingGoal(distance: distance, raceDate: raceDate,
                      targetTime: hasTarget ? Double(targetHours * 3600 + targetMinutes * 60) : nil,
-                     runsPerWeek: runsPerWeek, longRunWeekday: longRunWeekday, raceName: raceName)
+                     runsPerWeek: runsPerWeek, longRunWeekday: longRunWeekday, raceName: raceName,
+                     recentRaceMeters: hasRecentRace ? recentDistance.meters : nil,
+                     recentRaceSeconds: hasRecentRace ? Double(recentHours * 3600 + recentMinutes * 60 + recentSeconds) : nil)
     }
 
     var body: some View {
@@ -30,7 +37,7 @@ struct GoalSetupView: View {
             Form {
                 Section("Race") {
                     Picker("Distance", selection: $distance) {
-                        ForEach(RaceDistance.allCases) { Text($0.name).tag($0) }
+                        ForEach(RaceDistance.allCases) { Text($0.shortName).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .listRowSeparator(.hidden)
@@ -58,6 +65,31 @@ struct GoalSetupView: View {
                     } else {
                         Text("Without a target, the plan aims for a strong, even finish.")
                     }
+                }
+
+                Section {
+                    Toggle("I raced recently", isOn: $hasRecentRace.animation())
+                    if hasRecentRace {
+                        Picker("Race", selection: $recentDistance) {
+                            ForEach(RaceDistance.allCases) { Text($0.shortName).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        HStack(spacing: 0) {
+                            Picker("Hours", selection: $recentHours) {
+                                ForEach(0..<7) { Text("\($0) h").tag($0) }
+                            }
+                            Picker("Minutes", selection: $recentMinutes) {
+                                ForEach(0..<60) { Text("\($0) min").tag($0) }
+                            }
+                            Picker("Seconds", selection: $recentSeconds) {
+                                ForEach(0..<60) { Text("\($0) s").tag($0) }
+                            }
+                        }
+                        .pickerStyle(.wheel)
+                        .frame(height: 120)
+                    }
+                } footer: {
+                    Text("A race or time trial from the last couple of months sets your training paces more precisely than everyday runs.")
                 }
 
                 Section("Your week") {
