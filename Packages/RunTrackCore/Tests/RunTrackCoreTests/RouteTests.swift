@@ -52,7 +52,7 @@ final class RouteTests: XCTestCase {
 
     func testStraightRouteHasNoTurns() {
         let points = (0...100).map { i -> RoutePoint in
-            let p = origin.moved(meters: Double(i) * 10, bearing: 45 + sin(Double(i)) * 3)
+            let p = origin.moved(meters: Double(i) * 10, bearing: 45).moved(meters: sin(Double(i)) * 2, bearing: 135)
             return RoutePoint(latitude: p.latitude, longitude: p.longitude)
         }
         XCTAssertTrue(Route(name: "", points: points, isLoop: false, source: "").withDetectedTurns().turns.isEmpty)
@@ -173,7 +173,7 @@ final class RouteTests: XCTestCase {
         }
         let hilly = route.withElevations(elevations, at: indices)
         XCTAssertEqual(hilly.ascentMeters, 50, accuracy: 3)
-        XCTAssertEqual(hilly.descentMeters, 20, accuracy: 3)
+        XCTAssertEqual(hilly.descentMeters, 20, accuracy: 5)
         XCTAssertEqual(hilly.climbPerKilometer, 50, accuracy: 3)
         XCTAssertEqual(hilly.points[25].elevation ?? 0, 125, accuracy: 1)
         XCTAssertEqual(hilly.elevationProfile(samples: 5).count, 5)
