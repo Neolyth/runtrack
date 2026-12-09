@@ -39,7 +39,7 @@ struct RunView: View {
                 .accessibilityLabel("Close")
             }
         }
-        .onAppear { session.requestLocationPermission() }
+        .onAppear { if !AppMode.isDemo { session.requestLocationPermission() } }
         .confirmationDialog("Finish this run?", isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("Finish and save") {
                 Task { await session.finish(savingTo: health) }

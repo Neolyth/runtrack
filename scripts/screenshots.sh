@@ -15,12 +15,19 @@ shot() { # name, seconds to settle, screen
   xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" >/dev/null || return 1
   sleep "$2"
   xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
+  # Note whether the app is still running, and what it is doing if it looks stuck.
+  pid=$(pgrep -f "RunTrack.app/RunTrack" | head -n 1)
+  echo "$1: pid=${pid:-none}" >> shots/status.txt
+  if [ -n "$pid" ] && [ "${4:-}" = "sample" ]; then
+    sample "$pid" 2 -file "shots/sample-$1.txt" >/dev/null 2>&1 || true
+    head -n 120 "shots/sample-$1.txt" > "shots/sample-$1.short.txt" 2>/dev/null; rm -f "shots/sample-$1.txt"
+  fi
 }
 
 shot 1-welcome 6 welcome
 shot 2-home 5 home
-shot 3-run 12 run
-shot 4-history 5 history
+shot 4-history 6 history sample
+shot 3-run 12 run sample
 shot 5-detail 12 detail
 shot 6-progress 5 progress
 shot 7-settings 5 settings
@@ -45,7 +52,13 @@ else
   echo "Watch app or simulator not found: $(ls build/Build/Products 2>/dev/null)"
 fi
 
-# Keep the files small enough to review quickly.
-for f in shots/*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
+# Crash reports, if any, trimmed to the part that names the cause.
+for report in ~/Library/Logs/DiagnosticReports/RunTrack*.ips; do
+  [ -f "$report" ] || continue
+  python3 scripts/crash_summary.py "$report" > "shots/crash-$(basename "$report" .ips).txt" 2>&1 || head -c 6000 "$report" > "shots/crash-$(basename "$report" .ips).txt"
+done
+
+# Keep the iPhone files small enough to review quickly.
+for f in shots/[0-9]*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
 ls -la shots
 [ -f shots/2-home.png ]

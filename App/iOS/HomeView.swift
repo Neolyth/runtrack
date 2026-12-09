@@ -158,7 +158,7 @@ private struct DayBars: View {
                 VStack(spacing: 6) {
                     Capsule()
                         .fill(meters > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color(.systemGray5)))
-                        .frame(height: meters > 0 ? 10 + 34 * meters / longest : 6)
+                        .frame(width: 10, height: meters > 0 ? 14 + 30 * meters / longest : 10)
                         .frame(maxWidth: .infinity)
                     Text(symbols[(first + day) % 7])
                         .font(.caption2.weight(day == today ? .bold : .regular))
