@@ -1,0 +1,262 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// How hilly a route should be.
+public enum Terrain: String, Codable, CaseIterable, Sendable, Identifiable {
+    case any, flat, rolling, hilly
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .any: return "Any"
+        case .flat: return "Flat"
+        case .rolling: return "Rolling"
+        case .hilly: return "Hilly"
+        }
+    }
+
+    /// How well a route with this much climb per kilometer fits. Lower is better.
+    func penalty(climbPerKilometer climb: Double) -> Double {
+        switch self {
+        case .any: return 0
+        case .flat: return climb
+        case .rolling: return abs(climb - 12)
+        case .hilly: return max(0, 40 - climb)
+        }
+    }
+
+    /// Describes a route's climb in words.
+    public static func describe(climbPerKilometer climb: Double) -> String {
+        switch climb {
+        case ..<5: return "Flat"
+        case ..<15: return "Rolling"
+        default: return "Hilly"
+        }
+    }
+}
+
+/// What the runner asks for. This is the simple entry point for other features (like a
+/// training plan) that want "a route of X km from here".
+public struct RouteRequest: Codable, Equatable, Sendable {
+    public var start: GeoPoint
+    /// Wanted length in meters. With stops, the stops decide the length and this is a hint.
+    public var distanceMeters: Double
+    public var terrain: Terrain
+    /// Places the route must pass, in order.
+    public var stops: [GeoPoint]
+    /// Back to the start at the end (otherwise it ends at the last stop).
+    public var returnToStart: Bool
+
+    public init(start: GeoPoint, distanceMeters: Double, terrain: Terrain = .any, stops: [GeoPoint] = [], returnToStart: Bool = true) {
+        self.start = start
+        self.distanceMeters = distanceMeters
+        self.terrain = terrain
+        self.stops = stops
+        self.returnToStart = returnToStart
+    }
+
+    /// Whether the planner has to invent the shape of the route.
+    public var isOpenLoop: Bool { stops.isEmpty && returnToStart }
+
+    /// The points to route through, start first.
+    public var legs: [GeoPoint] {
+        [start] + stops + (returnToStart ? [start] : [])
+    }
+}
+
+/// Invents loop shapes: points on a circle that passes through the start.
+public enum LoopShape {
+    /// Paths are never straight, so a loop through points on a circle comes out about this
+    /// much longer than the circle itself.
+    public static let detourFactor = 1.3
+
+    /// Turning points for a loop of about `meters`, heading off in compass direction `bearing`.
+    /// The start itself is not included.
+    public static func waypoints(start: GeoPoint, meters: Double, bearing: Double, count: Int = 3) -> [GeoPoint] {
+        let radius = meters / detourFactor / (2 * .pi)
+        let center = start.moved(meters: radius, bearing: bearing)
+        // The start sits on the circle, opposite the bearing. Go round clockwise.
+        let startAngle = Angle.normalized(bearing + 180)
+        return (1...count).map { step in
+            let angle = startAngle + 360 * Double(step) / Double(count + 1)
+            return center.moved(meters: radius, bearing: angle)
+        }
+    }
+
+    /// Which way to send each of `count` candidate loops, spread around the compass.
+    public static func bearings(count: Int, seed: Double) -> [Double] {
+        (0..<count).map { Angle.normalized(seed + 360 * Double($0) / Double(count)) }
+    }
+}
+
+public enum RouteRanking {
+    /// Best first: close to the wanted length, and as hilly as asked.
+    public static func ranked(_ routes: [Route], for request: RouteRequest) -> [Route] {
+        routes.sorted { score($0, request) < score($1, request) }
+    }
+
+    static func score(_ route: Route, _ request: RouteRequest) -> Double {
+        // 10 % off the wanted length weighs like 10 m of climb per km too many or too few.
+        let lengthError = request.isOpenLoop ? abs(route.distanceMeters - request.distanceMeters) / max(1, request.distanceMeters) * 100 : 0
+        let terrain = route.hasElevation ? request.terrain.penalty(climbPerKilometer: route.climbPerKilometer) : 0
+        return lengthError + terrain
+    }
+
+    /// A friendly name like "8.2 km rolling loop".
+    public static func name(for route: Route) -> String {
+        let km = String(format: "%.1f km", route.distanceMeters / 1000)
+        let kind = route.hasElevation ? Terrain.describe(climbPerKilometer: route.climbPerKilometer).lowercased() + " " : ""
+        return "\(km) \(kind)\(route.isLoop ? "loop" : "route")"
+    }
+}
+
+/// openrouteservice.org: free routing on OpenStreetMap paths, with a key.
+/// Its round trips make loops of a wanted length by themselves, and it returns elevation.
+public enum OpenRouteService {
+    public enum Failure: Error, Equatable { case badResponse(String) }
+
+    /// Profile used for running: hiking prefers trails and park paths.
+    public static func profile(for terrain: Terrain) -> String {
+        terrain == .flat ? "foot-walking" : "foot-hiking"
+    }
+
+    public static func urlRequest(for request: RouteRequest, apiKey: String, seed: Int) -> URLRequest {
+        var url = URLRequest(url: URL(string: "https://api.openrouteservice.org/v2/directions/\(profile(for: request.terrain))/geojson")!)
+        url.httpMethod = "POST"
+        url.setValue(apiKey, forHTTPHeaderField: "Authorization")
+        url.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        url.setValue("application/json, application/geo+json", forHTTPHeaderField: "Accept")
+        url.httpBody = body(for: request, seed: seed)
+        url.timeoutInterval = 30
+        return url
+    }
+
+    private struct Body: Encodable {
+        struct Options: Encodable {
+            struct RoundTrip: Encodable { let length: Int; let points: Int; let seed: Int }
+            let round_trip: RoundTrip
+        }
+        let coordinates: [[Double]]
+        let elevation = true
+        let instructions = true
+        let units = "m"
+        let language = "en"
+        let options: Options?
+    }
+
+    static func body(for request: RouteRequest, seed: Int) -> Data {
+        let body: Body
+        if request.isOpenLoop {
+            body = Body(coordinates: [[request.start.longitude, request.start.latitude]],
+                        options: .init(round_trip: .init(length: Int(request.distanceMeters), points: 4, seed: seed)))
+        } else {
+            body = Body(coordinates: request.legs.map { [$0.longitude, $0.latitude] }, options: nil)
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return (try? encoder.encode(body)) ?? Data()
+    }
+
+    private struct Response: Decodable {
+        struct Failure: Decodable { let message: String? }
+        struct Feature: Decodable {
+            struct Geometry: Decodable { let coordinates: [[Double]] }
+            struct Properties: Decodable { let segments: [Segment]? }
+            struct Segment: Decodable { let steps: [Step]? }
+            struct Step: Decodable {
+                let type: Int
+                let name: String?
+                let way_points: [Int]
+                let exit_number: Int?
+            }
+            let geometry: Geometry
+            let properties: Properties?
+        }
+        let features: [Feature]?
+        let error: Failure?
+    }
+
+    /// Turns a GeoJSON directions response into a route.
+    public static func parse(_ data: Data, isLoop: Bool) throws -> Route {
+        let response: Response
+        do {
+            response = try JSONDecoder().decode(Response.self, from: data)
+        } catch {
+            throw Failure.badResponse("Unexpected answer from openrouteservice")
+        }
+        if let error = response.error { throw Failure.badResponse(error.message ?? "Routing failed") }
+        guard let feature = response.features?.first, feature.geometry.coordinates.count > 1 else {
+            throw Failure.badResponse("No route found")
+        }
+        let points = feature.geometry.coordinates.compactMap { c -> RoutePoint? in
+            guard c.count >= 2 else { return nil }
+            return RoutePoint(latitude: c[1], longitude: c[0], elevation: c.count >= 3 ? c[2] : nil)
+        }
+        var maneuvers: [RouteManeuver] = []
+        for segment in feature.properties?.segments ?? [] {
+            for step in segment.steps ?? [] {
+                guard let first = step.way_points.first, let kind = kind(forStepType: step.type) else { continue }
+                // Only the very first departure and the last arrival matter on a route with stops.
+                if kind == .depart, !maneuvers.isEmpty { continue }
+                if kind == .arrive { maneuvers.removeAll { $0.kind == .arrive } }
+                maneuvers.append(RouteManeuver(kind: kind, pointIndex: min(first, points.count - 1), street: step.name, exitNumber: step.exit_number))
+            }
+        }
+        var route = Route(name: "", points: points, maneuvers: maneuvers, isLoop: isLoop, source: "openrouteservice")
+        route.name = RouteRanking.name(for: route)
+        return route
+    }
+
+    /// The instruction types of openrouteservice.
+    static func kind(forStepType type: Int) -> TurnKind? {
+        switch type {
+        case 0: return .left
+        case 1: return .right
+        case 2: return .sharpLeft
+        case 3: return .sharpRight
+        case 4: return .slightLeft
+        case 5: return .slightRight
+        case 6: return .straight
+        case 7: return .roundabout
+        case 8: return nil // Leaving a roundabout: covered when entering it.
+        case 9: return .uTurn
+        case 10: return .arrive
+        case 11: return .depart
+        case 12: return .keepLeft
+        case 13: return .keepRight
+        default: return nil
+        }
+    }
+}
+
+/// open-meteo.com elevation: free, no key, up to 100 points per request.
+public enum ElevationLookup {
+    public static let maxPointsPerRequest = 100
+
+    public static func url(for points: [GeoPoint]) -> URL {
+        let latitudes = points.map { String(format: "%.5f", $0.latitude) }.joined(separator: ",")
+        let longitudes = points.map { String(format: "%.5f", $0.longitude) }.joined(separator: ",")
+        return URL(string: "https://api.open-meteo.com/v1/elevation?latitude=\(latitudes)&longitude=\(longitudes)")!
+    }
+
+    public static func parse(_ data: Data) throws -> [Double] {
+        struct Response: Decodable { let elevation: [Double] }
+        return try JSONDecoder().decode(Response.self, from: data).elevation
+    }
+}
+
+/// Street names out of Apple Maps step instructions like "Turn right onto Main Street".
+public enum InstructionText {
+    public static func street(from instruction: String) -> String? {
+        for marker in [" onto ", " on ", " auf ", " in die ", " in den ", " sur "] {
+            if let range = instruction.range(of: marker, options: .backwards) {
+                let name = instruction[range.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+                if !name.isEmpty { return name }
+            }
+        }
+        return nil
+    }
+}
