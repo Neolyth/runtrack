@@ -28,7 +28,10 @@ final class WatchSync: NSObject, WCSessionDelegate {
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         do {
-            try session.updateApplicationContext(pending)
+            // The context is replaced as a whole, so keep keys other features put there.
+            var context = session.applicationContext
+            context.merge(pending) { _, new in new }
+            try session.updateApplicationContext(context)
             self.pending = nil
         } catch {
             // Tried again on the next change or activation.
