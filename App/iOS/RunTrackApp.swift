@@ -8,23 +8,79 @@ struct RunTrackApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                RunView()
-                    .tabItem { Label("Run", systemImage: "figure.run") }
-                HistoryView()
-                    .tabItem { Label("History", systemImage: "list.bullet") }
-                TrendsView()
-                    .tabItem { Label("Progress", systemImage: "chart.bar.fill") }
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
+            RootView()
+                .environmentObject(health)
+                .environmentObject(session)
+                .environmentObject(strava)
+        }
+    }
+}
+
+enum AppTab: Hashable {
+    case home, history, progress, settings
+}
+
+struct RootView: View {
+    @EnvironmentObject private var health: HealthService
+    @EnvironmentObject private var session: RunSession
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("onboarded") private var onboarded = false
+    @State private var tab: AppTab = RootView.initialTab
+    @State private var showRun = AppMode.isDemo && AppMode.screen == "run"
+
+    private static var initialTab: AppTab {
+        switch AppMode.screen {
+        case "history", "detail": return .history
+        case "progress": return .progress
+        case "settings": return .settings
+        default: return .home
+        }
+    }
+
+    private var showWelcome: Bool {
+        AppMode.isDemo ? AppMode.screen == "welcome" : !onboarded
+    }
+
+    var body: some View {
+        Group {
+            if showWelcome {
+                WelcomeView { onboarded = true }
+            } else {
+                tabs
             }
-            .environmentObject(health)
-            .environmentObject(session)
-            .environmentObject(strava)
-            .task {
-                await health.requestAuthorization()
-                await health.reloadRuns()
+        }
+        .tint(Theme.blue)
+    }
+
+    private var tabs: some View {
+        TabView(selection: $tab) {
+            HomeView(startRun: { showRun = true })
+                .tabItem { Label("Home", systemImage: "house.fill") }
+                .tag(AppTab.home)
+            HistoryView()
+                .tabItem { Label("History", systemImage: "list.bullet") }
+                .tag(AppTab.history)
+            TrendsView()
+                .tabItem { Label("Progress", systemImage: "chart.bar.fill") }
+                .tag(AppTab.progress)
+            SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
+                .tag(AppTab.settings)
+        }
+        .fullScreenCover(isPresented: $showRun) {
+            RunView()
+        }
+        .task {
+            if AppMode.isDemo {
+                if AppMode.screen == "run" { session.loadDemoRun() }
+                return
             }
+            await health.requestAuthorization()
+            await health.reloadRuns()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Pick up runs the Watch recorded while the app was in the background.
+            if phase == .active { Task { await health.reloadRuns() } }
         }
     }
 }

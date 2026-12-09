@@ -1,0 +1,222 @@
+import RunTrackCore
+import SwiftUI
+
+/// The first screen: this week at a glance, and the button to start a run.
+struct HomeView: View {
+    @EnvironmentObject private var health: HealthService
+    @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
+    let startRun: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
+                    WeekCard(runs: health.runs, goalKm: weeklyGoalKm)
+                    startButton
+                    lastRun
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.background)
+            .navigationDestination(for: UUID.self) { id in
+                if let run = health.runs.first(where: { $0.id == id }) {
+                    RunDetailView(run: run)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .refreshable { await health.reloadRuns() }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text(RunFormat.greeting(at: Date()))
+                .font(.largeTitle.bold())
+        }
+        .padding(.top, 12)
+    }
+
+    private var startButton: some View {
+        Button(action: startRun) {
+            HStack(spacing: 10) {
+                Image(systemName: "figure.run")
+                    .font(.title2.weight(.bold))
+                Text("Start a run")
+                    .font(.title3.weight(.bold))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 64)
+            .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: Theme.blue.opacity(0.3), radius: 12, y: 6)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var lastRun: some View {
+        if let run = health.runs.first {
+            SectionTitle(text: "Last run")
+            NavigationLink(value: run.id) {
+                RunCard(run: run)
+            }
+            .buttonStyle(.plain)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Ready when you are", systemImage: "sparkles")
+                    .font(.headline)
+                Text("Your first run will show up here. Start one above, or record it on your Apple Watch and it appears by itself.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .card()
+        }
+    }
+}
+
+/// Progress toward the weekly goal, the week's totals, and one bar per day.
+struct WeekCard: View {
+    let runs: [RunSummary]
+    let goalKm: Double
+
+    var body: some View {
+        let now = Date()
+        let week = RunStats.weeklyTotals(for: runs, weeks: 1, endingAt: now).first
+        let distance = week?.distanceMeters ?? 0
+        let progress = goalKm > 0 ? distance / (goalKm * 1000) : 0
+        let streak = RunStats.weekStreak(for: runs, endingAt: now)
+        let days = RunStats.dailyDistances(for: runs, weekOf: now)
+
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 20) {
+                ZStack {
+                    Circle()
+                        .stroke(Color(.systemGray5), lineWidth: 12)
+                    Circle()
+                        .trim(from: 0, to: min(1, max(0.001, progress)))
+                        .stroke(Theme.gradient, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text(RunFormat.kilometersShort(distance))
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                        Text("of \(Int(goalKm)) km")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 118, height: 118)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("This week")
+                        .font(.headline)
+                    if progress >= 1 {
+                        Label("Goal reached", systemImage: "checkmark.seal.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.teal)
+                    } else {
+                        Text("\(RunFormat.kilometersShort(max(0, goalKm * 1000 - distance))) km to go")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Label("\(week?.runCount ?? 0) \((week?.runCount ?? 0) == 1 ? "run" : "runs") · \(RunFormat.hoursMinutes(week?.duration ?? 0))", systemImage: "figure.run")
+                        .font(.subheadline)
+                    if streak > 1 {
+                        Label("\(streak) week streak", systemImage: "flame.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.flame)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+
+            DayBars(distances: days)
+        }
+        .card(padding: 18)
+    }
+}
+
+/// Seven small bars, one per day of the current week.
+private struct DayBars: View {
+    let distances: [Double]
+
+    var body: some View {
+        let calendar = Calendar.current
+        let symbols = calendar.veryShortWeekdaySymbols
+        let first = calendar.firstWeekday - 1
+        let longest = max(distances.max() ?? 0, 1)
+        let today = (calendar.component(.weekday, from: Date()) - calendar.firstWeekday + 7) % 7
+
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(0..<7, id: \.self) { day in
+                let meters = day < distances.count ? distances[day] : 0
+                VStack(spacing: 6) {
+                    Capsule()
+                        .fill(meters > 0 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color(.systemGray5)))
+                        .frame(height: meters > 0 ? 10 + 34 * meters / longest : 6)
+                        .frame(maxWidth: .infinity)
+                    Text(symbols[(first + day) % 7])
+                        .font(.caption2.weight(day == today ? .bold : .regular))
+                        .foregroundStyle(day == today ? Color.primary : Color.secondary)
+                }
+            }
+        }
+        .frame(height: 64, alignment: .bottom)
+    }
+}
+
+/// One run as a card, used on the home screen and in history.
+struct RunCard: View {
+    let run: RunSummary
+
+    private var dateText: String {
+        let calendar = Calendar.current
+        let time = run.startDate.formatted(date: .omitted, time: .shortened)
+        if calendar.isDateInToday(run.startDate) { return "Today, \(time)" }
+        if calendar.isDateInYesterday(run.startDate) { return "Yesterday, \(time)" }
+        return run.startDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + ", \(time)"
+    }
+
+    private var sourceIcon: String {
+        run.sourceName.localizedCaseInsensitiveContains("watch") ? "applewatch" : "iphone"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: "figure.run")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.gradient, in: Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(RunFormat.title(for: run.startDate))
+                        .font(.headline)
+                    Text(dateText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: sourceIcon)
+                    .foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                Metric(value: RunFormat.kilometers(run.distanceMeters), label: "km")
+                Metric(value: RunFormat.duration(run.duration), label: "time")
+                Metric(value: RunFormat.pace(run.pace), label: "min/km")
+                if let heartRate = run.averageHeartRate {
+                    Metric(value: String(Int(heartRate.rounded())), label: "bpm")
+                }
+            }
+        }
+        .card()
+    }
+}

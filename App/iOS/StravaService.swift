@@ -151,7 +151,7 @@ final class StravaService: ObservableObject {
         uploads[run.id] = .uploading
         do {
             let accessToken = try await validAccessToken()
-            let name = Self.activityName(for: run.startDate)
+            let name = RunFormat.title(for: run.startDate)
             let gpx = GPXWriter.document(name: name, points: points, heartRates: heartRates)
 
             var form = MultipartForm()
@@ -206,17 +206,6 @@ final class StravaService: ObservableObject {
         var saved = UserDefaults.standard.dictionary(forKey: Self.uploadedKey) as? [String: Int] ?? [:]
         saved[id.uuidString] = activityID ?? 0
         UserDefaults.standard.set(saved, forKey: Self.uploadedKey)
-    }
-
-    private static func activityName(for date: Date) -> String {
-        let hour = Calendar.current.component(.hour, from: date)
-        switch hour {
-        case 5..<11: return "Morning Run"
-        case 11..<14: return "Lunch Run"
-        case 14..<18: return "Afternoon Run"
-        case 18..<22: return "Evening Run"
-        default: return "Night Run"
-        }
     }
 
     // MARK: Networking

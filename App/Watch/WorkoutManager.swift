@@ -22,8 +22,30 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var builder: HKLiveWorkoutBuilder?
     private var routeBuilder: HKWorkoutRouteBuilder?
 
+    /// Demo mode (launch argument `-demo YES`) shows a run in progress for screenshots.
+    static let isDemo = UserDefaults.standard.bool(forKey: "demo")
+    private var demoElapsed: Double = 0
+
     override init() {
         super.init()
+        if Self.isDemo {
+            switch UserDefaults.standard.string(forKey: "screen") ?? "" {
+            case "live":
+                phase = .running
+                distanceMeters = 4230
+                heartRate = 152
+                activeEnergyKilocalories = 284
+                demoElapsed = 1382
+            case "summary":
+                phase = .finished
+                distanceMeters = 8310
+                heartRate = 149
+                activeEnergyKilocalories = 557
+                finalElapsed = 2681
+            default:
+                break
+            }
+        }
         locationManager.delegate = self
         locationManager.activityType = .fitness
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
@@ -32,7 +54,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// Moving time so far. Read it from a view that refreshes every second.
     var elapsed: Double {
         switch phase {
-        case .running, .paused: return builder?.elapsedTime ?? 0
+        case .running, .paused: return builder?.elapsedTime ?? demoElapsed
         case .saving, .finished: return finalElapsed
         case .idle: return 0
         }
@@ -44,6 +66,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
 
     func requestAuthorization() {
+        guard !Self.isDemo else { return }
         locationManager.requestWhenInUseAuthorization()
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]

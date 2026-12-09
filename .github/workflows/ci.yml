@@ -4,14 +4,17 @@ on:
   # Mac build minutes are limited, so only build when the app itself changes.
   push:
     branches: [main]
-    paths: ['App/**', 'Packages/**', 'project.yml', '.github/workflows/ci.yml']
+    paths: ['App/**', 'Packages/*/Sources/**', 'project.yml', '.github/workflows/ci.yml', 'scripts/**']
   pull_request:
-    paths: ['App/**', 'Packages/**', 'project.yml', '.github/workflows/ci.yml']
+    paths: ['App/**', 'Packages/*/Sources/**', 'project.yml', '.github/workflows/ci.yml', 'scripts/**']
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -28,13 +31,20 @@ jobs:
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate
 
+      - name: Pick simulators
+        run: |
+          python3 scripts/pick_simulator.py iPhone >> "$GITHUB_ENV"
+          python3 scripts/pick_simulator.py Watch >> "$GITHUB_ENV"
+          cat "$GITHUB_ENV"
+
       - name: Build iPhone and Watch apps
         run: |
           set -o pipefail
           xcodebuild build \
             -project RunTrack.xcodeproj \
             -scheme RunTrack \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination "id=$IPHONE_UDID" \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || {
               grep -E "error:|error :" build.log | sort -u | head -n 80
               tail -n 25 build.log
@@ -42,3 +52,22 @@ jobs:
             }
           grep -E "warning:" build.log | grep -v "/Packages/" | sort -u | head -n 40 || true
           tail -n 3 build.log
+
+      # Screenshots of the app with demo data, pushed to the "screenshots" branch for review.
+      # Only on request: commit message containing [shots], or a manual run.
+      - name: Take screenshots
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
+        run: bash scripts/screenshots.sh
+
+      - name: Publish screenshots
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd shots
+          ls -la
+          git init -q
+          git checkout -q -b screenshots
+          git add .
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -q -m "Screenshots of $GITHUB_SHA"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots

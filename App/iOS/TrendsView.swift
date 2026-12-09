@@ -2,58 +2,131 @@ import Charts
 import RunTrackCore
 import SwiftUI
 
-/// Weekly distance and totals.
+/// Weekly distance over time, totals, and personal records.
 struct TrendsView: View {
     @EnvironmentObject private var health: HealthService
+    @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
+    @State private var range: Span = .quarter
 
-    private var weeks: [WeekTotal] {
-        RunStats.weeklyTotals(for: health.runs, weeks: 12, endingAt: Date())
+    enum Span: Int, CaseIterable, Identifiable {
+        case quarter = 12, half = 26, year = 52
+        var id: Int { rawValue }
+        var label: String {
+            switch self {
+            case .quarter: return "12 weeks"
+            case .half: return "6 months"
+            case .year: return "1 year"
+            }
+        }
     }
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    let weeks = self.weeks
-                    let thisWeek = weeks.last
-                    HStack(alignment: .top) {
-                        StatView(title: "This week", value: RunFormat.kilometers(thisWeek?.distanceMeters ?? 0), unit: "km")
-                        StatView(title: "Runs this week", value: String(thisWeek?.runCount ?? 0), unit: nil)
-                        StatView(title: "12 week total", value: RunFormat.kilometers(weeks.reduce(0) { $0 + $1.distanceMeters }), unit: "km")
+                let weeks = RunStats.weeklyTotals(for: health.runs, weeks: range.rawValue, endingAt: Date())
+                let distance = weeks.reduce(0) { $0 + $1.distanceMeters }
+                let duration = weeks.reduce(0) { $0 + $1.duration }
+                let count = weeks.reduce(0) { $0 + $1.runCount }
+                let records = RunStats.records(for: health.runs)
+
+                VStack(alignment: .leading, spacing: 16) {
+                    Picker("Range", selection: $range) {
+                        ForEach(Span.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        StatTile(icon: "ruler", tint: Theme.blue, title: "Distance", value: RunFormat.kilometersShort(distance), unit: "km")
+                        StatTile(icon: "figure.run", tint: Theme.teal, title: "Runs", value: String(count))
+                        StatTile(icon: "stopwatch", tint: Theme.climb, title: "Time", value: RunFormat.hoursMinutes(duration))
+                        StatTile(icon: "speedometer", tint: Theme.energy, title: "Average pace", value: RunFormat.pace(Pace(meters: distance, seconds: duration)), unit: "/km")
                     }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Weekly distance")
-                            .font(.headline)
-                        Chart(weeks) { week in
+                    SectionTitle(text: "Weekly distance", detail: "goal \(Int(weeklyGoalKm)) km")
+                    Chart {
+                        ForEach(weeks) { week in
                             BarMark(
                                 x: .value("Week", week.weekStart, unit: .weekOfYear),
-                                y: .value("Kilometers", week.distanceMeters / 1000)
+                                y: .value("Kilometers", week.distanceMeters / 1000),
+                                width: .ratio(0.7)
                             )
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(week.distanceMeters >= weeklyGoalKm * 1000 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.blue.opacity(0.45)))
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                         }
-                        .chartYAxisLabel("km")
-                        .frame(height: 220)
+                        RuleMark(y: .value("Goal", weeklyGoalKm))
+                            .foregroundStyle(Theme.teal)
+                            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                     }
+                    .chartYAxisLabel("km")
+                    .frame(height: 220)
+                    .card()
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Weekly time")
-                            .font(.headline)
-                        Chart(weeks) { week in
-                            BarMark(
-                                x: .value("Week", week.weekStart, unit: .weekOfYear),
-                                y: .value("Hours", week.duration / 3600)
-                            )
-                            .foregroundStyle(.orange)
+                    if !records.isEmpty {
+                        SectionTitle(text: "Personal records")
+                        VStack(spacing: 0) {
+                            if let run = records.longestRun {
+                                RecordRow(icon: "arrow.left.and.right", tint: Theme.blue, title: "Longest run", value: "\(RunFormat.kilometers(run.distanceMeters)) km", date: run.startDate)
+                            }
+                            if let run = records.fastestRun {
+                                Divider()
+                                RecordRow(icon: "bolt.fill", tint: Theme.flame, title: "Fastest pace over 5 km or more", value: "\(RunFormat.pace(run.pace)) /km", date: run.startDate)
+                            }
+                            if let run = records.longestDuration {
+                                Divider()
+                                RecordRow(icon: "stopwatch", tint: Theme.climb, title: "Longest time on your feet", value: RunFormat.duration(run.duration), date: run.startDate)
+                            }
+                            if let week = records.biggestWeek {
+                                Divider()
+                                RecordRow(icon: "calendar", tint: Theme.teal, title: "Biggest week", value: "\(RunFormat.kilometersShort(week.distanceMeters)) km", date: week.weekStart)
+                            }
                         }
-                        .chartYAxisLabel("hours")
-                        .frame(height: 180)
+                        .card(padding: 4)
+                    } else {
+                        Text("Your records appear here after your first runs.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .card()
                     }
                 }
-                .padding()
+                .padding(.horizontal)
+                .padding(.bottom, 24)
             }
+            .background(Theme.background)
             .navigationTitle("Progress")
             .refreshable { await health.reloadRuns() }
         }
+    }
+}
+
+private struct RecordRow: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let value: String
+    let date: Date
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 34, height: 34)
+                .background(tint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline)
+                Text(date.formatted(date: .abbreviated, time: .omitted))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(value)
+                .font(.system(.headline, design: .rounded))
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
     }
 }

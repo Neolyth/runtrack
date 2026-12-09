@@ -78,6 +78,21 @@ final class RunSession: ObservableObject {
         }
     }
 
+    /// Fills the session with a run in progress, for demo screenshots.
+    func loadDemoRun() {
+        let end = Date()
+        let fixes = DemoData.route(distanceMeters: 6400, duration: 2050, start: end.addingTimeInterval(-2050))
+        // Stop two thirds of the way round, so it looks like a run that is still going.
+        let done = Array(fixes.prefix(fixes.count * 2 / 3))
+        var demo = RunTracker()
+        if let first = done.first { demo.start(at: first.timestamp) }
+        for fix in done { demo.add(fix.trackPoint) }
+        tracker = demo
+        locations = done
+        coordinates = done.map(\.coordinate)
+        now = done.last?.timestamp ?? end
+    }
+
     /// Clears the finished run so a new one can start.
     func reset() {
         tracker = RunTracker()
@@ -87,14 +102,7 @@ final class RunSession: ObservableObject {
 
     private func handle(_ fixes: [CLLocation]) {
         for fix in fixes {
-            let point = TrackPoint(
-                timestamp: fix.timestamp,
-                latitude: fix.coordinate.latitude,
-                longitude: fix.coordinate.longitude,
-                altitude: fix.altitude,
-                horizontalAccuracy: fix.horizontalAccuracy
-            )
-            if tracker.add(point) {
+            if tracker.add(fix.trackPoint) {
                 locations.append(fix)
                 coordinates.append(fix.coordinate)
             }

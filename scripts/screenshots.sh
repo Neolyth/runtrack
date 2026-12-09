@@ -1,0 +1,51 @@
+#!/bin/bash
+# Launches the freshly built apps in simulators with demo data and saves screenshots to ./shots.
+# Expects IPHONE_UDID and WATCH_UDID in the environment and the build in ./build.
+set -uo pipefail
+mkdir -p shots
+APP=build/Build/Products/Debug-iphonesimulator/RunTrack.app
+WATCH_APP=build/Build/Products/Debug-watchsimulator/RunTrackWatch.app
+
+xcrun simctl boot "$IPHONE_UDID" || true
+xcrun simctl bootstatus "$IPHONE_UDID" -b
+xcrun simctl status_bar "$IPHONE_UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl install "$IPHONE_UDID" "$APP" || exit 1
+
+shot() { # name, seconds to settle, screen
+  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" >/dev/null || return 1
+  sleep "$2"
+  xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
+}
+
+shot 1-welcome 6 welcome
+shot 2-home 5 home
+shot 3-run 12 run
+shot 4-history 5 history
+shot 5-detail 12 detail
+shot 6-progress 5 progress
+shot 7-settings 5 settings
+xcrun simctl ui "$IPHONE_UDID" appearance dark || true
+shot 8-home-dark 5 home
+shot 9-detail-dark 10 detail
+xcrun simctl shutdown "$IPHONE_UDID" || true
+
+# The Watch app. Best effort: a failure here should not fail the build.
+if [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
+  xcrun simctl boot "$WATCH_UDID" || true
+  xcrun simctl bootstatus "$WATCH_UDID" -b || true
+  if xcrun simctl install "$WATCH_UDID" "$WATCH_APP"; then
+    for screen in start live summary; do
+      xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" >/dev/null || true
+      sleep 6
+      xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-$screen.png" >/dev/null 2>&1 || true
+    done
+  fi
+  xcrun simctl shutdown "$WATCH_UDID" || true
+else
+  echo "Watch app or simulator not found: $(ls build/Build/Products 2>/dev/null)"
+fi
+
+# Keep the files small enough to review quickly.
+for f in shots/*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
+ls -la shots
+[ -f shots/2-home.png ]

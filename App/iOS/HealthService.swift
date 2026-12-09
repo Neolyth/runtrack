@@ -16,6 +16,12 @@ final class HealthService: ObservableObject {
 
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
+    init() {
+        if AppMode.isDemo {
+            runs = DemoData.runs(now: Date())
+        }
+    }
+
     private var shareTypes: Set<HKSampleType> {
         [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.distanceWalkingRunning)]
     }
@@ -28,7 +34,7 @@ final class HealthService: ObservableObject {
     }
 
     func requestAuthorization() async {
-        guard isAvailable else { return }
+        guard isAvailable, !AppMode.isDemo else { return }
         do {
             try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
         } catch {
@@ -38,7 +44,7 @@ final class HealthService: ObservableObject {
 
     /// Loads running workouts from every source, newest first.
     func reloadRuns() async {
-        guard isAvailable else { return }
+        guard isAvailable, !AppMode.isDemo else { return }
         isLoading = true
         defer { isLoading = false }
         let descriptor = HKSampleQueryDescriptor(
@@ -58,6 +64,9 @@ final class HealthService: ObservableObject {
 
     /// The GPS track of a run, or an empty list when it has none (for example a treadmill run).
     func route(for id: UUID) async -> [CLLocation] {
+        if AppMode.isDemo, let run = runs.first(where: { $0.id == id }) {
+            return DemoData.route(distanceMeters: run.distanceMeters, duration: run.duration, start: run.startDate)
+        }
         guard let workout = workoutsByID[id] else { return [] }
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workoutRoute(HKQuery.predicateForObjects(from: workout))],
@@ -78,6 +87,9 @@ final class HealthService: ObservableObject {
 
     /// Heart rate readings taken during a run, oldest first.
     func heartRates(for id: UUID) async -> [HeartRateSample] {
+        if AppMode.isDemo, let run = runs.first(where: { $0.id == id }) {
+            return DemoData.heartRates(duration: run.duration, start: run.startDate, average: run.averageHeartRate ?? 150)
+        }
         guard let workout = workoutsByID[id] else { return [] }
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate))],

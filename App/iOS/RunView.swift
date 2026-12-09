@@ -2,160 +2,179 @@ import MapKit
 import RunTrackCore
 import SwiftUI
 
-/// Start a run, watch it live, and finish it.
+/// Start a run, watch it live, and finish it. Shown full screen over the tabs.
 struct RunView: View {
     @EnvironmentObject private var session: RunSession
     @EnvironmentObject private var health: HealthService
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+    @Environment(\.dismiss) private var dismiss
+    @State private var camera: MapCameraPosition = AppMode.isDemo ? .automatic : .userLocation(fallback: .automatic)
     @State private var confirmFinish = false
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                Map(position: $camera) {
-                    UserAnnotation()
-                    if session.coordinates.count > 1 {
-                        MapPolyline(coordinates: session.coordinates)
-                            .stroke(.tint, lineWidth: 5)
-                    }
+        ZStack(alignment: .bottom) {
+            Map(position: $camera) {
+                UserAnnotation()
+                if session.coordinates.count > 1 {
+                    MapPolyline(coordinates: session.coordinates)
+                        .stroke(Theme.blue, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
                 }
-                .mapControls { MapUserLocationButton() }
-
-                VStack(spacing: 20) {
-                    if session.state == .idle {
-                        idleControls
-                    } else {
-                        stats
-                        if let last = session.tracker.splits.last {
-                            Text("Kilometer \(last.kilometer) in \(last.pace.formatted)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        controls
-                    }
-                }
-                .padding()
             }
-            .navigationTitle("Run")
-            .navigationBarTitleDisplayMode(.inline)
-            .onAppear { session.requestLocationPermission() }
-            .confirmationDialog("Finish this run?", isPresented: $confirmFinish, titleVisibility: .visible) {
-                Button("Finish and save") {
-                    Task { await session.finish(savingTo: health) }
+            .mapControls { MapUserLocationButton() }
+            .safeAreaPadding(.bottom, 300)
+
+            panel
+        }
+        .overlay(alignment: .topLeading) {
+            if session.state == .idle {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
                 }
-                Button("Keep running", role: .cancel) {}
+                .padding(.leading, 16)
+                .accessibilityLabel("Close")
             }
         }
+        .onAppear { session.requestLocationPermission() }
+        .confirmationDialog("Finish this run?", isPresented: $confirmFinish, titleVisibility: .visible) {
+            Button("Finish and save") {
+                Task { await session.finish(savingTo: health) }
+            }
+            Button("Keep running", role: .cancel) {}
+        }
+        .interactiveDismissDisabled(session.state != .idle)
     }
 
-    private var idleControls: some View {
-        VStack(spacing: 12) {
-            if session.locationDenied {
-                Text("Location access is off. Turn it on for RunTrack in Settings to record a route.")
-                    .font(.footnote)
+    private var panel: some View {
+        VStack(spacing: 18) {
+            switch session.state {
+            case .idle:
+                idle
+            case .running, .paused:
+                liveStats
+                controls
+            case .finished:
+                liveStats
+                finished
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var idle: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 4) {
+                Text("Ready to run?")
+                    .font(.title2.bold())
+                Text(session.locationDenied
+                     ? "Location access is off. Turn it on for RunTrack in Settings to record your route."
+                     : "Wait a moment outdoors for a good GPS signal, then go.")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
-            Button {
+            bigButton(title: "Start", icon: "play.fill", style: AnyShapeStyle(Theme.gradient)) {
                 session.start()
-            } label: {
-                Text("Start run")
-                    .font(.title3.bold())
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
             }
-            .buttonStyle(.borderedProminent)
         }
     }
 
-    private var stats: some View {
-        HStack(alignment: .top) {
-            StatView(title: "Distance", value: RunFormat.kilometers(session.tracker.distanceMeters), unit: "km")
-            StatView(title: "Time", value: RunFormat.duration(session.elapsed), unit: nil)
-            StatView(title: "Avg pace", value: RunFormat.pace(session.pace), unit: "/km")
-        }
-    }
-
-    @ViewBuilder
-    private var controls: some View {
-        switch session.state {
-        case .running:
-            Button {
-                session.pause()
-            } label: {
-                Label("Pause", systemImage: "pause.fill")
-                    .font(.title3.bold())
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+    private var liveStats: some View {
+        VStack(spacing: 14) {
+            if session.state == .paused {
+                Text("PAUSED")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.flame)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.orange)
-        case .paused:
-            HStack(spacing: 12) {
-                Button {
-                    session.resume()
-                } label: {
-                    Label("Resume", systemImage: "play.fill")
-                        .font(.title3.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                Button(role: .destructive) {
-                    confirmFinish = true
-                } label: {
-                    Label("Finish", systemImage: "stop.fill")
-                        .font(.title3.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.bordered)
-            }
-        case .finished:
-            VStack(spacing: 12) {
-                if session.isSaving {
-                    ProgressView("Saving to Apple Health")
-                } else if let error = session.saveError {
-                    Text("Could not save to Apple Health: \(error)")
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                } else {
-                    Label("Saved to Apple Health", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                }
-                Button("Done") { session.reset() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(session.isSaving)
-            }
-        case .idle:
-            EmptyView()
-        }
-    }
-}
-
-/// One big number with a caption, used on the live screen and in run details.
-struct StatView: View {
-    let title: String
-    let value: String
-    let unit: String?
-
-    var body: some View {
-        VStack(spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value)
-                    .font(.system(.title, design: .rounded).weight(.semibold))
+            VStack(spacing: -4) {
+                Text(RunFormat.kilometers(session.tracker.distanceMeters))
+                    .font(.system(size: 72, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                if let unit {
-                    Text(unit)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Text("kilometers")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            Text(title)
+            HStack(alignment: .top) {
+                centered(value: RunFormat.duration(session.elapsed), label: "time")
+                centered(value: RunFormat.pace(session.pace), label: "avg pace /km")
+                centered(value: session.tracker.splits.last.map { $0.pace.formatted } ?? "–:––", label: "last km")
+            }
+        }
+    }
+
+    private func centered(value: String, label: String) -> some View {
+        VStack(spacing: 1) {
+            Text(value)
+                .font(.system(.title2, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        if session.state == .running {
+            bigButton(title: "Pause", icon: "pause.fill", style: AnyShapeStyle(Theme.flame)) {
+                session.pause()
+            }
+        } else {
+            HStack(spacing: 12) {
+                bigButton(title: "Finish", icon: "stop.fill", style: AnyShapeStyle(Theme.heart)) {
+                    confirmFinish = true
+                }
+                bigButton(title: "Resume", icon: "play.fill", style: AnyShapeStyle(Theme.gradient)) {
+                    session.resume()
+                }
+            }
+        }
+    }
+
+    private var finished: some View {
+        VStack(spacing: 14) {
+            if session.isSaving {
+                ProgressView("Saving to Apple Health")
+            } else if let error = session.saveError {
+                Text("Could not save to Apple Health: \(error)")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+            } else {
+                Label("Nice work. Saved to Apple Health.", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.teal)
+            }
+            bigButton(title: "Done", icon: "checkmark", style: AnyShapeStyle(Theme.gradient)) {
+                session.reset()
+                dismiss()
+            }
+            .disabled(session.isSaving)
+        }
+    }
+
+    private func bigButton(title: String, icon: String, style: AnyShapeStyle, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 58)
+                .background(style, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }

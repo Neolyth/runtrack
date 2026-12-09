@@ -9,10 +9,27 @@ struct SettingsView: View {
     @State private var isConnecting = false
     @State private var customClientID = ""
     @State private var customClientSecret = ""
+    @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Stepper(value: $weeklyGoalKm, in: 5...150, step: 5) {
+                        HStack {
+                            Label("Weekly goal", systemImage: "target")
+                            Spacer()
+                            Text("\(Int(weeklyGoalKm)) km")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                    }
+                } header: {
+                    Text("Goal")
+                } footer: {
+                    Text("The ring on the home screen fills up as you get closer to this distance each week.")
+                }
+
                 Section {
                     if strava.isConnected {
                         Label("Connected to Strava", systemImage: "checkmark.circle.fill")
@@ -64,6 +81,12 @@ struct SettingsView: View {
                 } footer: {
                     Text("Only needed if Strava refuses your account. Create an application at strava.com/settings/api with the callback domain localhost, then enter its Client ID and Client Secret here. Changing this disconnects Strava.")
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Text("RunTrack \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 8)
             }
             .navigationTitle("Settings")
             .onAppear { customClientID = strava.customClientID }
