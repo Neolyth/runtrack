@@ -153,7 +153,7 @@ final class TrainingPlanTests: XCTestCase {
         XCTAssertEqual(session.steps.filter { $0.kind == .run }.count, 5)
         XCTAssertEqual(session.steps.filter { $0.kind == .recover }.count, 4)
         XCTAssertEqual(Set(session.steps.map(\.id)).count, session.steps.count)
-        XCTAssertEqual(session.distanceKm, 8, accuracy: 0.6)
+        XCTAssertEqual(session.distanceKm, 9, accuracy: 0.6) // 3.5 km warm up and cool down, 4 km of reps, about 1.3 km of jogs
     }
 
     func testSixRunsAWeekWithSaturdayLongRun() {

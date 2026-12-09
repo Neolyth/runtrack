@@ -31,9 +31,15 @@ shot 4-history 8 history
 shot 5-detail 12 detail
 shot 6-progress 5 progress
 shot 7-settings 5 settings
+shot 10-plan 8 plan
+shot 11-session 8 session
+shot 12-coach 6 coach
+shot 13-goal 8 goal
+shot 14-plan-intro 5 plan-empty
 xcrun simctl ui "$IPHONE_UDID" appearance dark || true
 shot 8-home-dark 5 home
 shot 9-detail-dark 10 detail
+shot 15-plan-dark 8 plan
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
 # The Watch app. Best effort: a failure here should not fail the build.
@@ -41,7 +47,7 @@ if [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
   xcrun simctl boot "$WATCH_UDID" || true
   xcrun simctl bootstatus "$WATCH_UDID" -b || true
   if xcrun simctl install "$WATCH_UDID" "$WATCH_APP"; then
-    for screen in start live summary; do
+    for screen in start guided live summary; do
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-$screen.png" >/dev/null 2>&1 || true
