@@ -15,19 +15,19 @@ shot() { # name, seconds to settle, screen
   xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" >/dev/null || return 1
   sleep "$2"
   xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
-  # Note whether the app is still running, and what it is doing if it looks stuck.
-  pid=$(pgrep -f "RunTrack.app/RunTrack" | head -n 1)
-  echo "$1: pid=${pid:-none}" >> shots/status.txt
-  if [ -n "$pid" ] && [ "${4:-}" = "sample" ]; then
-    sample "$pid" 2 -file "shots/sample-$1.txt" >/dev/null 2>&1 || true
-    head -n 120 "shots/sample-$1.txt" > "shots/sample-$1.short.txt" 2>/dev/null; rm -f "shots/sample-$1.txt"
-  fi
+  # A busy simulator can take a while to draw the first frame. An almost empty
+  # image means it has not yet, so wait and take it again.
+  for attempt in 1 2 3; do
+    [ "$(stat -f%z "shots/$1.png" 2>/dev/null || echo 0)" -gt 120000 ] && break
+    sleep 8
+    xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
+  done
 }
 
 shot 1-welcome 6 welcome
-shot 2-home 5 home
-shot 4-history 6 history sample
-shot 3-run 12 run sample
+shot 2-home 8 home
+shot 3-run 12 run
+shot 4-history 8 history
 shot 5-detail 12 detail
 shot 6-progress 5 progress
 shot 7-settings 5 settings

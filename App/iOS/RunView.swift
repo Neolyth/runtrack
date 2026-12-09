@@ -64,7 +64,7 @@ struct RunView: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }
