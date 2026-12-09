@@ -5,6 +5,7 @@ struct RunTrackApp: App {
     @StateObject private var health = HealthService()
     @StateObject private var session = RunSession()
     @StateObject private var strava = StravaService()
+    @StateObject private var routes = RouteStore(demo: AppMode.isDemo)
 
     var body: some Scene {
         WindowGroup {
@@ -12,12 +13,13 @@ struct RunTrackApp: App {
                 .environmentObject(health)
                 .environmentObject(session)
                 .environmentObject(strava)
+                .environmentObject(routes)
         }
     }
 }
 
 enum AppTab: Hashable {
-    case home, history, progress, settings
+    case home, routes, history, progress, settings
 }
 
 struct RootView: View {
@@ -26,13 +28,14 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("onboarded") private var onboarded = false
     @State private var tab: AppTab = RootView.initialTab
-    @State private var showRun = AppMode.isDemo && AppMode.screen == "run"
+    @State private var showRun = AppMode.isDemo && (AppMode.screen == "run" || AppMode.screen == "run-route")
 
     private static var initialTab: AppTab {
         switch AppMode.screen {
         case "history", "detail": return .history
         case "progress": return .progress
         case "settings": return .settings
+        case "routes", "route-plan", "route-detail": return .routes
         default: return .home
         }
     }
@@ -57,6 +60,12 @@ struct RootView: View {
             HomeView(startRun: { showRun = true })
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(AppTab.home)
+            RoutesView(runRoute: { route in
+                session.route = route
+                showRun = true
+            })
+                .tabItem { Label("Routes", systemImage: "map.fill") }
+                .tag(AppTab.routes)
             HistoryView()
                 .tabItem { Label("History", systemImage: "list.bullet") }
                 .tag(AppTab.history)
@@ -72,7 +81,7 @@ struct RootView: View {
         }
         .task {
             if AppMode.isDemo {
-                if AppMode.screen == "run" { session.loadDemoRun() }
+                if AppMode.screen == "run" || AppMode.screen == "run-route" { session.loadDemoRun() }
                 return
             }
             await health.requestAuthorization()

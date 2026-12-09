@@ -15,12 +15,23 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// Moving time of the finished run, kept for the summary screen.
     @Published private(set) var finalElapsed: Double = 0
     @Published private(set) var errorMessage: String?
+    /// The planned route to follow, chosen before the run starts.
+    @Published var route: Route?
+    /// Where the runner is on the route, while following one.
+    @Published private(set) var guidance: GuidanceStatus?
+    /// The path run so far, for the map.
+    @Published private(set) var trail: [CLLocationCoordinate2D] = []
+    @Published var voiceOn = RouteVoice.isEnabled {
+        didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
+    }
 
     private let store = HKHealthStore()
     private let locationManager = CLLocationManager()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var routeBuilder: HKWorkoutRouteBuilder?
+    private var guide: RouteGuide?
+    private let voice = RouteVoice()
 
     /// Demo mode (launch argument `-demo YES`) shows a run in progress for screenshots.
     static let isDemo = UserDefaults.standard.bool(forKey: "demo")
@@ -36,6 +47,16 @@ final class WorkoutManager: NSObject, ObservableObject {
                 heartRate = 152
                 activeEnergyKilocalories = 284
                 demoElapsed = 1382
+            case "nav", "map":
+                let demo = DemoRoutes.guideInProgress()
+                phase = .running
+                route = demo.guide.route
+                guide = demo.guide
+                guidance = demo.guide.status
+                trail = demo.fixes.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+                distanceMeters = demo.guide.status.progressMeters
+                heartRate = 148
+                demoElapsed = demo.guide.status.progressMeters / 3
             case "summary":
                 phase = .finished
                 distanceMeters = 8310
@@ -95,6 +116,15 @@ final class WorkoutManager: NSObject, ObservableObject {
 
             distanceMeters = 0
             heartRate = 0
+            trail = []
+            if let route {
+                guide = RouteGuide(route: route)
+                guidance = guide?.status
+                voice.prepare()
+            } else {
+                guide = nil
+                guidance = nil
+            }
             activeEnergyKilocalories = 0
             finalElapsed = 0
             errorMessage = nil
@@ -122,12 +152,17 @@ final class WorkoutManager: NSObject, ObservableObject {
         finalElapsed = builder?.elapsedTime ?? 0
         phase = .saving
         locationManager.stopUpdatingLocation()
+        voice.stop()
         session.end()
     }
 
     /// Back to the start screen after the summary.
     func dismissSummary() {
         phase = .idle
+        route = nil
+        guide = nil
+        guidance = nil
+        trail = []
     }
 
     private func finishSaving(at date: Date) {
@@ -202,6 +237,20 @@ extension WorkoutManager: CLLocationManagerDelegate {
         let usable = locations.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 50 }
         guard !usable.isEmpty else { return }
         routeBuilder?.insertRouteData(usable) { _, _ in }
+        DispatchQueue.main.async { self.follow(usable) }
+    }
+
+    /// Moves along the planned route and speaks what comes next.
+    private func follow(_ fixes: [CLLocation]) {
+        trail += fixes.map(\.coordinate)
+        guard phase == .running, var current = guide else { return }
+        for fix in fixes {
+            let point = TrackPoint(timestamp: fix.timestamp, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
+                                   altitude: fix.altitude, horizontalAccuracy: fix.horizontalAccuracy)
+            for cue in current.update(with: point) { voice.announce(cue) }
+        }
+        guide = current
+        guidance = current.status
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
