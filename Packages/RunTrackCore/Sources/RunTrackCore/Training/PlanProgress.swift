@@ -1,0 +1,158 @@
+import Foundation
+
+public enum SessionStatus: Equatable, Sendable {
+    case done(RunSummary)
+    case missed
+    case today
+    case upcoming
+
+    public var run: RunSummary? {
+        if case .done(let run) = self { return run }
+        return nil
+    }
+}
+
+extension TrainingPlan {
+    /// Which planned sessions were run. A run on the session's day counts, or one a day
+    /// either side when that day has no session of its own. Each run counts once.
+    public func statuses(runs: [RunSummary], now: Date, calendar: Calendar = .current) -> [UUID: SessionStatus] {
+        let today = calendar.startOfDay(for: now)
+        let sessions = allSessions
+        let candidates = runs.filter { $0.distanceMeters >= 1000 }.sorted { $0.startDate < $1.startDate }
+        var used = Set<UUID>()
+        var matched: [UUID: RunSummary] = [:]
+        let plannedDays = Set(sessions.map { calendar.startOfDay(for: $0.date) })
+
+        for session in sessions {
+            if let run = candidates.first(where: { !used.contains($0.id) && calendar.isDate($0.startDate, inSameDayAs: session.date) }) {
+                used.insert(run.id)
+                matched[session.id] = run
+            }
+        }
+        for session in sessions where matched[session.id] == nil {
+            let run = candidates.first { run in
+                guard !used.contains(run.id) else { return false }
+                let day = calendar.startOfDay(for: run.startDate)
+                let gap = abs(calendar.dateComponents([.day], from: calendar.startOfDay(for: session.date), to: day).day ?? 99)
+                return gap == 1 && !plannedDays.contains(day)
+            }
+            if let run {
+                used.insert(run.id)
+                matched[session.id] = run
+            }
+        }
+
+        var result: [UUID: SessionStatus] = [:]
+        for session in sessions {
+            let day = calendar.startOfDay(for: session.date)
+            if let run = matched[session.id] {
+                result[session.id] = .done(run)
+            } else if day < today {
+                result[session.id] = .missed
+            } else if day == today {
+                result[session.id] = .today
+            } else {
+                result[session.id] = .upcoming
+            }
+        }
+        return result
+    }
+
+    /// Kilometers run in a plan week, whether or not they matched a session.
+    public func kilometersRun(in week: PlanWeek, runs: [RunSummary], calendar: Calendar = .current) -> Double {
+        guard let interval = calendar.dateInterval(of: .weekOfYear, for: week.startDate) else { return 0 }
+        return runs.filter { interval.contains($0.startDate) }.reduce(0) { $0 + $1.distanceMeters } / 1000
+    }
+
+    /// Whole weeks until race day.
+    public func weeksToGo(from now: Date, calendar: Calendar = .current) -> Int {
+        max(0, calendar.dateComponents([.weekOfYear], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: goal.raceDate)).weekOfYear ?? 0)
+    }
+
+    public func daysToGo(from now: Date, calendar: Calendar = .current) -> Int {
+        max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: goal.raceDate)).day ?? 0)
+    }
+}
+
+extension PlanGenerator {
+    /// Once a week, looks at what was actually run last week and reshapes the rest of the
+    /// plan: hold the load after a light week, ease back after a missed one, and update
+    /// paces when the runs show more speed. Sessions already in the past stay as they were.
+    public static func adapt(_ plan: TrainingPlan, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> TrainingPlan {
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return plan }
+        if let last = plan.lastAdaptedWeek, last >= thisWeek { return plan }
+        var plan = plan
+        plan.lastAdaptedWeek = thisWeek
+        guard let current = plan.weeks.firstIndex(where: { calendar.isDate($0.startDate, inSameDayAs: thisWeek) }), current > 0 else { return plan }
+
+        let previous = plan.weeks[current - 1]
+        let statuses = plan.statuses(runs: runs, now: now, calendar: calendar)
+        let planned = max(0.1, previous.plannedKm)
+        let done = plan.kilometersRun(in: previous, runs: runs, calendar: calendar)
+        let compliance = done / planned
+        let longSession = previous.sessions.first { $0.kind == .long }
+        let longDone = longSession.map { statuses[$0.id]?.run != nil } ?? true
+        let doneSessions = previous.sessions.filter { statuses[$0.id]?.run != nil }.count
+
+        // The load of the last normal (not recovery) week is the level to continue from.
+        let levelWeek = plan.weeks[..<current].last { !$0.isRecoveryWeek && $0.phase != .taper && $0.phase != .race } ?? previous
+        var levelKm = levelWeek.plannedKm
+        if levelWeek.number == 1 {
+            // The first week may have started mid-week and be shorter than the runner's real load.
+            levelKm = max(levelKm, startingLoad(assessment: plan.assessment, goal: plan.goal).km)
+        }
+        let levelLong = levelWeek.sessions.first { $0.kind == .long }?.distanceKm ?? 5
+        var rampKm = true, rampLong = true
+        let doneText = "\(String(format: "%.0f", done)) of \(String(format: "%.0f", planned)) km, \(doneSessions) of \(previous.sessions.count) sessions"
+        var notes: [String] = []
+
+        if compliance >= 0.85 {
+            if !longDone {
+                rampLong = false
+                notes.append("Week \(previous.number): \(doneText), but no long run. This week's long run stays the same length instead of growing.")
+            } else if compliance > 1.3 {
+                notes.append("Week \(previous.number): \(doneText). More than planned, nice! The plan still builds gradually to keep injuries away.")
+            } else {
+                notes.append("Week \(previous.number): \(doneText). On track, so the plan builds as intended.")
+            }
+        } else if compliance >= 0.55 {
+            rampKm = false
+            rampLong = longDone
+            notes.append("Week \(previous.number): \(doneText). This week repeats the same load instead of building, so nothing gets rushed.")
+        } else {
+            rampKm = false
+            rampLong = false
+            levelKm *= 0.8
+            notes.append("Week \(previous.number) was light (\(doneText)). This week eases back in at about 80% before building again.")
+        }
+
+        let assessment = FitnessAssessor.assess(runs: runs, goal: plan.goal, now: now, calendar: calendar)
+        if let newVDOT = assessment.vdot {
+            if newVDOT >= plan.paces.vdot + 0.5 {
+                plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)
+                notes.append("Your recent runs show more speed, so session paces are a little quicker from now on (easy \(plan.paces.easy.formatted) /km).")
+            } else if newVDOT <= plan.paces.vdot - 2 && compliance < 0.55 {
+                plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)
+                notes.append("Paces are eased a little to match how your recent runs went.")
+            }
+        }
+        plan.assessment = assessment
+
+        let starts = plan.weeks.map(\.startDate)
+        let phases = plan.weeks.map(\.phase)
+        let topKm = plan.weeks[..<current].map(\.plannedKm).max() ?? levelKm
+        let topLong = plan.weeks[..<current].flatMap(\.sessions).filter { $0.kind == .long }.map(\.distanceKm).max() ?? levelLong
+        var rebuilt = buildWeeks(goal: plan.goal, assessment: assessment, paces: plan.paces, starts: starts, phases: phases,
+                                 from: current, baselineKm: levelKm, baselineLong: levelLong, rampKm: rampKm, rampLong: rampLong,
+                                 peakSoFarKm: topKm, peakSoFarLong: topLong, earliest: now, calendar: calendar)
+        // Keep what is already behind us in the current week.
+        let today = calendar.startOfDay(for: now)
+        if !rebuilt.isEmpty {
+            let kept = plan.weeks[current].sessions.filter { $0.date < today }
+            rebuilt[0].sessions = (kept + rebuilt[0].sessions).sorted { $0.date < $1.date }
+        }
+        plan.weeks = Array(plan.weeks[..<current]) + rebuilt
+        plan.adjustments.append(contentsOf: notes.map { PlanAdjustment(date: now, text: $0) })
+        return plan
+    }
+}
