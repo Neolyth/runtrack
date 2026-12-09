@@ -2,12 +2,17 @@ import Foundation
 import RunTrackCore
 import WatchConnectivity
 
-/// Copies saved routes from the iPhone to the Watch, so they can be followed on a run without the phone.
+/// The one WatchConnectivity delegate of the app. Copies saved routes from the iPhone to the
+/// Watch, so they can be followed on a run without the phone. Other features share it:
+/// put values in the application context with `updateContext`, and read them on the Watch
+/// with `onContext`. Only one object may be the session's delegate, so do not make another.
 final class RouteSync: NSObject, WCSessionDelegate {
     static let shared = RouteSync()
 
     /// Called on the Watch when a new list of routes arrives.
     var onReceiveRoutes: (([Route]) -> Void)?
+    /// Called on the Watch with the whole application context whenever it changes.
+    var onContext: [([String: Any]) -> Void] = []
     private var waiting: [Route]?
     private var activated = false
 
@@ -34,8 +39,15 @@ final class RouteSync: NSObject, WCSessionDelegate {
             transfer.cancel()
         }
         session.transferFile(url, metadata: ["kind": "routes"])
-        let key = UserDefaults.standard.string(forKey: "openRouteServiceKey") ?? ""
-        try? session.updateApplicationContext(["openRouteServiceKey": key])
+        updateContext(["openRouteServiceKey": UserDefaults.standard.string(forKey: "openRouteServiceKey") ?? ""])
+    }
+
+    /// Sets some keys of the application context and keeps the others.
+    func updateContext(_ values: [String: Any]) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        var context = WCSession.default.applicationContext
+        for (key, value) in values { context[key] = value }
+        try? WCSession.default.updateApplicationContext(context)
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -64,6 +76,7 @@ final class RouteSync: NSObject, WCSessionDelegate {
         if let key = applicationContext["openRouteServiceKey"] as? String {
             UserDefaults.standard.set(key, forKey: "openRouteServiceKey")
         }
+        for handler in onContext { handler(applicationContext) }
     }
     #endif
 }
