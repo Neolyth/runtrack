@@ -1,9 +1,13 @@
 name: Localization
 
 # Exports every text of the iPhone and Watch apps the way Xcode sees it (one XLIFF file per
-# language) and lists what still has no translation. Manual only: it is a Mac build.
+# language) and lists what still has no translation. It is a Mac build, so it runs only by hand
+# or when a work branch changes the translations.
 on:
   workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['**/*.xcstrings', '.github/workflows/localization.yml']
 
 jobs:
   export:
