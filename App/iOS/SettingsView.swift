@@ -10,6 +10,8 @@ struct SettingsView: View {
     @State private var customClientID = ""
     @State private var customClientSecret = ""
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
+    @AppStorage("voiceGuidance") private var voiceGuidance = true
+    @AppStorage("openRouteServiceKey") private var openRouteServiceKey = ""
 
     var body: some View {
         NavigationStack {
@@ -80,6 +82,20 @@ struct SettingsView: View {
                     Text("Your own Strava API application")
                 } footer: {
                     Text("Only needed if Strava refuses your account. Create an application at strava.com/settings/api with the callback domain localhost, then enter its Client ID and Client Secret here. Changing this disconnects Strava.")
+                }
+
+                Section {
+                    Toggle(isOn: $voiceGuidance) {
+                        Label("Spoken directions", systemImage: "speaker.wave.2.fill")
+                    }
+                    TextField("openrouteservice key (optional)", text: $openRouteServiceKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote.monospaced())
+                } header: {
+                    Text("Routes")
+                } footer: {
+                    Text("Routes are planned with Apple Maps walking paths. With a free key from openrouteservice.org they come from OpenStreetMap instead, which knows more park and forest trails.")
                 }
             }
             .safeAreaInset(edge: .bottom) {

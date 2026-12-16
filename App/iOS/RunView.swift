@@ -14,6 +14,19 @@ struct RunView: View {
         ZStack(alignment: .bottom) {
             Map(position: $camera) {
                 UserAnnotation()
+                if let route = session.route {
+                    MapPolyline(coordinates: route.coordinates)
+                        .stroke(Theme.teal.opacity(0.55), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                    if let start = route.coordinates.first {
+                        Annotation("Start", coordinate: start) {
+                            Image(systemName: "flag.fill")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                                .padding(6)
+                                .background(Theme.teal, in: Circle())
+                        }
+                    }
+                }
                 if session.coordinates.count > 1 {
                     MapPolyline(coordinates: session.coordinates)
                         .stroke(Theme.blue, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
@@ -24,9 +37,16 @@ struct RunView: View {
 
             panel
         }
+        .overlay(alignment: .top) {
+            if let guidance = session.guidance, session.state != .idle {
+                NavigationBanner(status: guidance)
+                    .padding(.horizontal, 12)
+            }
+        }
         .overlay(alignment: .topLeading) {
             if session.state == .idle {
                 Button {
+                    session.route = nil
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
@@ -39,7 +59,10 @@ struct RunView: View {
                 .accessibilityLabel("Close")
             }
         }
-        .onAppear { if !AppMode.isDemo { session.requestLocationPermission() } }
+        .onAppear {
+            if session.route != nil { camera = .automatic }
+            if !AppMode.isDemo { session.requestLocationPermission() }
+        }
         .confirmationDialog("Finish this run?", isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("Finish and save") {
                 Task { await session.finish(savingTo: health) }
@@ -76,15 +99,56 @@ struct RunView: View {
                     .font(.title2.bold())
                 Text(session.locationDenied
                      ? "Location access is off. Turn it on for RunTrack in Settings to record your route."
+                     : session.route != nil
+                     ? "You'll hear each turn through your earbuds. Wait a moment for a good GPS signal, then go."
                      : "Wait a moment outdoors for a good GPS signal, then go.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
+            if let route = session.route {
+                routeChip(route)
+            }
             bigButton(title: "Start", icon: "play.fill", style: AnyShapeStyle(Theme.gradient)) {
                 session.start()
             }
         }
+    }
+
+    private func routeChip(_ route: Route) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath.fill")
+                .font(.title3)
+                .foregroundStyle(Theme.teal)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(route.name)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text("\(RunFormat.kilometers(route.distanceMeters)) km · \(Int(route.ascentMeters)) m climb")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                session.voiceOn.toggle()
+            } label: {
+                Image(systemName: session.voiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                    .frame(width: 36, height: 36)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+            }
+            .accessibilityLabel(session.voiceOn ? "Spoken directions on" : "Spoken directions off")
+            Button {
+                session.route = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .frame(width: 36, height: 36)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+            }
+            .accessibilityLabel("Run without the route")
+        }
+        .foregroundStyle(.primary)
+        .padding(12)
+        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var liveStats: some View {
@@ -176,5 +240,61 @@ struct RunView: View {
                 .background(style, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Next turn at the top of the run screen, like a navigation app.
+struct NavigationBanner: View {
+    let status: GuidanceStatus
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: status.symbolName)
+                .font(.system(size: 34, weight: .bold))
+                .frame(width: 56, height: 56)
+                .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                if let meters = status.metersToNextTurn, !status.isOffRoute, !status.isApproaching, !status.isFinished {
+                    Text(distanceText(meters))
+                        .font(.system(.title, design: .rounded).weight(.bold))
+                        .monospacedDigit()
+                }
+                Text(status.headline)
+                    .font(.headline)
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .opacity(0.85)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(RunFormat.kilometers(status.remainingMeters))
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                Text("km left")
+                    .font(.caption2)
+                    .opacity(0.8)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .background(background, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+    }
+
+    private var background: AnyShapeStyle {
+        status.isOffRoute ? AnyShapeStyle(Theme.flame) : AnyShapeStyle(Theme.gradient)
+    }
+
+    private var detail: String? {
+        if status.isOffRoute { return "\(Int(status.metersFromRoute)) m from the route" }
+        if status.isApproaching { return "\(Int(status.metersFromRoute)) m away" }
+        return status.nextTurn?.street.map { "onto \($0)" }
+    }
+
+    private func distanceText(_ meters: Double) -> String {
+        meters >= 1000 ? String(format: "%.1f km", meters / 1000) : "\(GuidanceCue.rounded(meters)) m"
     }
 }
