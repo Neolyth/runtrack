@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Signing for TestFlight builds without a Mac, through the App Store Connect API.
+
+Nobody in this project has a Mac, so there is no long-lived signing certificate on
+disk. Instead every TestFlight run:
+
+  1. checks that the bundle IDs exist (registers them if not) with HealthKit on,
+  2. creates a fresh Apple Distribution certificate with a new private key,
+  3. creates App Store provisioning profiles for the iPhone and Watch apps,
+  4. builds and uploads (done by the workflow),
+  5. revokes the certificate again (`revoke`).
+
+Revoking a distribution certificate does not affect builds already uploaded to
+TestFlight or the App Store; Apple re-signs those. It keeps the team under Apple's
+limit on distribution certificates.
+
+Commands:
+  check              verify the API key, bundle IDs and the App Store Connect app record
+  sign OUT_DIR       steps 1-3: writes signing.p12, the profiles and signing.env to OUT_DIR
+  revoke OUT_DIR     step 5: revokes the certificate created by `sign`
+
+Environment: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the text of the .p8 key file).
+Needs PyJWT and cryptography.
+"""
+
+import base64
+import json
+import os
+import re
+import secrets
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import jwt
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import pkcs12
+from cryptography.x509.oid import NameOID
+
+API = "https://api.appstoreconnect.apple.com/v1"
+
+# (bundle ID, name shown in the developer portal, profile name)
+BUNDLES = [
+    ("com.neolyth.runtrack", "RunTrack", "RunTrack-iOS-AppStore-CI"),
+    ("com.neolyth.runtrack.watchkitapp", "RunTrack Watch", "RunTrack-Watch-AppStore-CI"),
+]
+CAPABILITIES = ["HEALTHKIT"]
+
+
+class ApiError(Exception):
+    def __init__(self, status, body):
+        super().__init__(f"HTTP {status}: {body}")
+        self.status = status
+        self.body = body
+
+
+def fail(message):
+    print(f"::error::{message}")
+    sys.exit(1)
+
+
+def token():
+    key = os.environ.get("ASC_KEY_P8", "").strip()
+    key_id = os.environ.get("ASC_KEY_ID", "").strip()
+    issuer = os.environ.get("ASC_ISSUER_ID", "").strip()
+    missing = [n for n, v in [("ASC_KEY_ID", key_id), ("ASC_ISSUER_ID", issuer), ("ASC_KEY_P8", key)] if not v]
+    if missing:
+        fail("Missing GitHub secret(s): " + ", ".join(missing))
+    if "BEGIN PRIVATE KEY" not in key:
+        fail("ASC_KEY_P8 must be the whole text of the .p8 file, including the BEGIN/END PRIVATE KEY lines.")
+    now = int(time.time())
+    return jwt.encode(
+        {"iss": issuer, "iat": now, "exp": now + 15 * 60, "aud": "appstoreconnect-v1"},
+        key,
+        algorithm="ES256",
+        headers={"kid": key_id, "typ": "JWT"},
+    )
+
+
+_TOKEN = None
+
+
+def call(method, path, body=None, query=None):
+    global _TOKEN
+    _TOKEN = _TOKEN or token()
+    url = API + path
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Authorization", "Bearer " + _TOKEN)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = resp.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        raise ApiError(e.code, e.read().decode(errors="replace")) from None
+
+
+def find_bundle(identifier):
+    res = call("GET", "/bundleIds", query={"filter[identifier]": identifier, "limit": "200"})
+    for item in res.get("data", []):
+        if item["attributes"]["identifier"] == identifier:
+            return item
+    return None
+
+
+def ensure_bundles():
+    """Returns {identifier: bundle resource id}, registering IDs and capabilities as needed."""
+    ids = {}
+    for identifier, name, _ in BUNDLES:
+        bundle = find_bundle(identifier)
+        if bundle is None:
+            print(f"Registering bundle ID {identifier}")
+            bundle = call("POST", "/bundleIds", {
+                "data": {"type": "bundleIds", "attributes": {
+                    "identifier": identifier, "name": name, "platform": "IOS"}}})["data"]
+        ids[identifier] = bundle["id"]
+        caps = call("GET", f"/bundleIds/{bundle['id']}/bundleIdCapabilities")
+        have = {c["attributes"]["capabilityType"] for c in caps.get("data", [])}
+        for cap in CAPABILITIES:
+            if cap not in have:
+                print(f"Turning on {cap} for {identifier}")
+                call("POST", "/bundleIdCapabilities", {
+                    "data": {"type": "bundleIdCapabilities",
+                             "attributes": {"capabilityType": cap},
+                             "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}}}}})
+        print(f"OK  {identifier} ({', '.join(sorted(have | set(CAPABILITIES)))})")
+    return ids
+
+
+def check_app_record():
+    res = call("GET", "/apps", query={"filter[bundleId]": BUNDLES[0][0]})
+    apps = [a for a in res.get("data", []) if a["attributes"]["bundleId"] == BUNDLES[0][0]]
+    if not apps:
+        fail(f"No app in App Store Connect uses bundle ID {BUNDLES[0][0]} yet. "
+             "Create it under Apps > + > New App (see "TestFlight" in README.md).")
+    print(f"OK  App Store Connect app \"{apps[0]['attributes']['name']}\"")
+
+
+def create_certificate():
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    csr = (x509.CertificateSigningRequestBuilder()
+           .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "RunTrack CI")]))
+           .sign(key, hashes.SHA256()))
+    body = {"data": {"type": "certificates", "attributes": {
+        "certificateType": "DISTRIBUTION",
+        "csrContent": csr.public_bytes(serialization.Encoding.PEM).decode()}}}
+    try:
+        cert = call("POST", "/certificates", body)["data"]
+    except ApiError as e:
+        if e.status != 409:
+            raise
+        # Apple allows only a few distribution certificates. Nobody here signs on a Mac,
+        # so any left over are from earlier CI runs that could not clean up.
+        print("Distribution certificate limit reached; revoking leftovers from earlier runs.")
+        for kind in ("DISTRIBUTION", "IOS_DISTRIBUTION"):
+            old = call("GET", "/certificates", query={"filter[certificateType]": kind, "limit": "200"})
+            for c in old.get("data", []):
+                print(f"Revoking {c['attributes'].get('name')} ({c['id']})")
+                call("DELETE", f"/certificates/{c['id']}")
+        cert = call("POST", "/certificates", body)["data"]
+    der = base64.b64decode(cert["attributes"]["certificateContent"])
+    return cert["id"], key, x509.load_der_x509_certificate(der)
+
+
+def create_profile(bundle_resource_id, name, cert_id):
+    old = call("GET", "/profiles", query={"filter[name]": name, "limit": "200"})
+    for p in old.get("data", []):
+        if p["attributes"]["name"] == name:
+            call("DELETE", f"/profiles/{p['id']}")
+    prof = call("POST", "/profiles", {"data": {
+        "type": "profiles",
+        "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
+        "relationships": {
+            "bundleId": {"data": {"type": "bundleIds", "id": bundle_resource_id}},
+            "certificates": {"data": [{"type": "certificates", "id": cert_id}]}}}})["data"]
+    return prof["attributes"]["uuid"], base64.b64decode(prof["attributes"]["profileContent"])
+
+
+def team_id_from_profile(content):
+    m = re.search(rb"<key>TeamIdentifier</key>\s*<array>\s*<string>([A-Z0-9]+)</string>", content)
+    if not m:
+        fail("Could not read the team ID from the provisioning profile.")
+    return m.group(1).decode()
+
+
+def cmd_check():
+    ensure_bundles()
+    check_app_record()
+
+
+def cmd_sign(out):
+    os.makedirs(out, exist_ok=True)
+    bundle_ids = ensure_bundles()
+    check_app_record()
+    cert_id, key, cert = create_certificate()
+    with open(os.path.join(out, "certificate_id"), "w") as f:
+        f.write(cert_id)
+    print(f"Created distribution certificate {cert_id}")
+
+    password = secrets.token_urlsafe(24)
+    # Legacy PKCS#12 encryption, which macOS `security import` accepts.
+    enc = (serialization.PrivateFormat.PKCS12.encryption_builder()
+           .kdf_rounds(50000)
+           .key_cert_algorithm(pkcs12.PBES.PBESv1SHA1And3KeyTripleDESCBC)
+           .hmac_hash(hashes.SHA1())
+           .build(password.encode()))
+    with open(os.path.join(out, "signing.p12"), "wb") as f:
+        f.write(pkcs12.serialize_key_and_certificates(b"RunTrack CI", key, cert, None, enc))
+
+    env = {"P12_PASSWORD": password}
+    team = None
+    profiles = {}
+    for (identifier, _, name), var in zip(BUNDLES, ["RT_PROFILE_IOS", "RT_PROFILE_WATCH"]):
+        uuid, content = create_profile(bundle_ids[identifier], name, cert_id)
+        with open(os.path.join(out, f"{uuid}.mobileprovision"), "wb") as f:
+            f.write(content)
+        team = team or team_id_from_profile(content)
+        env[var] = name
+        profiles[identifier] = name
+        print(f"Created profile \"{name}\" ({uuid})")
+    env["TEAM_ID"] = team
+
+    export_options = f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+  <key>teamID</key><string>{team}</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key>
+  <dict>
+{''.join(f'    <key>{k}</key><string>{v}</string>{chr(10)}' for k, v in profiles.items())}  </dict>
+  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict>
+</plist>
+"""
+    with open(os.path.join(out, "ExportOptions.plist"), "w") as f:
+        f.write(export_options)
+    with open(os.path.join(out, "signing.env"), "w") as f:
+        for k, v in env.items():
+            f.write(f"{k}={v}\n")
+    print(f"Team {team}")
+
+
+def cmd_revoke(out):
+    path = os.path.join(out, "certificate_id")
+    if not os.path.exists(path):
+        print("No certificate to revoke.")
+        return
+    cert_id = open(path).read().strip()
+    try:
+        call("DELETE", f"/certificates/{cert_id}")
+        print(f"Revoked certificate {cert_id}")
+    except ApiError as e:
+        print(f"::warning::Could not revoke certificate {cert_id}: {e}")
+
+
+def main():
+    args = sys.argv[1:]
+    try:
+        if args == ["check"]:
+            cmd_check()
+        elif len(args) == 2 and args[0] == "sign":
+            cmd_sign(args[1])
+        elif len(args) == 2 and args[0] == "revoke":
+            cmd_revoke(args[1])
+        else:
+            print(__doc__)
+            sys.exit(2)
+    except ApiError as e:
+        if e.status == 401:
+            fail("Apple rejected the API key. Check ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8.")
+        if e.status == 403:
+            fail(f"The API key is not allowed to do this; it needs the Admin role. {e.body}")
+        fail(str(e))
+
+
+if __name__ == "__main__":
+    main()

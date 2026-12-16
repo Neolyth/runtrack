@@ -51,6 +51,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack
         TARGETED_DEVICE_FAMILY: "1"
+        # Set only by the TestFlight workflow (scripts/asc_signing.py makes the profile).
+        PROVISIONING_PROFILE_SPECIFIER: $(RT_PROFILE_IOS)
   RunTrackWatch:
     type: application
     platform: watchOS
@@ -79,6 +81,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack.watchkitapp
+        PROVISIONING_PROFILE_SPECIFIER: $(RT_PROFILE_WATCH)
+        # Shipped inside the iPhone app, not as its own product in the archive.
+        SKIP_INSTALL: YES
 schemes:
   RunTrack:
     build:

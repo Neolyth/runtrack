@@ -1,0 +1,144 @@
+name: TestFlight
+
+# Builds the iPhone app (with the Watch app inside), signs it and uploads it to TestFlight.
+# Run it by hand: Actions > TestFlight > Run workflow. Setup steps: "TestFlight" in README.md.
+#
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key, Admin role).
+# Optional: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, ORS_API_KEY, RUNTRACK_SECRET (coach key).
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: 'Only check the Apple setup (cheap, no Mac build)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+  ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+  ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
+jobs:
+  # Checks the API key, bundle IDs and app record on Linux first, so a setup mistake
+  # does not cost Mac minutes.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Apple setup
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q pyjwt cryptography
+          /tmp/venv/bin/python scripts/asc_signing.py check
+
+  upload:
+    needs: check
+    if: ${{ !inputs.check_only }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set paths
+        run: |
+          echo "SIGNING_DIR=$RUNNER_TEMP/signing" >> "$GITHUB_ENV"
+          echo "KEYCHAIN=$RUNNER_TEMP/signing.keychain-db" >> "$GITHUB_ENV"
+
+      - name: Generate Xcode project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+
+      - name: Create certificate and profiles
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py sign "$SIGNING_DIR"
+          cat "$SIGNING_DIR/signing.env" | grep -v P12_PASSWORD >> "$GITHUB_ENV"
+          echo "::add-mask::$(grep P12_PASSWORD "$SIGNING_DIR/signing.env" | cut -d= -f2-)"
+
+      - name: Install certificate and profiles
+        run: |
+          source "$SIGNING_DIR/signing.env"
+          KC_PASS=$(openssl rand -hex 16)
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          curl -fsSL -o "$RUNNER_TEMP/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+          security import "$RUNNER_TEMP/wwdr.cer" -k "$KEYCHAIN" -T /usr/bin/codesign || true
+          security import "$SIGNING_DIR/signing.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -f pkcs12 -A -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"
+            cp "$SIGNING_DIR"/*.mobileprovision "$d/"
+          done
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+      - name: Archive
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          ORS_API_KEY: ${{ secrets.ORS_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.RUNTRACK_SECRET }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project RunTrack.xcodeproj \
+            -scheme RunTrack \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/RunTrack.xcarchive" \
+            -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
+            RT_PROFILE_IOS="$RT_PROFILE_IOS" \
+            RT_PROFILE_WATCH="$RT_PROFILE_WATCH" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            STRAVA_CLIENT_ID="$STRAVA_CLIENT_ID" \
+            STRAVA_CLIENT_SECRET="$STRAVA_CLIENT_SECRET" \
+            ORS_API_KEY="$ORS_API_KEY" \
+            ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" > archive.log 2>&1 || {
+              grep -E "error:|error :" archive.log | sort -u | head -n 80
+              tail -n 40 archive.log
+              exit 1
+            }
+          tail -n 3 archive.log
+
+      - name: Upload to TestFlight
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/RunTrack.xcarchive" \
+            -exportOptionsPlist "$SIGNING_DIR/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" > export.log 2>&1 || {
+              tail -n 60 export.log
+              exit 1
+            }
+          tail -n 15 export.log
+          echo "Uploaded build ${{ github.run_number }}. Apple takes 5-30 minutes to process it before it shows in TestFlight." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up signing
+        if: always()
+        run: |
+          if [ -d "$SIGNING_DIR" ]; then
+            "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py revoke "$SIGNING_DIR" || true
+          fi
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -rf "$SIGNING_DIR" "$HOME/.appstoreconnect"
