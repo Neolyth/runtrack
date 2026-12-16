@@ -42,7 +42,7 @@ jobs:
   upload:
     needs: check
     if: ${{ !inputs.check_only }}
-    runs-on: macos-26
+    runs-on: xcode-27  # GitHub image with Xcode 27 (iOS 27 SDK), required by Apple from April 2027
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -117,6 +117,10 @@ jobs:
               exit 1
             }
           tail -n 3 archive.log
+          # The Watch app ships inside the iPhone app; stop if it is missing.
+          APP="$RUNNER_TEMP/RunTrack.xcarchive/Products/Applications/RunTrack.app"
+          ls "$APP/Watch"
+          test -d "$APP/Watch/RunTrackWatch.app" || { echo "::error::Watch app is not embedded"; exit 1; }
 
       - name: Upload to TestFlight
         run: |
