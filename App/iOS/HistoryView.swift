@@ -28,7 +28,7 @@ struct HistoryView: View {
                     ContentUnavailableView(
                         "No runs yet",
                         systemImage: "figure.run",
-                        description: Text(health.isLoading ? "Loading from Apple Health" : "Runs you record here or on your Apple Watch appear in this list. If you already have runs in Apple Health, allow RunTrack to read them in the Health app under Sharing.")
+                        description: health.isLoading ? Text("Loading from Apple Health") : Text("Runs you record here or on your Apple Watch appear in this list. If you already have runs in Apple Health, allow RunTrack to read them in the Health app under Sharing.")
                     )
                 } else {
                     ScrollView {
@@ -36,7 +36,7 @@ struct HistoryView: View {
                             ForEach(months) { month in
                                 SectionTitle(
                                     text: month.start.formatted(.dateTime.month(.wide).year()),
-                                    detail: "\(month.runs.count) \(month.runs.count == 1 ? "run" : "runs") · \(RunFormat.kilometersShort(month.distance)) km"
+                                    detail: String(localized: "\(month.runs.count) runs · \(RunFormat.kilometersShort(month.distance)) km")
                                 )
                                 ForEach(month.runs) { run in
                                     NavigationLink(value: run.id) {

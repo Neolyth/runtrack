@@ -13,9 +13,9 @@ struct TrendsView: View {
         var id: Int { rawValue }
         var label: String {
             switch self {
-            case .quarter: return "12 weeks"
-            case .half: return "6 months"
-            case .year: return "1 year"
+            case .quarter: return String(localized: "12 weeks")
+            case .half: return String(localized: "6 months")
+            case .year: return String(localized: "1 year")
             }
         }
     }
@@ -38,13 +38,13 @@ struct TrendsView: View {
                     .pickerStyle(.segmented)
 
                     LazyVGrid(columns: columns, spacing: 12) {
-                        StatTile(icon: "ruler", tint: Theme.blue, title: "Distance", value: RunFormat.kilometersShort(distance), unit: "km")
-                        StatTile(icon: "figure.run", tint: Theme.teal, title: "Runs", value: String(count))
-                        StatTile(icon: "stopwatch", tint: Theme.climb, title: "Time", value: RunFormat.hoursMinutes(duration))
-                        StatTile(icon: "speedometer", tint: Theme.energy, title: "Average pace", value: RunFormat.pace(Pace(meters: distance, seconds: duration)), unit: "/km")
+                        StatTile(icon: "ruler", tint: Theme.blue, title: String(localized: "Distance"), value: RunFormat.kilometersShort(distance), unit: "km")
+                        StatTile(icon: "figure.run", tint: Theme.teal, title: String(localized: "Runs"), value: String(count))
+                        StatTile(icon: "stopwatch", tint: Theme.climb, title: String(localized: "Time"), value: RunFormat.hoursMinutes(duration))
+                        StatTile(icon: "speedometer", tint: Theme.energy, title: String(localized: "Average pace"), value: RunFormat.pace(Pace(meters: distance, seconds: duration)), unit: "/km")
                     }
 
-                    SectionTitle(text: "Weekly distance", detail: "goal \(Int(weeklyGoalKm)) km")
+                    SectionTitle(text: String(localized: "Weekly distance"), detail: String(localized: "goal \(Int(weeklyGoalKm)) km"))
                     Chart {
                         ForEach(weeks) { week in
                             BarMark(
@@ -64,22 +64,22 @@ struct TrendsView: View {
                     .card()
 
                     if !records.isEmpty {
-                        SectionTitle(text: "Personal records")
+                        SectionTitle(text: String(localized: "Personal records"))
                         VStack(spacing: 0) {
                             if let run = records.longestRun {
-                                RecordRow(icon: "arrow.left.and.right", tint: Theme.blue, title: "Longest run", value: "\(RunFormat.kilometers(run.distanceMeters)) km", date: run.startDate)
+                                RecordRow(icon: "arrow.left.and.right", tint: Theme.blue, title: String(localized: "Longest run"), value: "\(RunFormat.kilometers(run.distanceMeters)) km", date: run.startDate)
                             }
                             if let run = records.fastestRun {
                                 Divider()
-                                RecordRow(icon: "bolt.fill", tint: Theme.flame, title: "Fastest pace over 5 km or more", value: "\(RunFormat.pace(run.pace)) /km", date: run.startDate)
+                                RecordRow(icon: "bolt.fill", tint: Theme.flame, title: String(localized: "Fastest pace over 5 km or more"), value: "\(RunFormat.pace(run.pace)) /km", date: run.startDate)
                             }
                             if let run = records.longestDuration {
                                 Divider()
-                                RecordRow(icon: "stopwatch", tint: Theme.climb, title: "Longest time on your feet", value: RunFormat.duration(run.duration), date: run.startDate)
+                                RecordRow(icon: "stopwatch", tint: Theme.climb, title: String(localized: "Longest time on your feet"), value: RunFormat.duration(run.duration), date: run.startDate)
                             }
                             if let week = records.biggestWeek {
                                 Divider()
-                                RecordRow(icon: "calendar", tint: Theme.teal, title: "Biggest week", value: "\(RunFormat.kilometersShort(week.distanceMeters)) km", date: week.weekStart)
+                                RecordRow(icon: "calendar", tint: Theme.teal, title: String(localized: "Biggest week"), value: "\(RunFormat.kilometersShort(week.distanceMeters)) km", date: week.weekStart)
                             }
                         }
                         .card(padding: 4)

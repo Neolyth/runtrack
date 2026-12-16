@@ -68,7 +68,7 @@ struct WelcomeView: View {
         }
     }
 
-    private func feature(icon: String, title: String, text: String) -> some View {
+    private func feature(icon: String, title: LocalizedStringKey, text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: icon)
                 .font(.title3)

@@ -32,15 +32,15 @@ struct SettingsView: View {
                 } header: {
                     Text("Goal")
                 } footer: {
-                    Text(plans.plan == nil ? "The ring on the home screen fills up as you get closer to this distance each week." : "While you follow a training plan, the ring uses the plan's distance for the week instead.")
+                    plans.plan == nil ? Text("The ring on the home screen fills up as you get closer to this distance each week.") : Text("While you follow a training plan, the ring uses the plan's distance for the week instead.")
                 }
 
                 Section {
                     if plans.hasCoachKey {
-                        Label(CoachService.usesOwnKey || AppMode.isDemo ? "Coach is ready" : "Coach is ready (key built into this app)", systemImage: "sparkles")
+                        Label(CoachService.usesOwnKey || AppMode.isDemo ? String(localized: "Coach is ready") : String(localized: "Coach is ready (key built into this app)"), systemImage: "sparkles")
                             .foregroundStyle(Theme.climb)
                     }
-                    SecureField(plans.hasCoachKey ? "Replace API key" : "Anthropic API key", text: $coachKey)
+                    SecureField(plans.hasCoachKey ? String(localized: "Replace API key") : String(localized: "Anthropic API key"), text: $coachKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     Button("Save key") {
@@ -124,7 +124,7 @@ struct SettingsView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Text("RunTrack \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                Text(verbatim: "RunTrack \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.bottom, 8)
@@ -150,9 +150,9 @@ struct SettingsView: View {
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             // The runner closed the sign-in page: not an error worth showing.
         } catch StravaAPI.CallbackError.denied {
-            connectError = "Strava access was not approved."
+            connectError = String(localized: "Strava access was not approved.")
         } catch StravaAPI.CallbackError.missingWritePermission {
-            connectError = "RunTrack needs the permission to upload activities. Connect again and leave that box ticked."
+            connectError = String(localized: "RunTrack needs the permission to upload activities. Connect again and leave that box ticked.")
         } catch {
             connectError = error.localizedDescription
         }

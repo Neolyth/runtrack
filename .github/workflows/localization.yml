@@ -1,0 +1,43 @@
+name: Localization
+
+# Exports every text of the iPhone and Watch apps the way Xcode sees it (one XLIFF file per
+# language) and lists what still has no translation. Manual only: it is a Mac build.
+on:
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+
+      - name: Export localizations
+        run: |
+          set -o pipefail
+          xcodebuild -exportLocalizations \
+            -project RunTrack.xcodeproj \
+            -localizationPath build/localizations \
+            -exportLanguage de \
+            CODE_SIGNING_ALLOWED=NO > export.log 2>&1 || {
+              grep -E "error:|error :" export.log | sort -u | head -n 80
+              tail -n 40 export.log
+              exit 1
+            }
+          tail -n 5 export.log
+          find build/localizations -name "*.xliff"
+
+      - name: List missing translations
+        run: python3 scripts/check_localization.py --xliff build/localizations
+
+      - name: Upload the export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: localizations
+          path: build/localizations

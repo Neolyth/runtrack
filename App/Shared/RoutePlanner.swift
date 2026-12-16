@@ -17,7 +17,7 @@ import RunTrackCore
 enum RoutePlanner {
     enum PlanError: LocalizedError {
         case noRoute
-        var errorDescription: String? { "No route found from here. Try another distance or move the start." }
+        var errorDescription: String? { String(localized: "No route found from here. Try another distance or move the start.") }
     }
 
     /// The openrouteservice key, from Settings first, then from the build.
@@ -179,7 +179,7 @@ extension Route {
 final class CurrentLocation: NSObject, CLLocationManagerDelegate {
     enum Failure: LocalizedError {
         case unavailable
-        var errorDescription: String? { "Your location is not available. Check that RunTrack may use it in Settings." }
+        var errorDescription: String? { String(localized: "Your location is not available. Check that RunTrack may use it in Settings.") }
     }
 
     private static var pending: [CurrentLocation] = []

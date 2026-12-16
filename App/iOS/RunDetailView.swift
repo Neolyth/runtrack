@@ -33,21 +33,21 @@ struct RunDetailView: View {
                 }
 
                 LazyVGrid(columns: columns, spacing: 12) {
-                    StatTile(icon: "ruler", tint: Theme.blue, title: "Distance", value: RunFormat.kilometers(run.distanceMeters), unit: "km")
-                    StatTile(icon: "stopwatch", tint: Theme.teal, title: "Time", value: RunFormat.duration(run.duration))
-                    StatTile(icon: "speedometer", tint: Theme.blue, title: "Pace", value: RunFormat.pace(run.pace), unit: "/km")
-                    StatTile(icon: "heart.fill", tint: Theme.heart, title: "Heart rate", value: run.averageHeartRate.map { String(Int($0.rounded())) } ?? "–", unit: "bpm")
-                    StatTile(icon: "flame.fill", tint: Theme.energy, title: "Energy", value: run.activeEnergyKilocalories.map { String(Int($0.rounded())) } ?? "–", unit: "kcal")
-                    StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: "Climb", value: climb.map { String(Int($0.rounded())) } ?? "–", unit: "m")
+                    StatTile(icon: "ruler", tint: Theme.blue, title: String(localized: "Distance"), value: RunFormat.kilometers(run.distanceMeters), unit: "km")
+                    StatTile(icon: "stopwatch", tint: Theme.teal, title: String(localized: "Time"), value: RunFormat.duration(run.duration))
+                    StatTile(icon: "speedometer", tint: Theme.blue, title: String(localized: "Pace"), value: RunFormat.pace(run.pace), unit: "/km")
+                    StatTile(icon: "heart.fill", tint: Theme.heart, title: String(localized: "Heart rate"), value: run.averageHeartRate.map { String(Int($0.rounded())) } ?? "–", unit: "bpm")
+                    StatTile(icon: "flame.fill", tint: Theme.energy, title: String(localized: "Energy"), value: run.activeEnergyKilocalories.map { String(Int($0.rounded())) } ?? "–", unit: "kcal")
+                    StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Climb"), value: climb.map { String(Int($0.rounded())) } ?? "–", unit: "m")
                 }
 
                 if !splits.isEmpty {
-                    SectionTitle(text: "Splits", detail: "pace per km")
+                    SectionTitle(text: String(localized: "Splits"), detail: String(localized: "pace per km"))
                     SplitsCard(splits: splits)
                 }
 
                 if heartRates.count > 1 {
-                    SectionTitle(text: "Heart rate", detail: run.averageHeartRate.map { "avg \(Int($0.rounded())) bpm" })
+                    SectionTitle(text: String(localized: "Heart rate"), detail: run.averageHeartRate.map { String(localized: "avg \(Int($0.rounded())) bpm") })
                     HeartRateCard(samples: heartRates, start: run.startDate, average: run.averageHeartRate)
                 }
 
@@ -145,7 +145,7 @@ struct RunDetailView: View {
         }
     }
 
-    private func uploadButton(title: String) -> some View {
+    private func uploadButton(title: LocalizedStringKey) -> some View {
         Button {
             Task { await strava.upload(run: run, points: trackPoints, heartRates: heartRates) }
         } label: {
@@ -172,7 +172,7 @@ private struct SplitsCard: View {
                 let spread = max(slowest - fastest, 1)
                 let fraction = 1 - 0.55 * (split.seconds - fastest) / spread
                 HStack(spacing: 10) {
-                    Text("\(split.kilometer)")
+                    Text(verbatim: "\(split.kilometer)")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .frame(width: 24, alignment: .trailing)

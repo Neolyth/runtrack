@@ -11,10 +11,10 @@ public enum Terrain: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .any: return "Any"
-        case .flat: return "Flat"
-        case .rolling: return "Rolling"
-        case .hilly: return "Hilly"
+        case .any: return L10n.tr("Any")
+        case .flat: return L10n.tr("Flat")
+        case .rolling: return L10n.tr("Rolling")
+        case .hilly: return L10n.tr("Hilly")
         }
     }
 
@@ -30,6 +30,14 @@ public enum Terrain: String, Codable, CaseIterable, Sendable, Identifiable {
 
     /// Describes a route's climb in words.
     public static func describe(climbPerKilometer climb: Double) -> String {
+        switch englishDescription(climbPerKilometer: climb) {
+        case "Flat": return L10n.tr("Flat")
+        case "Rolling": return L10n.tr("Rolling")
+        default: return L10n.tr("Hilly")
+        }
+    }
+
+    static func englishDescription(climbPerKilometer climb: Double) -> String {
         switch climb {
         case ..<5: return "Flat"
         case ..<15: return "Rolling"
@@ -105,11 +113,26 @@ public enum RouteRanking {
         return lengthError + terrain
     }
 
-    /// A friendly name like "8.2 km rolling loop".
-    public static func name(for route: Route) -> String {
-        let km = String(format: "%.1f km", route.distanceMeters / 1000)
-        let kind = route.hasElevation ? Terrain.describe(climbPerKilometer: route.climbPerKilometer).lowercased() + " " : ""
-        return "\(km) \(kind)\(route.isLoop ? "loop" : "route")"
+    /// A friendly name like "8.2 km rolling loop" ("Wellige Runde, 8,2 km" in German).
+    public static func name(for route: Route, language: AppLanguage = .current) -> String {
+        let climb = route.hasElevation ? Terrain.englishDescription(climbPerKilometer: route.climbPerKilometer) : nil
+        switch language {
+        case .english:
+            let km = String(format: "%.1f km", route.distanceMeters / 1000)
+            let kind = climb.map { $0.lowercased() + " " } ?? ""
+            return "\(km) \(kind)\(route.isLoop ? "loop" : "route")"
+        case .german:
+            let km = String(format: "%.1f km", locale: Locale(identifier: "de_DE"), route.distanceMeters / 1000)
+            let noun = route.isLoop ? "Runde" : "Strecke"
+            let adjective: String
+            switch climb {
+            case "Flat"?: adjective = "Flache "
+            case "Rolling"?: adjective = "Wellige "
+            case "Hilly"?: adjective = "Hügelige "
+            default: adjective = ""
+            }
+            return "\(adjective)\(noun), \(km)"
+        }
     }
 }
 
@@ -185,11 +208,11 @@ public enum OpenRouteService {
         do {
             response = try JSONDecoder().decode(Response.self, from: data)
         } catch {
-            throw Failure.badResponse("Unexpected answer from openrouteservice")
+            throw Failure.badResponse(L10n.tr("Unexpected answer from openrouteservice"))
         }
-        if let error = response.error { throw Failure.badResponse(error.message ?? "Routing failed") }
+        if let error = response.error { throw Failure.badResponse(error.message ?? L10n.tr("Routing failed")) }
         guard let feature = response.features?.first, feature.geometry.coordinates.count > 1 else {
-            throw Failure.badResponse("No route found")
+            throw Failure.badResponse(L10n.tr("No route found"))
         }
         let points = feature.geometry.coordinates.compactMap { c -> RoutePoint? in
             guard c.count >= 2 else { return nil }

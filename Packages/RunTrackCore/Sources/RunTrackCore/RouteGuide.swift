@@ -18,8 +18,17 @@ public enum GuidanceCue: Equatable, Sendable {
 
     public enum Side: String, Sendable { case left, right, ahead, behind }
 
-    /// The sentence to speak.
-    public var spokenText: String {
+    /// The sentence to speak, in the app's language.
+    public var spokenText: String { spokenText(in: .current) }
+
+    public func spokenText(in language: AppLanguage) -> String {
+        switch language {
+        case .english: return englishText
+        case .german: return germanText
+        }
+    }
+
+    private var englishText: String {
         switch self {
         case let .started(routeMeters, metersToStart):
             let length = "Route guidance on. \(Self.kilometersPhrase(routeMeters))."
@@ -63,7 +72,7 @@ public enum GuidanceCue: Equatable, Sendable {
         case .depart: return "start" + street
         case .slightLeft: return "bear left" + street
         case .slightRight: return "bear right" + street
-        default: return m.kind.title.lowercased() + street
+        default: return m.kind.englishTitle.lowercased() + street
         }
     }
 
@@ -72,7 +81,7 @@ public enum GuidanceCue: Equatable, Sendable {
         switch then {
         case .left, .sharpLeft, .slightLeft, .keepLeft: return ", then left"
         case .right, .sharpRight, .slightRight, .keepRight: return ", then right"
-        default: return ", then " + then.title.lowercased()
+        default: return ", then " + then.englishTitle.lowercased()
         }
     }
 
@@ -101,12 +110,112 @@ public enum GuidanceCue: Equatable, Sendable {
     static func kilometersPhrase(_ meters: Double) -> String {
         let km = meters / 1000
         if abs(km - 1) < 0.05 { return "1 kilometer" }
+        return "\(spokenNumber(km)) kilometers"
+    }
+
+    /// "5.2" or "12"; with a decimal comma in German ("5,2").
+    private static func spokenNumber(_ km: Double, decimalMark: String = ".") -> String {
         let text = km < 10 ? String(format: "%.1f", km) : String(format: "%.0f", km)
-        return "\(text.hasSuffix(".0") ? String(text.dropLast(2)) : text) kilometers"
+        let trimmed = text.hasSuffix(".0") ? String(text.dropLast(2)) : text
+        return trimmed.replacingOccurrences(of: ".", with: decimalMark)
     }
 
     private static func capitalized(_ text: String) -> String {
         text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    // MARK: German
+
+    /// Short, informal sentences, like a running buddy: "In 200 Metern links abbiegen auf Parkstraße."
+    private var germanText: String {
+        typealias G = GuidanceCue
+        switch self {
+        case let .started(routeMeters, metersToStart):
+            let length = "Navigation an. \(G.germanKilometers(routeMeters, dative: false))."
+            if let metersToStart, metersToStart > 40 {
+                return length + " Die Strecke beginnt in \(G.germanMeters(G.rounded(metersToStart), dative: true))."
+            }
+            return length
+        case let .upcoming(m, meters, then):
+            return "In \(G.germanMeters(meters, dative: true)) \(G.germanInstruction(m))" + G.germanThen(then) + "."
+        case let .now(m, then):
+            if m.kind == .roundabout { return G.capitalized(G.germanInstruction(m)) + G.germanThen(then) + "." }
+            return "Jetzt \(G.germanInstruction(m))" + G.germanThen(then) + "."
+        case let .offRoute(side):
+            switch side {
+            case .left?: return "Du bist von der Strecke abgekommen. Sie liegt links von dir."
+            case .right?: return "Du bist von der Strecke abgekommen. Sie liegt rechts von dir."
+            case .behind?: return "Du bist von der Strecke abgekommen. Sie liegt hinter dir."
+            case .ahead?, nil: return "Du bist von der Strecke abgekommen."
+            }
+        case .backOnRoute:
+            return "Wieder auf der Strecke."
+        case .wrongWay:
+            return "Falsche Richtung. Bitte umdrehen."
+        case let .kilometer(done, remainingMeters):
+            let doneText = done == 1 ? "1 Kilometer geschafft" : "\(done) Kilometer geschafft"
+            return remainingMeters >= 100 ? "\(doneText). Noch \(G.germanKilometers(remainingMeters, dative: false))." : "\(doneText)."
+        case .finished:
+            return "Strecke geschafft. Stark gelaufen!"
+        }
+    }
+
+    /// "links abbiegen auf Parkstraße", in the infinitive style of German navigation.
+    static func germanInstruction(_ m: RouteManeuver) -> String {
+        let street = m.street.map { " auf \($0)" } ?? ""
+        switch m.kind {
+        case .roundabout:
+            if let exit = m.exitNumber { return "im Kreisverkehr die \(germanOrdinal(exit)) Ausfahrt nehmen" + street }
+            return "durch den Kreisverkehr" + street
+        case .straight: return "geradeaus weiter" + street
+        case .uTurn: return "umdrehen"
+        case .arrive: return "bist du am Ziel"
+        case .depart: return "los" + street
+        case .left: return "links abbiegen" + street
+        case .right: return "rechts abbiegen" + street
+        case .sharpLeft: return "scharf links abbiegen" + street
+        case .sharpRight: return "scharf rechts abbiegen" + street
+        case .slightLeft: return "leicht links halten" + street
+        case .slightRight: return "leicht rechts halten" + street
+        case .keepLeft: return "links halten" + street
+        case .keepRight: return "rechts halten" + street
+        }
+    }
+
+    private static func germanThen(_ then: TurnKind?) -> String {
+        guard let then, then.isTurn else { return "" }
+        switch then {
+        case .left, .sharpLeft, .slightLeft, .keepLeft: return ", dann links"
+        case .right, .sharpRight, .slightRight, .keepRight: return ", dann rechts"
+        case .straight: return ", dann geradeaus"
+        case .uTurn: return ", dann umdrehen"
+        case .roundabout: return ", dann in den Kreisverkehr"
+        default: return ""
+        }
+    }
+
+    static func germanOrdinal(_ n: Int) -> String {
+        switch n {
+        case 1: return "erste"
+        case 2: return "zweite"
+        case 3: return "dritte"
+        case 4: return "vierte"
+        case 5: return "fünfte"
+        default: return "\(n)."
+        }
+    }
+
+    /// "200 Meter", or "200 Metern" after "in".
+    static func germanMeters(_ meters: Int, dative: Bool) -> String {
+        if meters >= 1000 { return germanKilometers(Double(meters), dative: dative) }
+        return "\(meters) \(dative ? "Metern" : "Meter")"
+    }
+
+    /// "5,2 Kilometer", or "5,2 Kilometern" after "in"; "einem Kilometer" for one.
+    static func germanKilometers(_ meters: Double, dative: Bool) -> String {
+        let km = meters / 1000
+        if abs(km - 1) < 0.05 { return dative ? "einem Kilometer" : "1 Kilometer" }
+        return "\(spokenNumber(km, decimalMark: ",")) \(dative ? "Kilometern" : "Kilometer")"
     }
 }
 
@@ -126,10 +235,10 @@ public struct GuidanceStatus: Equatable, Sendable {
 
     /// Big text for the navigation panel, like "Turn left".
     public var headline: String {
-        if isFinished { return "Route complete" }
-        if isApproaching { return "Head to the start" }
-        if isOffRoute { return "Off route" }
-        return nextTurn?.kind.title ?? "Follow the route"
+        if isFinished { return L10n.tr("Route complete") }
+        if isApproaching { return L10n.tr("Head to the start") }
+        if isOffRoute { return L10n.tr("Off route") }
+        return nextTurn?.kind.title ?? L10n.tr("Follow the route")
     }
 
     public var symbolName: String {

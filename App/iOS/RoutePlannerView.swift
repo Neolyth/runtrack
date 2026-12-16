@@ -46,7 +46,7 @@ struct RoutePlannerView: View {
     }
 
     private var title: String {
-        String(format: kilometers.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f km" : "%.1f km", kilometers) + " · \(terrain.title)"
+        String(format: kilometers.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f km" : "%.1f km", locale: Locale.current, kilometers) + " · \(terrain.title)"
     }
 
     private var map: some View {
@@ -70,7 +70,7 @@ struct RoutePlannerView: View {
                 }
                 ForEach(Array(stops.enumerated()), id: \.offset) { index, stop in
                     Annotation("Stop \(index + 1)", coordinate: stop.coordinate) {
-                        Text("\(index + 1)")
+                        Text(verbatim: "\(index + 1)")
                             .font(.caption.bold())
                             .foregroundStyle(.white)
                             .frame(width: 26, height: 26)
@@ -100,7 +100,7 @@ struct RoutePlannerView: View {
             Button {
                 addingStops.toggle()
             } label: {
-                Label(addingStops ? "Tap the map to add stops" : "Add stops", systemImage: addingStops ? "hand.tap.fill" : "mappin.and.ellipse")
+                Label(addingStops ? String(localized: "Tap the map to add stops") : String(localized: "Add stops"), systemImage: addingStops ? "hand.tap.fill" : "mappin.and.ellipse")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -112,7 +112,7 @@ struct RoutePlannerView: View {
                     addingStops = false
                     Task { await plan() }
                 } label: {
-                    Text("Route via \(stops.count) stop\(stops.count == 1 ? "" : "s")")
+                    Text("Route via \(stops.count) stops")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -168,7 +168,7 @@ struct RoutePlannerView: View {
                         store.save(route)
                         savedID = route.id
                     } label: {
-                        Label(store.isSaved(route) ? "Saved" : "Save", systemImage: store.isSaved(route) ? "checkmark" : "bookmark")
+                        Label(store.isSaved(route) ? String(localized: "Saved") : String(localized: "Save"), systemImage: store.isSaved(route) ? "checkmark" : "bookmark")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .frame(height: 54)
@@ -209,9 +209,9 @@ struct RoutePlannerView: View {
             }
             HStack(spacing: 0) {
                 Metric(value: RunFormat.kilometers(route.distanceMeters), label: "km")
-                Metric(value: "\(Int(route.ascentMeters))", label: "m climb")
-                Metric(value: "\(route.turns.count)", label: "turns")
-                Metric(value: Terrain.describe(climbPerKilometer: route.climbPerKilometer), label: "terrain")
+                Metric(value: "\(Int(route.ascentMeters))", label: String(localized: "m climb"))
+                Metric(value: "\(route.turns.count)", label: String(localized: "turns"))
+                Metric(value: Terrain.describe(climbPerKilometer: route.climbPerKilometer), label: String(localized: "terrain"))
             }
             ElevationChart(route: route, height: 70)
         }
@@ -294,12 +294,12 @@ struct RouteDetailView: View {
                 }
 
                 LazyVGrid(columns: columns, spacing: 12) {
-                    StatTile(icon: "ruler", tint: Theme.blue, title: "Distance", value: RunFormat.kilometers(route.distanceMeters), unit: "km")
-                    StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: "Climb", value: "\(Int(route.ascentMeters))", unit: "m")
-                    StatTile(icon: "arrow.triangle.turn.up.right.diamond.fill", tint: Theme.teal, title: "Turns", value: "\(route.turns.count)")
+                    StatTile(icon: "ruler", tint: Theme.blue, title: String(localized: "Distance"), value: RunFormat.kilometers(route.distanceMeters), unit: "km")
+                    StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Climb"), value: "\(Int(route.ascentMeters))", unit: "m")
+                    StatTile(icon: "arrow.triangle.turn.up.right.diamond.fill", tint: Theme.teal, title: String(localized: "Turns"), value: "\(route.turns.count)")
                 }
 
-                SectionTitle(text: "Elevation", detail: Terrain.describe(climbPerKilometer: route.climbPerKilometer))
+                SectionTitle(text: String(localized: "Elevation"), detail: Terrain.describe(climbPerKilometer: route.climbPerKilometer))
                 ElevationChart(route: route, height: 140)
                     .card()
 
@@ -316,7 +316,7 @@ struct RouteDetailView: View {
                 .buttonStyle(.plain)
 
                 if !route.turns.isEmpty {
-                    SectionTitle(text: "Directions", detail: "\(route.turns.count) turns")
+                    SectionTitle(text: String(localized: "Directions"), detail: String(localized: "\(route.turns.count) turns"))
                     VStack(spacing: 0) {
                         ForEach(Array(route.turns.enumerated()), id: \.offset) { index, turn in
                             HStack(spacing: 12) {
@@ -325,7 +325,7 @@ struct RouteDetailView: View {
                                     .foregroundStyle(Theme.teal)
                                     .frame(width: 32)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(turn.kind.title + (turn.street.map { " onto \($0)" } ?? ""))
+                                    Text(turn.street.map { String(localized: "\(turn.kind.title) onto \($0)") } ?? turn.kind.title)
                                         .font(.subheadline.weight(.medium))
                                     Text("at \(RunFormat.kilometers(route.distance(of: turn))) km")
                                         .font(.caption)

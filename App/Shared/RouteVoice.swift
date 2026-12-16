@@ -56,10 +56,12 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    /// The directions are written in English, so use an English voice.
+    /// A voice in the language the directions are written in (the app's language),
+    /// in the runner's own regional variant when there is one.
     private static let voice: AVSpeechSynthesisVoice? = {
-        let preferred = Locale.preferredLanguages.first { $0.hasPrefix("en") } ?? "en-GB"
-        return AVSpeechSynthesisVoice(language: preferred) ?? AVSpeechSynthesisVoice(language: "en-US")
+        let language = AppLanguage.current
+        let preferred = Locale.preferredLanguages.first { $0.hasPrefix(language.rawValue) } ?? language.speechCode
+        return AVSpeechSynthesisVoice(language: preferred) ?? AVSpeechSynthesisVoice(language: language.speechCode)
     }()
 
     private func tap(for cue: GuidanceCue) {
