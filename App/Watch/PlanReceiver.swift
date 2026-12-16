@@ -4,12 +4,11 @@ import WatchConnectivity
 
 /// Keeps the next two weeks of the training plan, sent by the iPhone. It is stored on
 /// the Watch, so it is there on a run without the phone.
-final class PlanReceiver: NSObject, ObservableObject, WCSessionDelegate {
+final class PlanReceiver: ObservableObject {
     @Published private(set) var plan: WatchPlan?
     private static let storageKey = "watchPlan"
 
-    override init() {
-        super.init()
+    init() {
         if WorkoutManager.isDemo {
             plan = Self.demoPlan()
             return
@@ -17,9 +16,11 @@ final class PlanReceiver: NSObject, ObservableObject, WCSessionDelegate {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey) {
             plan = Self.decode(data)
         }
-        if WCSession.isSupported() {
-            WCSession.default.delegate = self
-            WCSession.default.activate()
+        // RouteSync is the app's one WatchConnectivity delegate; it passes the context on.
+        RouteSync.shared.onContext.append { [weak self] context in self?.apply(context) }
+        RouteSync.shared.activate()
+        if WCSession.isSupported(), WCSession.default.activationState == .activated {
+            apply(WCSession.default.receivedApplicationContext)
         }
     }
 
@@ -37,14 +38,6 @@ final class PlanReceiver: NSObject, ObservableObject, WCSessionDelegate {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try? decoder.decode(WatchPlan.self, from: data)
-    }
-
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        apply(session.receivedApplicationContext)
-    }
-
-    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        apply(applicationContext)
     }
 
     /// Cruise intervals today, for screenshots.

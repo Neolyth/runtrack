@@ -18,6 +18,8 @@ settings:
     STRAVA_CLIENT_SECRET: ""
     # Optional Claude API key for the coach, for family builds. Can also be entered in Settings.
     ANTHROPIC_API_KEY: ""
+    # Optional free key from openrouteservice.org for trail-friendly routes. Without it, Apple Maps plans routes.
+    ORS_API_KEY: ""
 packages:
   RunTrackCore:
     path: Packages/RunTrackCore
@@ -25,7 +27,7 @@ targets:
   RunTrack:
     type: application
     platform: iOS
-    sources: [App/iOS]
+    sources: [App/iOS, App/Shared]
     dependencies:
       - package: RunTrackCore
       - target: RunTrackWatch
@@ -43,7 +45,8 @@ targets:
         StravaClientID: $(STRAVA_CLIENT_ID)
         StravaClientSecret: $(STRAVA_CLIENT_SECRET)
         AnthropicAPIKey: $(ANTHROPIC_API_KEY)
-        NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs.
+        OpenRouteServiceKey: $(ORS_API_KEY)
+        NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs, and to plan routes from where you are.
         NSHealthShareUsageDescription: RunTrack reads your runs and heart rate from Apple Health to show your history and progress.
         NSHealthUpdateUsageDescription: RunTrack saves the runs you record to Apple Health.
     entitlements:
@@ -59,7 +62,7 @@ targets:
   RunTrackWatch:
     type: application
     platform: watchOS
-    sources: [App/Watch]
+    sources: [App/Watch, App/Shared]
     dependencies:
       - package: RunTrackCore
     info:
@@ -73,8 +76,9 @@ targets:
         # The watch app must work on a run without the phone.
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [workout-processing]
+        OpenRouteServiceKey: $(ORS_API_KEY)
         ITSAppUsesNonExemptEncryption: false
-        NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs.
+        NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs, and to plan routes from where you are.
         NSHealthShareUsageDescription: RunTrack reads heart rate and distance during your run.
         NSHealthUpdateUsageDescription: RunTrack saves the runs you record to Apple Health.
     entitlements:

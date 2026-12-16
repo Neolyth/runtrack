@@ -1,15 +1,18 @@
+import MapKit
 import RunTrackCore
 import SwiftUI
 
 @main
 struct RunTrackWatchApp: App {
     @StateObject private var workout = WorkoutManager()
+    @StateObject private var routes = RouteStore(demo: WorkoutManager.isDemo)
     @StateObject private var plan = PlanReceiver()
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
                 .environmentObject(workout)
+                .environmentObject(routes)
                 .environmentObject(plan)
                 .onAppear { workout.requestAuthorization() }
         }
@@ -26,14 +29,24 @@ private enum WatchTheme {
 
 struct WatchRootView: View {
     @EnvironmentObject private var workout: WorkoutManager
+    @State private var path: [String] = WorkoutManager.isDemo && UserDefaults.standard.string(forKey: "screen") == "routes" ? ["routes"] : []
 
     var body: some View {
         switch workout.phase {
         case .idle:
-            StartView()
+            NavigationStack(path: $path) {
+                StartView()
+                    .navigationDestination(for: String.self) { _ in WatchRoutesView() }
+            }
         case .running, .paused:
             TabView {
+                if workout.route != nil {
+                    WatchNavigationView()
+                }
                 LiveMetricsView()
+                if workout.route != nil {
+                    WatchRouteMapView()
+                }
                 ControlsView()
             }
             .tabViewStyle(.page)
@@ -91,12 +104,30 @@ private struct FreeStartView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-            } else {
-                Text("Outdoor run")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
+            RouteLink()
         }
+    }
+}
+
+/// Choose a route to follow, from the start screen.
+private struct RouteLink: View {
+    @EnvironmentObject private var workout: WorkoutManager
+
+    var body: some View {
+        NavigationLink(value: "routes") {
+            HStack(spacing: 6) {
+                Image(systemName: workout.route == nil ? "map" : "point.topleft.down.to.point.bottomright.curvepath.fill")
+                    .foregroundStyle(WatchTheme.teal)
+                Text(workout.route.map { "\($0.name)" } ?? "Follow a route")
+                    .font(.footnote.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color.white.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -140,9 +171,10 @@ private struct PlannedStartView: View {
                         Text(step.lengthText).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
+                RouteLink()
+                    .padding(.top, 4)
                 Button("Free run") { workout.start() }
                     .font(.footnote)
-                    .padding(.top, 4)
             }
             .padding(.horizontal, 4)
         }
@@ -208,14 +240,188 @@ private struct StepHeader: View {
     }
 }
 
+/// Pick a route from the iPhone, or plan a loop right here.
+struct WatchRoutesView: View {
+    @EnvironmentObject private var workout: WorkoutManager
+    @EnvironmentObject private var store: RouteStore
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("watchLoopKilometers") private var kilometers = 5.0
+    @AppStorage("watchLoopTerrain") private var terrainRaw = Terrain.any.rawValue
+    @State private var isPlanning = false
+    @State private var planned: Route?
+    @State private var errorText: String?
+
+    var body: some View {
+        List {
+            if workout.route != nil {
+                Button(role: .destructive) {
+                    workout.route = nil
+                    dismiss()
+                } label: {
+                    Label("No route", systemImage: "xmark.circle")
+                }
+            }
+
+            Section("Loop from here") {
+                Stepper(value: $kilometers, in: 1...30, step: 1) {
+                    Text("\(Int(kilometers)) km")
+                        .font(.system(.title3, design: .rounded).weight(.semibold))
+                }
+                Picker("Terrain", selection: $terrainRaw) {
+                    ForEach(Terrain.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Button {
+                    Task { await planLoop() }
+                } label: {
+                    if isPlanning {
+                        HStack { ProgressView().frame(width: 20); Text("Finding a loop") }
+                    } else {
+                        Label("Find a loop", systemImage: "sparkle.magnifyingglass")
+                    }
+                }
+                .disabled(isPlanning)
+                if let planned {
+                    routeButton(planned)
+                }
+                if let errorText {
+                    Text(errorText)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+
+            Section("From your iPhone") {
+                if store.routes.isEmpty {
+                    Text("Save a route in RunTrack on your iPhone and it appears here.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(store.routes) { route in
+                    routeButton(route)
+                }
+            }
+
+            Section {
+                Toggle("Spoken directions", isOn: $workout.voiceOn)
+            } footer: {
+                Text("Through your AirPods or the Watch speaker. Your wrist taps at every turn either way.")
+            }
+        }
+        .navigationTitle("Routes")
+    }
+
+    private func routeButton(_ route: Route) -> some View {
+        Button {
+            workout.route = route
+            dismiss()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(route.name)
+                        .font(.headline)
+                        .lineLimit(2)
+                    Text("\(RunFormat.kilometers(route.distanceMeters)) km · \(Int(route.ascentMeters)) m up")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if workout.route?.id == route.id {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(WatchTheme.teal)
+                }
+            }
+        }
+    }
+
+    private func planLoop() async {
+        isPlanning = true
+        errorText = nil
+        defer { isPlanning = false }
+        do {
+            planned = try await RoutePlanner.loopFromHere(kilometers: kilometers, terrain: Terrain(rawValue: terrainRaw) ?? .any)
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+}
+
+/// The next turn, big enough to read while running.
+private struct WatchNavigationView: View {
+    @EnvironmentObject private var workout: WorkoutManager
+
+    var body: some View {
+        if let status = workout.guidance {
+            VStack(spacing: 4) {
+                Image(systemName: status.symbolName)
+                    .font(.system(size: 50, weight: .bold))
+                    .foregroundStyle(status.isOffRoute ? Color.orange : WatchTheme.teal)
+                    .frame(height: 60)
+                if let meters = status.metersToNextTurn, !status.isOffRoute, !status.isApproaching, !status.isFinished {
+                    Text(meters >= 1000 ? String(format: "%.1f km", meters / 1000) : "\(GuidanceCue.rounded(meters)) m")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                }
+                Text(status.headline)
+                    .font(.headline)
+                if let street = detail(status) {
+                    Text(street)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Text("\(RunFormat.kilometers(status.remainingMeters)) km to go")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(WatchTheme.blue)
+                    .monospacedDigit()
+                    .padding(.top, 2)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ProgressView()
+        }
+    }
+
+    private func detail(_ status: GuidanceStatus) -> String? {
+        if status.isOffRoute { return "\(Int(status.metersFromRoute)) m from the route" }
+        if status.isApproaching { return "\(Int(status.metersFromRoute)) m away" }
+        return status.nextTurn?.street.map { "onto \($0)" }
+    }
+}
+
+/// The planned route and the path run so far.
+private struct WatchRouteMapView: View {
+    @EnvironmentObject private var workout: WorkoutManager
+    @State private var camera: MapCameraPosition = WorkoutManager.isDemo ? .automatic : .userLocation(followsHeading: true, fallback: .automatic)
+
+    var body: some View {
+        Map(position: $camera) {
+            if let route = workout.route {
+                MapPolyline(coordinates: route.coordinates)
+                    .stroke(WatchTheme.teal.opacity(0.7), lineWidth: 6)
+            }
+            if workout.trail.count > 1 {
+                MapPolyline(coordinates: workout.trail)
+                    .stroke(WatchTheme.blue, lineWidth: 4)
+            }
+            if WorkoutManager.isDemo, let last = workout.trail.last {
+                Annotation("", coordinate: last) {
+                    Circle().fill(WatchTheme.blue).frame(width: 12, height: 12).overlay(Circle().stroke(.white, lineWidth: 2))
+                }
+            } else {
+                UserAnnotation()
+            }
+        }
+    }
+}
+
 private struct LiveMetricsView: View {
     @EnvironmentObject private var workout: WorkoutManager
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let guided = workout.guide != nil
+            let guided = workout.sessionGuide != nil
             VStack(alignment: .leading, spacing: 0) {
-                if let guide = workout.guide {
+                if let guide = workout.sessionGuide {
                     StepHeader(guide: guide, elapsed: workout.elapsed, meters: workout.distanceMeters)
                         .padding(.bottom, 2)
                 }
@@ -224,7 +430,7 @@ private struct LiveMetricsView: View {
                     .monospacedDigit()
                     .foregroundStyle(workout.phase == .paused ? Color.orange : Color.yellow)
                 row(value: RunFormat.kilometers(workout.distanceMeters), unit: "KM", color: .white, size: guided ? 22 : 28)
-                if let guide = workout.guide, guide.current?.pace != nil {
+                if let guide = workout.sessionGuide, guide.current?.pace != nil {
                     row(value: RunFormat.pace(guide.stepPace(elapsed: workout.elapsed, meters: workout.distanceMeters)), unit: "/KM STEP", color: WatchTheme.teal, size: 22)
                 } else {
                     row(value: RunFormat.pace(workout.pace), unit: "/KM", color: WatchTheme.teal, size: guided ? 22 : 28)
@@ -269,7 +475,7 @@ private struct ControlsView: View {
                     control(title: "Pause", icon: "pause.fill", color: .orange) { workout.pause() }
                 }
             }
-            if let guide = workout.guide, !guide.isFinished {
+            if let guide = workout.sessionGuide, !guide.isFinished {
                 control(title: "Next step", icon: "forward.end.fill", color: WatchTheme.purple) { workout.skipStep() }
             }
         }
@@ -301,7 +507,7 @@ private struct SummaryView: View {
                     .font(.headline)
                     .foregroundStyle(WatchTheme.teal)
                 if let session = workout.plannedSession {
-                    Text(workout.guide?.isFinished == true ? "\(session.title): all steps done" : session.title)
+                    Text(workout.sessionGuide?.isFinished == true ? "\(session.title): all steps done" : session.title)
                         .font(.footnote)
                         .foregroundStyle(WatchTheme.purple)
                 }

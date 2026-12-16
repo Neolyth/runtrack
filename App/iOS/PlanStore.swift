@@ -30,7 +30,6 @@ final class PlanStore: ObservableObject {
         }
         plan = Self.load(TrainingPlan.self, from: planURL)
         chat = Self.load([CoachMessage].self, from: chatURL) ?? []
-        WatchSync.shared.activate()
         syncWatch()
     }
 
@@ -131,7 +130,7 @@ final class PlanStore: ObservableObject {
 
     private func syncWatch() {
         guard !AppMode.isDemo else { return }
-        WatchSync.shared.send(plan.map { WatchPlan(plan: $0, now: Date()) })
+        WatchSync.send(plan.map { WatchPlan(plan: $0, now: Date()) })
     }
 
     private static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {

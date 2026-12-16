@@ -11,10 +11,19 @@ final class RunSession: ObservableObject {
     @Published private(set) var locationDenied = false
     @Published private(set) var isSaving = false
     @Published var saveError: String?
+    /// The planned route to follow, chosen before the run starts.
+    @Published var route: Route?
+    /// Where the runner is on the route, while following one.
+    @Published private(set) var guidance: GuidanceStatus?
+    @Published var voiceOn = RouteVoice.isEnabled {
+        didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
+    }
 
     private let location = LocationTracker()
     private var locations: [CLLocation] = []
     private var timer: Timer?
+    private var guide: RouteGuide?
+    private let voice = RouteVoice()
 
     init() {
         locationDenied = Self.isDenied(location.authorizationStatus)
@@ -42,6 +51,14 @@ final class RunSession: ObservableObject {
         let date = Date()
         now = date
         tracker.start(at: date)
+        if let route {
+            guide = RouteGuide(route: route)
+            guidance = guide?.status
+            voice.prepare()
+        } else {
+            guide = nil
+            guidance = nil
+        }
         location.start()
         startTimer()
     }
@@ -62,6 +79,7 @@ final class RunSession: ObservableObject {
         location.stop()
         timer?.invalidate()
         timer = nil
+        voice.stop()
 
         guard let start = tracker.startDate, tracker.distanceMeters > 0 || tracker.elapsed(at: end) >= 60 else {
             // Nothing worth keeping, for example an accidental tap.
@@ -88,6 +106,19 @@ final class RunSession: ObservableObject {
         if let first = done.first { demo.start(at: first.timestamp) }
         for fix in done { demo.add(fix.trackPoint) }
         tracker = demo
+        if AppMode.screen == "run-route" {
+            let demoGuide = DemoRoutes.guideInProgress()
+            route = demoGuide.guide.route
+            guide = demoGuide.guide
+            guidance = demoGuide.guide.status
+            var routed = RunTracker()
+            if let first = demoGuide.fixes.first { routed.start(at: first.timestamp) }
+            for fix in demoGuide.fixes { routed.add(fix) }
+            tracker = routed
+            coordinates = demoGuide.fixes.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+            now = demoGuide.fixes.last?.timestamp ?? end
+            return
+        }
         locations = done
         coordinates = done.map(\.coordinate)
         now = done.last?.timestamp ?? end
@@ -96,6 +127,9 @@ final class RunSession: ObservableObject {
     /// Clears the finished run so a new one can start.
     func reset() {
         tracker = RunTracker()
+        route = nil
+        guide = nil
+        guidance = nil
         coordinates = []
         locations = []
     }
@@ -105,6 +139,12 @@ final class RunSession: ObservableObject {
             if tracker.add(fix.trackPoint) {
                 locations.append(fix)
                 coordinates.append(fix.coordinate)
+            }
+            if tracker.state == .running, var current = guide {
+                let cues = current.update(with: fix.trackPoint)
+                guide = current
+                guidance = current.status
+                for cue in cues { voice.announce(cue) }
             }
         }
     }

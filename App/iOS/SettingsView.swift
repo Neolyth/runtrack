@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var strava: StravaService
     @EnvironmentObject private var plans: PlanStore
+    @Environment(\.dismiss) private var dismiss
     @State private var coachKey = ""
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var connectError: String?
@@ -12,6 +13,8 @@ struct SettingsView: View {
     @State private var customClientID = ""
     @State private var customClientSecret = ""
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
+    @AppStorage("voiceGuidance") private var voiceGuidance = true
+    @AppStorage("openRouteServiceKey") private var openRouteServiceKey = ""
 
     var body: some View {
         NavigationStack {
@@ -105,6 +108,20 @@ struct SettingsView: View {
                 } footer: {
                     Text("Only needed if Strava refuses your account. Create an application at strava.com/settings/api with the callback domain localhost, then enter its Client ID and Client Secret here. Changing this disconnects Strava.")
                 }
+
+                Section {
+                    Toggle(isOn: $voiceGuidance) {
+                        Label("Spoken directions", systemImage: "speaker.wave.2.fill")
+                    }
+                    TextField("openrouteservice key (optional)", text: $openRouteServiceKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote.monospaced())
+                } header: {
+                    Text("Routes")
+                } footer: {
+                    Text("Routes are planned with Apple Maps walking paths. With a free key from openrouteservice.org they come from OpenStreetMap instead, which knows more park and forest trails.")
+                }
             }
             .safeAreaInset(edge: .bottom) {
                 Text("RunTrack \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
@@ -113,6 +130,11 @@ struct SettingsView: View {
                     .padding(.bottom, 8)
             }
             .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
             .onAppear { customClientID = strava.customClientID }
         }
     }

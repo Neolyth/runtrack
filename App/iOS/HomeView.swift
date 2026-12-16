@@ -8,6 +8,7 @@ struct HomeView: View {
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     let startRun: () -> Void
     var openPlan: () -> Void = {}
+    @State private var showSettings = AppMode.isDemo && AppMode.screen == "settings"
 
     var body: some View {
         NavigationStack {
@@ -66,10 +67,26 @@ struct HomeView: View {
             Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(RunFormat.greeting(at: Date()))
-                .font(.largeTitle.bold())
+            HStack(alignment: .firstTextBaseline) {
+                Text(RunFormat.greeting(at: Date()))
+                    .font(.largeTitle.bold())
+                Spacer()
+                Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.cardBackground, in: Circle())
+                }
+                .accessibilityLabel("Settings")
+            }
         }
         .padding(.top, 12)
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
     }
 
     private var startButton: some View {

@@ -16,19 +16,29 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// Moving time of the finished run, kept for the summary screen.
     @Published private(set) var finalElapsed: Double = 0
     @Published private(set) var errorMessage: String?
+    /// The planned route to follow, chosen before the run starts.
+    @Published var route: Route?
+    /// Where the runner is on the route, while following one.
+    @Published private(set) var guidance: GuidanceStatus?
+    /// The path run so far, for the map.
+    @Published private(set) var trail: [CLLocationCoordinate2D] = []
     /// The plan session being run, if the runner started one.
     @Published private(set) var plannedSession: PlannedSession?
     /// Follows the session's steps during the run.
-    @Published private(set) var guide: SessionGuide?
-
-    private var ticker: Timer?
-    private var lastPaceAlert = Date.distantPast
+    @Published private(set) var sessionGuide: SessionGuide?
+    @Published var voiceOn = RouteVoice.isEnabled {
+        didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
+    }
 
     private let store = HKHealthStore()
     private let locationManager = CLLocationManager()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var routeBuilder: HKWorkoutRouteBuilder?
+    private var guide: RouteGuide?
+    private var ticker: Timer?
+    private var lastPaceAlert = Date.distantPast
+    private let voice = RouteVoice()
 
     /// Demo mode (launch argument `-demo YES`) shows a run in progress for screenshots.
     static let isDemo = UserDefaults.standard.bool(forKey: "demo")
@@ -50,13 +60,23 @@ final class WorkoutManager: NSObject, ObservableObject {
                 heartRate = 163
                 activeEnergyKilocalories = 290
                 demoElapsed = 1316
-                let session = PlanReceiver.demoPlan().sessions[0]
-                plannedSession = session
-                var guide = SessionGuide(steps: session.steps)
-                guide.advance(elapsed: 700, meters: 2000)
-                guide.advance(elapsed: 1080, meters: 3600)
-                guide.advance(elapsed: 1170, meters: 3800)
-                self.guide = guide
+                let planned = PlanReceiver.demoPlan().sessions[0]
+                plannedSession = planned
+                var steps = SessionGuide(steps: planned.steps)
+                steps.advance(elapsed: 700, meters: 2000)
+                steps.advance(elapsed: 1080, meters: 3600)
+                steps.advance(elapsed: 1170, meters: 3800)
+                sessionGuide = steps
+            case "nav", "map":
+                let demo = DemoRoutes.guideInProgress()
+                phase = .running
+                route = demo.guide.route
+                guide = demo.guide
+                guidance = demo.guide.status
+                trail = demo.fixes.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+                distanceMeters = demo.guide.status.progressMeters
+                heartRate = 148
+                demoElapsed = demo.guide.status.progressMeters / 3
             case "summary":
                 phase = .finished
                 distanceMeters = 8310
@@ -101,7 +121,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     func start(_ planned: PlannedSession? = nil) {
         guard phase == .idle || phase == .finished else { return }
         plannedSession = planned
-        guide = planned.map { SessionGuide(steps: $0.steps) }
+        sessionGuide = planned.map { SessionGuide(steps: $0.steps) }
         lastPaceAlert = .distantPast
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .running
@@ -119,6 +139,15 @@ final class WorkoutManager: NSObject, ObservableObject {
 
             distanceMeters = 0
             heartRate = 0
+            trail = []
+            if let route {
+                guide = RouteGuide(route: route)
+                guidance = guide?.status
+                voice.prepare()
+            } else {
+                guide = nil
+                guidance = nil
+            }
             activeEnergyKilocalories = 0
             finalElapsed = 0
             errorMessage = nil
@@ -128,7 +157,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             builder.beginCollection(withStart: startDate) { _, _ in }
             locationManager.startUpdatingLocation()
             phase = .running
-            if guide != nil { startTicker() }
+            if sessionGuide != nil { startTicker() }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -144,10 +173,10 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     /// Ends the current step of a guided session early.
     func skipStep() {
-        guard var guide else { return }
-        guide.advance(elapsed: elapsed, meters: distanceMeters)
-        self.guide = guide
-        WKInterfaceDevice.current().play(guide.isFinished ? .success : .click)
+        guard var steps = sessionGuide else { return }
+        steps.advance(elapsed: elapsed, meters: distanceMeters)
+        sessionGuide = steps
+        WKInterfaceDevice.current().play(steps.isFinished ? .success : .click)
     }
 
     private func startTicker() {
@@ -160,14 +189,14 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// Once a second: move to the next step when this one is done, and tap the wrist
     /// when the pace is well off target.
     private func tick() {
-        guard phase == .running, var guide else { return }
-        let changed = guide.update(elapsed: elapsed, meters: distanceMeters)
+        guard phase == .running, var steps = sessionGuide else { return }
+        let changed = steps.update(elapsed: elapsed, meters: distanceMeters)
         if changed {
-            WKInterfaceDevice.current().play(guide.isFinished ? .success : .notification)
+            WKInterfaceDevice.current().play(steps.isFinished ? .success : .notification)
             lastPaceAlert = Date()
-        } else if guide.current?.kind == .run, distanceMeters - guide.stepStartMeters >= 200,
+        } else if steps.current?.kind == .run, distanceMeters - steps.stepStartMeters >= 200,
                   Date().timeIntervalSince(lastPaceAlert) > 45 {
-            switch guide.feedback(elapsed: elapsed, meters: distanceMeters) {
+            switch steps.feedback(elapsed: elapsed, meters: distanceMeters) {
             case .tooFast:
                 WKInterfaceDevice.current().play(.directionDown)
                 lastPaceAlert = Date()
@@ -178,7 +207,7 @@ final class WorkoutManager: NSObject, ObservableObject {
                 break
             }
         }
-        self.guide = guide
+        sessionGuide = steps
     }
 
     func end() {
@@ -188,14 +217,19 @@ final class WorkoutManager: NSObject, ObservableObject {
         finalElapsed = builder?.elapsedTime ?? 0
         phase = .saving
         locationManager.stopUpdatingLocation()
+        voice.stop()
         session.end()
     }
 
     /// Back to the start screen after the summary.
     func dismissSummary() {
         phase = .idle
-        plannedSession = nil
+        route = nil
         guide = nil
+        guidance = nil
+        trail = []
+        plannedSession = nil
+        sessionGuide = nil
     }
 
     private func finishSaving(at date: Date) {
@@ -270,6 +304,20 @@ extension WorkoutManager: CLLocationManagerDelegate {
         let usable = locations.filter { $0.horizontalAccuracy >= 0 && $0.horizontalAccuracy <= 50 }
         guard !usable.isEmpty else { return }
         routeBuilder?.insertRouteData(usable) { _, _ in }
+        DispatchQueue.main.async { self.follow(usable) }
+    }
+
+    /// Moves along the planned route and speaks what comes next.
+    private func follow(_ fixes: [CLLocation]) {
+        trail += fixes.map(\.coordinate)
+        guard phase == .running, var current = guide else { return }
+        for fix in fixes {
+            let point = TrackPoint(timestamp: fix.timestamp, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
+                                   altitude: fix.altitude, horizontalAccuracy: fix.horizontalAccuracy)
+            for cue in current.update(with: point) { voice.announce(cue) }
+        }
+        guide = current
+        guidance = current.status
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}

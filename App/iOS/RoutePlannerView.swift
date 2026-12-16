@@ -1,0 +1,362 @@
+import MapKit
+import RunTrackCore
+import SwiftUI
+
+/// Shows a few route choices for the wanted distance. Tap the map to add stops the route must pass.
+struct RoutePlannerView: View {
+    @EnvironmentObject private var store: RouteStore
+    let kilometers: Double
+    let terrain: Terrain
+    let runRoute: (Route) -> Void
+
+    @State private var start: GeoPoint?
+    @State private var stops: [GeoPoint] = []
+    @State private var candidates: [Route] = []
+    @State private var selected = 0
+    @State private var isLoading = false
+    @State private var errorText: String?
+    @State private var addingStops = false
+    @State private var camera: MapCameraPosition = .automatic
+    @State private var savedID: UUID?
+
+    private let colors: [Color] = [Theme.blue, Theme.climb, Theme.energy]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            map
+            panel
+        }
+        .background(Theme.background)
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await plan() }
+                } label: {
+                    Label("Other routes", systemImage: "arrow.clockwise")
+                }
+                .disabled(isLoading)
+            }
+        }
+        .task {
+            guard candidates.isEmpty else { return }
+            await plan()
+        }
+    }
+
+    private var title: String {
+        String(format: kilometers.truncatingRemainder(dividingBy: 1) == 0 ? "%.0f km" : "%.1f km", kilometers) + " · \(terrain.title)"
+    }
+
+    private var map: some View {
+        MapReader { proxy in
+            Map(position: $camera) {
+                UserAnnotation()
+                ForEach(Array(candidates.enumerated()).reversed(), id: \.element.id) { index, route in
+                    MapPolyline(coordinates: route.coordinates)
+                        .stroke(index == selected ? colors[index % colors.count] : Color.gray.opacity(0.45),
+                                style: StrokeStyle(lineWidth: index == selected ? 6 : 4, lineCap: .round, lineJoin: .round))
+                }
+                if let start {
+                    Annotation("Start", coordinate: start.coordinate) {
+                        Image(systemName: "flag.fill")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .padding(7)
+                            .background(Theme.teal, in: Circle())
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                    }
+                }
+                ForEach(Array(stops.enumerated()), id: \.offset) { index, stop in
+                    Annotation("Stop \(index + 1)", coordinate: stop.coordinate) {
+                        Text("\(index + 1)")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Theme.flame, in: Circle())
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                    }
+                }
+            }
+            .mapControls { MapUserLocationButton() }
+            .onTapGesture { location in
+                guard addingStops, let coordinate = proxy.convert(location, from: .local) else { return }
+                stops.append(GeoPoint(coordinate))
+            }
+            .overlay(alignment: .topLeading) { stopsBar }
+            .overlay {
+                if isLoading {
+                    ProgressView("Finding routes")
+                        .padding(18)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+            }
+        }
+    }
+
+    private var stopsBar: some View {
+        HStack(spacing: 8) {
+            Button {
+                addingStops.toggle()
+            } label: {
+                Label(addingStops ? "Tap the map to add stops" : "Add stops", systemImage: addingStops ? "hand.tap.fill" : "mappin.and.ellipse")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(addingStops ? AnyShapeStyle(Theme.flame.opacity(0.9)) : AnyShapeStyle(.regularMaterial), in: Capsule())
+                    .foregroundStyle(addingStops ? .white : .primary)
+            }
+            if !stops.isEmpty {
+                Button {
+                    addingStops = false
+                    Task { await plan() }
+                } label: {
+                    Text("Route via \(stops.count) stop\(stops.count == 1 ? "" : "s")")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Theme.blue, in: Capsule())
+                        .foregroundStyle(.white)
+                }
+                Button {
+                    stops = []
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.subheadline.weight(.bold))
+                        .frame(width: 34, height: 34)
+                        .background(.regularMaterial, in: Circle())
+                }
+                .accessibilityLabel("Remove stops")
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(12)
+    }
+
+    @ViewBuilder
+    private var panel: some View {
+        VStack(spacing: 12) {
+            if let errorText {
+                Label(errorText, systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.flame)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !candidates.isEmpty {
+                TabView(selection: $selected) {
+                    ForEach(Array(candidates.enumerated()), id: \.element.id) { index, route in
+                        candidateCard(route, color: colors[index % colors.count], number: index + 1)
+                            .padding(.horizontal, 2)
+                            .tag(index)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(height: 196)
+
+                HStack(spacing: 6) {
+                    ForEach(candidates.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(index == selected ? colors[index % colors.count] : Color(.systemGray4))
+                            .frame(width: index == selected ? 22 : 8, height: 8)
+                    }
+                }
+
+                HStack(spacing: 12) {
+                    let route = candidates[min(selected, candidates.count - 1)]
+                    Button {
+                        store.save(route)
+                        savedID = route.id
+                    } label: {
+                        Label(store.isSaved(route) ? "Saved" : "Save", systemImage: store.isSaved(route) ? "checkmark" : "bookmark")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .disabled(store.isSaved(route))
+                    Button {
+                        runRoute(route)
+                    } label: {
+                        Label("Run it", systemImage: "figure.run")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                }
+                .buttonStyle(.plain)
+            } else if !isLoading && errorText == nil {
+                Text("Looking for your location…")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding()
+    }
+
+    private func candidateCard(_ route: Route, color: Color, number: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Circle().fill(color).frame(width: 10, height: 10)
+                Text(route.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+                Text("\(number) of \(candidates.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 0) {
+                Metric(value: RunFormat.kilometers(route.distanceMeters), label: "km")
+                Metric(value: "\(Int(route.ascentMeters))", label: "m climb")
+                Metric(value: "\(route.turns.count)", label: "turns")
+                Metric(value: Terrain.describe(climbPerKilometer: route.climbPerKilometer), label: "terrain")
+            }
+            ElevationChart(route: route, height: 70)
+        }
+        .card(padding: 14)
+    }
+
+    private func plan() async {
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        if AppMode.isDemo {
+            start = DemoRoutes.start
+            candidates = DemoRoutes.candidates
+            selected = 0
+            return
+        }
+        if start == nil {
+            guard let here = await CurrentLocation.fetch() else {
+                errorText = CurrentLocation.Failure.unavailable.localizedDescription
+                return
+            }
+            start = GeoPoint(here)
+        }
+        guard let start else { return }
+        do {
+            let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, stops: stops)
+            candidates = try await RoutePlanner.suggest(request)
+            selected = 0
+            camera = .automatic
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+}
+
+/// A saved route: map, height profile, turns, and the button to run it.
+struct RouteDetailView: View {
+    @EnvironmentObject private var store: RouteStore
+    @Environment(\.dismiss) private var dismiss
+    let route: Route
+    let runRoute: (Route) -> Void
+    @State private var confirmDelete = false
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Map(initialPosition: .automatic) {
+                    MapPolyline(coordinates: route.coordinates)
+                        .stroke(Theme.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                    ForEach(Array(route.turns.enumerated()), id: \.offset) { _, turn in
+                        Annotation("", coordinate: route.coordinates[turn.pointIndex]) {
+                            Image(systemName: turn.kind.symbolName)
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 20, height: 20)
+                                .background(Theme.teal, in: Circle())
+                        }
+                    }
+                    if let start = route.coordinates.first {
+                        Annotation("Start", coordinate: start) {
+                            Image(systemName: "flag.fill")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                                .padding(7)
+                                .background(Theme.flame, in: Circle())
+                        }
+                    }
+                }
+                .frame(height: 280)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(route.name)
+                        .font(.title.bold())
+                    Text("Planned \(route.createdAt.formatted(date: .abbreviated, time: .omitted)) with \(route.source)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                LazyVGrid(columns: columns, spacing: 12) {
+                    StatTile(icon: "ruler", tint: Theme.blue, title: "Distance", value: RunFormat.kilometers(route.distanceMeters), unit: "km")
+                    StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: "Climb", value: "\(Int(route.ascentMeters))", unit: "m")
+                    StatTile(icon: "arrow.triangle.turn.up.right.diamond.fill", tint: Theme.teal, title: "Turns", value: "\(route.turns.count)")
+                }
+
+                SectionTitle(text: "Elevation", detail: Terrain.describe(climbPerKilometer: route.climbPerKilometer))
+                ElevationChart(route: route, height: 140)
+                    .card()
+
+                Button {
+                    runRoute(route)
+                } label: {
+                    Label("Run this route", systemImage: "figure.run")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 58)
+                        .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                if !route.turns.isEmpty {
+                    SectionTitle(text: "Directions", detail: "\(route.turns.count) turns")
+                    VStack(spacing: 0) {
+                        ForEach(Array(route.turns.enumerated()), id: \.offset) { index, turn in
+                            HStack(spacing: 12) {
+                                Image(systemName: turn.kind.symbolName)
+                                    .font(.headline)
+                                    .foregroundStyle(Theme.teal)
+                                    .frame(width: 32)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(turn.kind.title + (turn.street.map { " onto \($0)" } ?? ""))
+                                        .font(.subheadline.weight(.medium))
+                                    Text("at \(RunFormat.kilometers(route.distance(of: turn))) km")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                            }
+                            .padding(.vertical, 8)
+                            if index < route.turns.count - 1 { Divider().padding(.leading, 44) }
+                        }
+                    }
+                    .card(padding: 12)
+                }
+
+                if store.isSaved(route) {
+                    Button("Delete route", role: .destructive) { confirmDelete = true }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+        .navigationTitle("Route")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Delete \(route.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                store.delete(route)
+                dismiss()
+            }
+        }
+    }
+}
