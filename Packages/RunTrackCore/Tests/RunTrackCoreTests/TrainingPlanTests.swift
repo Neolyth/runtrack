@@ -323,7 +323,7 @@ final class TrainingPlanTests: XCTestCase {
         let plan = PlanGenerator.makePlan(goal: goal, runs: history(endingBefore: now), now: now, calendar: calendar)
         let week = plan.weeks[0].sessions // Tue, Wed, Fri, Sun
         let tuesday = week[0]
-        let run = RunSummary(id: UUID(), startDate: tuesday.date.addingTimeInterval(18 * 3600), duration: (tuesday.distanceKm + 4) * 340, distanceMeters: (tuesday.distanceKm + 4) * 1000)
+        let run = RunSummary(id: UUID(), startDate: tuesday.date.addingTimeInterval(18 * 3600), duration: (tuesday.distanceKm + 4) * 420, distanceMeters: (tuesday.distanceKm + 4) * 1000)
         let later = tuesday.date.addingTimeInterval(20 * 3600)
         XCTAssertEqual(PlanGenerator.unreviewedRuns(in: plan, runs: [run], now: later).map(\.id), [run.id])
         let result = PlanGenerator.react(plan, to: run, runs: [run], now: later, calendar: calendar)
