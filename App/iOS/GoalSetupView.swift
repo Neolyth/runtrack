@@ -30,7 +30,8 @@ struct GoalSetupView: View {
     }
 
     var body: some View {
-        let assessment = FitnessAssessor.assess(runs: health.runs, goal: goal, now: Date())
+        let assessment = FitnessAssessor.assess(runs: health.runs, goal: goal, now: Date(),
+                                                duplicatesMerged: health.duplicates.reduce(0) { $0 + $1.dropped.count })
         let weeks = max(0, Calendar.current.dateComponents([.weekOfYear], from: Date(), to: raceDate).weekOfYear ?? 0)
 
         NavigationStack {
@@ -111,7 +112,7 @@ struct GoalSetupView: View {
                 } header: {
                     Text("Where you're at")
                 } footer: {
-                    Text("From \(assessment.runsLast4Weeks) runs in the last 4 weeks, \(String(format: "%.0f", assessment.weeklyKmLast4)) km a week. The plan adapts each week to what you actually run.")
+                    Text("From \(assessment.runsLast4Weeks) runs in the last 4 weeks, \(String(format: "%.0f", assessment.weeklyKmLast4)) km a week." + (store.hasCoachKey ? " Before building the plan, your coach checks these runs for problems such as double entries." : "") + " The plan adapts after every run.")
                 }
             }
             .navigationTitle("Your goal")
@@ -123,7 +124,7 @@ struct GoalSetupView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button {
-                    store.createPlan(goal: goal, runs: health.runs)
+                    store.createPlan(goal: goal, runs: health.runs, duplicates: health.duplicates)
                     dismiss()
                 } label: {
                     Text(store.plan == nil ? "Create my plan" : "Replace my plan")

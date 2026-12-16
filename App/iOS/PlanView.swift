@@ -43,7 +43,9 @@ struct PlanView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if let plan = store.plan {
+                if store.isPreparing {
+                    PreparingView()
+                } else if let plan = store.plan {
                     PlanContent(plan: plan)
                 } else {
                     PlanIntro { showSetup = true }
@@ -181,8 +183,30 @@ private struct PlanContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 GoalHeader(plan: plan, now: now)
+                if store.builtBeforeDataCheck {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Rebuild your plan", systemImage: "arrow.clockwise.circle.fill")
+                            .font(.headline)
+                            .foregroundStyle(Theme.blue)
+                        Text("This plan was made before the app merged runs saved twice (for example by Strava and Runna). Rebuild it so your coach checks your runs and starts from your real distance. Your goal stays the same.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Rebuild with the same goal") {
+                            store.createPlan(goal: plan.goal, runs: health.runs, duplicates: health.duplicates)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.blue)
+                    }
+                    .card()
+                }
                 PhaseStrip(plan: plan, current: thisWeek?.number)
                 CoachCard(plan: plan)
+                if let feedback = plan.lastRunFeedback, now.timeIntervalSince(feedback.date) < 3 * 86_400 {
+                    RunFeedbackCard(feedback: feedback)
+                } else if store.isFollowingUp {
+                    RunFeedbackCard(feedback: nil)
+                }
 
                 if let week = thisWeek {
                     let done = plan.kilometersRun(in: week, runs: health.runs)
@@ -431,6 +455,57 @@ struct SessionRow: View {
     }
 }
 
+/// Shown while the coach checks the runs before the first weeks are built.
+private struct PreparingView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            ProgressView().controlSize(.large)
+            Text("Your coach is checking your runs")
+                .font(.title3.weight(.semibold))
+            Text("Looking for runs saved twice by different apps, walks logged as runs and GPS errors, so the plan starts from where you really are.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Spacer()
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// The coach's words on the latest run, and what changed in the plan because of it.
+struct RunFeedbackCard: View {
+    @EnvironmentObject private var store: PlanStore
+    let feedback: RunFeedback?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "figure.run.circle.fill")
+                .font(.title2)
+                .foregroundStyle(Theme.climb)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("After your run").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    if store.isFollowingUp { ProgressView() }
+                }
+                if let feedback {
+                    Text(feedback.text)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Your coach is looking at your latest run…")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .card()
+    }
+}
+
 private struct AssessmentCard: View {
     let plan: TrainingPlan
 
@@ -459,9 +534,9 @@ struct FindingRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: finding.kind == .strength ? "checkmark.seal.fill" : "scope")
+            Image(systemName: finding.area == .data ? "checklist" : finding.kind == .strength ? "checkmark.seal.fill" : "scope")
                 .font(.headline)
-                .foregroundStyle(finding.kind == .strength ? Theme.teal : Theme.energy)
+                .foregroundStyle(finding.area == .data ? Theme.blue : finding.kind == .strength ? Theme.teal : Theme.energy)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(finding.title).font(.subheadline.weight(.semibold))

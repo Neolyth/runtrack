@@ -57,8 +57,18 @@ enum DemoData {
         }
         race = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: race) ?? race
         let goal = TrainingGoal(distance: .half, raceDate: race, targetTime: 6900, runsPerWeek: 4, longRunWeekday: 1, raceName: "City Half Marathon")
-        var plan = PlanGenerator.makePlan(goal: goal, runs: history.filter { $0.startDate < start }, now: start)
+        let calibration = PlanCalibration(weeklyKm: 23, longestRunKm: 11.5, vdot: 0, dataIssues: [
+            "The 3 km on a Saturday at 11:40 per km looks like a walk, so it does not count as training.",
+        ])
+        var plan = PlanGenerator.makePlan(goal: goal, runs: history.filter { $0.startDate < start }, now: start,
+                                          duplicatesMerged: 6, calibration: calibration)
         plan = PlanGenerator.adapt(plan, runs: history, now: now)
+        if let last = history.first {
+            plan.lastRunFeedback = RunFeedback(runID: last.id, date: now.addingTimeInterval(-3600), text: """
+            Nice and controlled: your heart rate stayed in the easy zone the whole way, which is exactly what this \
+            week is for. You ran 1.5 km more than planned, so Thursday's easy run is now 5 km instead of 6.5 km.
+            """)
+        }
         plan.coachNote = """
         You're in a good place for this: 22 weeks out, running three times a week, about 23 km, and very consistent. \
         Your recent 8 km runs point to roughly 2:00 for a half today, so 1:55 is a fair, honest stretch.

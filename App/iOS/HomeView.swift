@@ -17,6 +17,9 @@ struct HomeView: View {
                     header
                     if let plan = plans.plan {
                         TodayCard(plan: plan, runs: health.runs)
+                        if let feedback = plan.lastRunFeedback, Date().timeIntervalSince(feedback.date) < 86_400 {
+                            RunFeedbackCard(feedback: feedback)
+                        }
                     }
                     WeekCard(runs: health.runs, goalKm: plans.plan?.week(containing: Date())?.plannedKm.rounded() ?? weeklyGoalKm)
                     startButton
