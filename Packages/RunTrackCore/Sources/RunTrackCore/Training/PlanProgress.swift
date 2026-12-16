@@ -126,7 +126,12 @@ extension PlanGenerator {
             notes.append("Week \(previous.number) was light (\(doneText)). This week eases back in at about 80% before building again.")
         }
 
-        let assessment = FitnessAssessor.assess(runs: runs, goal: plan.goal, now: now, calendar: calendar)
+        var assessment = FitnessAssessor.assess(runs: runs, goal: plan.goal, now: now, calendar: calendar,
+                                                duplicatesMerged: plan.assessment.duplicatesMerged ?? 0)
+        // Keep what the coach found in the data when the plan was made.
+        if !assessment.has(.data), let data = plan.assessment.findings.first(where: { $0.area == .data }) {
+            assessment.findings.insert(data, at: 0)
+        }
         if let newVDOT = assessment.vdot {
             if newVDOT >= plan.paces.vdot + 0.5 {
                 plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)

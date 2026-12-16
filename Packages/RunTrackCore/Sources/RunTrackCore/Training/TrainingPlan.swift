@@ -117,6 +117,19 @@ public struct PlanWeek: Codable, Equatable, Sendable, Identifiable {
     public var plannedKm: Double { sessions.reduce(0) { $0 + $1.distanceKm } }
 }
 
+/// The coach's follow-up after a run.
+public struct RunFeedback: Codable, Equatable, Sendable {
+    public var runID: UUID
+    public var date: Date
+    public var text: String
+
+    public init(runID: UUID, date: Date, text: String) {
+        self.runID = runID
+        self.date = date
+        self.text = text
+    }
+}
+
 /// A note about a change the plan made to itself.
 public struct PlanAdjustment: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
@@ -142,6 +155,12 @@ public struct TrainingPlan: Codable, Equatable, Sendable, Identifiable {
     public var lastAdaptedWeek: Date?
     /// The coach's words about the plan, written by the language model when it is set up.
     public var coachNote: String?
+    /// What the coach found in the data before the plan was built.
+    public var calibration: PlanCalibration?
+    /// Runs the plan has already reacted to. Optional so older saved plans still load.
+    public var reviewedRunIDs: [UUID]?
+    /// The coach's words on the latest run.
+    public var lastRunFeedback: RunFeedback?
 
     public var allSessions: [PlannedSession] { weeks.flatMap(\.sessions) }
 
