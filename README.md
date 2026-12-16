@@ -31,3 +31,18 @@ cheaply on Linux). It needs, once:
 Each run makes a short-lived distribution certificate and App Store profiles through the
 API (`scripts/asc_signing.py`) and revokes the certificate at the end. Builds already in
 TestFlight are not affected by that. The build number is the workflow's run number.
+
+## Build secrets
+
+Release builds read these GitHub Actions secrets and pass them to `xcodebuild` as build
+settings. They end up in the iPhone app's Info.plist; nothing is committed.
+
+| Secret | Build setting | Info.plist key | Used for |
+| --- | --- | --- | --- |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | same names | `StravaClientID`, `StravaClientSecret` | Strava upload |
+| `RUNTRACK_SECRET` (the Anthropic API key) | `ANTHROPIC_API_KEY` | `AnthropicAPIKey` | The AI coach (Claude). A key typed in Settings > AI coach takes precedence. |
+
+The TestFlight workflow passes them (`ANTHROPIC_API_KEY: ${{ secrets.RUNTRACK_SECRET }}`);
+CI and screenshot builds leave them empty.
+A key built into the app can be read by anyone who has the app, so only share such builds
+with people you trust, and set a monthly spend limit for the key in the Anthropic Console.

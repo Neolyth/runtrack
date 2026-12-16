@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import HealthKit
 import RunTrackCore
+import WatchKit
 
 /// Records a run on the Watch on its own: heart rate, distance, energy and GPS route.
 /// The finished workout is saved to Apple Health, which syncs it to the iPhone.
@@ -21,6 +22,10 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var guidance: GuidanceStatus?
     /// The path run so far, for the map.
     @Published private(set) var trail: [CLLocationCoordinate2D] = []
+    /// The plan session being run, if the runner started one.
+    @Published private(set) var plannedSession: PlannedSession?
+    /// Follows the session's steps during the run.
+    @Published private(set) var sessionGuide: SessionGuide?
     @Published var voiceOn = RouteVoice.isEnabled {
         didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
     }
@@ -31,6 +36,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var builder: HKLiveWorkoutBuilder?
     private var routeBuilder: HKWorkoutRouteBuilder?
     private var guide: RouteGuide?
+    private var ticker: Timer?
+    private var lastPaceAlert = Date.distantPast
     private let voice = RouteVoice()
 
     /// Demo mode (launch argument `-demo YES`) shows a run in progress for screenshots.
@@ -47,6 +54,19 @@ final class WorkoutManager: NSObject, ObservableObject {
                 heartRate = 152
                 activeEnergyKilocalories = 284
                 demoElapsed = 1382
+            case "guided":
+                phase = .running
+                distanceMeters = 4290
+                heartRate = 163
+                activeEnergyKilocalories = 290
+                demoElapsed = 1316
+                let planned = PlanReceiver.demoPlan().sessions[0]
+                plannedSession = planned
+                var steps = SessionGuide(steps: planned.steps)
+                steps.advance(elapsed: 700, meters: 2000)
+                steps.advance(elapsed: 1080, meters: 3600)
+                steps.advance(elapsed: 1170, meters: 3800)
+                sessionGuide = steps
             case "nav", "map":
                 let demo = DemoRoutes.guideInProgress()
                 phase = .running
@@ -98,8 +118,11 @@ final class WorkoutManager: NSObject, ObservableObject {
         store.requestAuthorization(toShare: share, read: read) { _, _ in }
     }
 
-    func start() {
+    func start(_ planned: PlannedSession? = nil) {
         guard phase == .idle || phase == .finished else { return }
+        plannedSession = planned
+        sessionGuide = planned.map { SessionGuide(steps: $0.steps) }
+        lastPaceAlert = .distantPast
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .running
         configuration.locationType = .outdoor
@@ -134,6 +157,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             builder.beginCollection(withStart: startDate) { _, _ in }
             locationManager.startUpdatingLocation()
             phase = .running
+            if sessionGuide != nil { startTicker() }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -147,8 +171,49 @@ final class WorkoutManager: NSObject, ObservableObject {
         session?.resume()
     }
 
+    /// Ends the current step of a guided session early.
+    func skipStep() {
+        guard var steps = sessionGuide else { return }
+        steps.advance(elapsed: elapsed, meters: distanceMeters)
+        sessionGuide = steps
+        WKInterfaceDevice.current().play(steps.isFinished ? .success : .click)
+    }
+
+    private func startTicker() {
+        ticker?.invalidate()
+        ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            self?.tick()
+        }
+    }
+
+    /// Once a second: move to the next step when this one is done, and tap the wrist
+    /// when the pace is well off target.
+    private func tick() {
+        guard phase == .running, var steps = sessionGuide else { return }
+        let changed = steps.update(elapsed: elapsed, meters: distanceMeters)
+        if changed {
+            WKInterfaceDevice.current().play(steps.isFinished ? .success : .notification)
+            lastPaceAlert = Date()
+        } else if steps.current?.kind == .run, distanceMeters - steps.stepStartMeters >= 200,
+                  Date().timeIntervalSince(lastPaceAlert) > 45 {
+            switch steps.feedback(elapsed: elapsed, meters: distanceMeters) {
+            case .tooFast:
+                WKInterfaceDevice.current().play(.directionDown)
+                lastPaceAlert = Date()
+            case .tooSlow:
+                WKInterfaceDevice.current().play(.directionUp)
+                lastPaceAlert = Date()
+            default:
+                break
+            }
+        }
+        sessionGuide = steps
+    }
+
     func end() {
         guard let session, phase == .running || phase == .paused else { return }
+        ticker?.invalidate()
+        ticker = nil
         finalElapsed = builder?.elapsedTime ?? 0
         phase = .saving
         locationManager.stopUpdatingLocation()
@@ -163,6 +228,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         guide = nil
         guidance = nil
         trail = []
+        plannedSession = nil
+        sessionGuide = nil
     }
 
     private func finishSaving(at date: Date) {

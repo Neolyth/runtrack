@@ -14,6 +14,8 @@ final class RouteSync: NSObject, WCSessionDelegate {
     /// Called on the Watch with the whole application context whenever it changes.
     var onContext: [([String: Any]) -> Void] = []
     private var waiting: [Route]?
+    /// Context keys set before the session was active, sent once it is.
+    private var pendingContext: [String: Any] = [:]
     private var activated = false
 
     func activate() {
@@ -44,10 +46,18 @@ final class RouteSync: NSObject, WCSessionDelegate {
 
     /// Sets some keys of the application context and keeps the others.
     func updateContext(_ values: [String: Any]) {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
-        var context = WCSession.default.applicationContext
-        for (key, value) in values { context[key] = value }
-        try? WCSession.default.updateApplicationContext(context)
+        guard WCSession.isSupported() else { return }
+        for (key, value) in values { pendingContext[key] = value }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        var context = session.applicationContext
+        for (key, value) in pendingContext { context[key] = value }
+        do {
+            try session.updateApplicationContext(context)
+            pendingContext = [:]
+        } catch {
+            // Kept in pendingContext and tried again with the next update or activation.
+        }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -56,9 +66,20 @@ final class RouteSync: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         #if os(iOS)
-        if activationState == .activated, let waiting {
-            self.waiting = nil
-            DispatchQueue.main.async { self.send(waiting) }
+        if activationState == .activated {
+            DispatchQueue.main.async {
+                if let waiting = self.waiting {
+                    self.waiting = nil
+                    self.send(waiting)
+                }
+                if !self.pendingContext.isEmpty { self.updateContext([:]) }
+            }
+        }
+        #else
+        // Whatever the iPhone sent while the Watch app was not running.
+        let context = session.receivedApplicationContext
+        if !context.isEmpty {
+            for handler in onContext { handler(context) }
         }
         #endif
     }

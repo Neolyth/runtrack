@@ -45,6 +45,47 @@ enum DemoData {
         return runs.sorted { $0.startDate > $1.startDate }
     }
 
+    /// A half-marathon plan started nine days ago, already adapted once.
+    static func plan(now: Date) -> TrainingPlan {
+        let calendar = Calendar.current
+        let history = runs(now: now)
+        let start = calendar.date(byAdding: .day, value: -9, to: now) ?? now
+        // A Sunday about 22 weeks away.
+        var race = calendar.date(byAdding: .weekOfYear, value: 22, to: now) ?? now
+        while calendar.component(.weekday, from: race) != 1 {
+            race = calendar.date(byAdding: .day, value: 1, to: race) ?? race
+        }
+        race = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: race) ?? race
+        let goal = TrainingGoal(distance: .half, raceDate: race, targetTime: 6900, runsPerWeek: 4, longRunWeekday: 1, raceName: "City Half Marathon")
+        var plan = PlanGenerator.makePlan(goal: goal, runs: history.filter { $0.startDate < start }, now: start)
+        plan = PlanGenerator.adapt(plan, runs: history, now: now)
+        plan.coachNote = """
+        You're in a good place for this: 22 weeks out, running three times a week, about 23 km, and very consistent. \
+        Your recent 8 km runs point to roughly 2:00 for a half today, so 1:55 is a fair, honest stretch.
+
+        What to build on: your long runs are already over 11 km, and you haven't missed a week in months.
+
+        What we'll work on: your easy runs sit at almost the same heart rate as your faster ones. The first weeks keep \
+        most runs genuinely easy, add a fourth short run, and introduce strides, so the faster sessions in the build phase \
+        have something to stand on.
+
+        This week: let Tuesday's easy run feel almost too slow. If you can't chat, slow down.
+        """
+        return plan
+    }
+
+    static let chat: [CoachMessage] = [
+        CoachMessage(role: .user, text: "My legs feel heavy after Sunday's long run. Should I still do today's run?"),
+        CoachMessage(role: .assistant, text: """
+        Heavy legs two days after your longest run in weeks is normal, and a good sign the long run did its job.
+
+        Do today's run, but make it truly easy: start at 6:30 /km or slower and only speed up if the legs loosen. \
+        If they still feel heavy after 15 minutes, cut it to 4 km and call it a win.
+
+        Real warning signs are different: sharp or one-sided pain, or pain that gets worse as you run. If that happens, stop and rest.
+        """),
+    ]
+
     /// A loop through a city park whose length matches the run.
     static func route(distanceMeters: Double, duration: Double, start: Date) -> [CLLocation] {
         let center = CLLocationCoordinate2D(latitude: 52.5139, longitude: 13.3570)

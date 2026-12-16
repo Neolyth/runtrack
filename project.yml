@@ -16,6 +16,8 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     STRAVA_CLIENT_ID: ""
     STRAVA_CLIENT_SECRET: ""
+    # Optional Claude API key for the coach, for family builds. Can also be entered in Settings.
+    ANTHROPIC_API_KEY: ""
     # Optional free key from openrouteservice.org for trail-friendly routes. Without it, Apple Maps plans routes.
     ORS_API_KEY: ""
 packages:
@@ -42,6 +44,7 @@ targets:
         # Filled in at build time from the build settings of the same names.
         StravaClientID: $(STRAVA_CLIENT_ID)
         StravaClientSecret: $(STRAVA_CLIENT_SECRET)
+        AnthropicAPIKey: $(ANTHROPIC_API_KEY)
         OpenRouteServiceKey: $(ORS_API_KEY)
         NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs, and to plan routes from where you are.
         NSHealthShareUsageDescription: RunTrack reads your runs and heart rate from Apple Health to show your history and progress.

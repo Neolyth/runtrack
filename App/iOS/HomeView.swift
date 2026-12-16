@@ -4,16 +4,43 @@ import SwiftUI
 /// The first screen: this week at a glance, and the button to start a run.
 struct HomeView: View {
     @EnvironmentObject private var health: HealthService
+    @EnvironmentObject private var plans: PlanStore
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     let startRun: () -> Void
+    var openPlan: () -> Void = {}
+    @State private var showSettings = AppMode.isDemo && AppMode.screen == "settings"
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
-                    WeekCard(runs: health.runs, goalKm: weeklyGoalKm)
+                    if let plan = plans.plan {
+                        TodayCard(plan: plan, runs: health.runs)
+                    }
+                    WeekCard(runs: health.runs, goalKm: plans.plan?.week(containing: Date())?.plannedKm.rounded() ?? weeklyGoalKm)
                     startButton
+                    if plans.plan == nil {
+                        Button(action: openPlan) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "flag.checkered")
+                                    .font(.title3)
+                                    .foregroundStyle(Theme.flame)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Train for a race").font(.headline)
+                                    Text("Set a goal and get a plan that adapts to you.")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .card()
+                        }
+                        .buttonStyle(.plain)
+                    }
                     lastRun
                 }
                 .padding(.horizontal)
@@ -23,6 +50,11 @@ struct HomeView: View {
             .navigationDestination(for: UUID.self) { id in
                 if let run = health.runs.first(where: { $0.id == id }) {
                     RunDetailView(run: run)
+                }
+            }
+            .navigationDestination(for: SessionLink.self) { link in
+                if let session = plans.plan?.allSessions.first(where: { $0.id == link.id }) {
+                    SessionDetailView(session: session)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -35,10 +67,26 @@ struct HomeView: View {
             Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(RunFormat.greeting(at: Date()))
-                .font(.largeTitle.bold())
+            HStack(alignment: .firstTextBaseline) {
+                Text(RunFormat.greeting(at: Date()))
+                    .font(.largeTitle.bold())
+                Spacer()
+                Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.cardBackground, in: Circle())
+                }
+                .accessibilityLabel("Settings")
+            }
         }
         .padding(.top, 12)
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
     }
 
     private var startButton: some View {
@@ -75,6 +123,58 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
             }
             .card()
+        }
+    }
+}
+
+/// Today's planned session, or the next one on a rest day.
+struct TodayCard: View {
+    let plan: TrainingPlan
+    let runs: [RunSummary]
+
+    var body: some View {
+        let now = Date()
+        let statuses = plan.statuses(runs: runs, now: now)
+        let today = plan.sessions(on: now).first
+        let next = today ?? plan.nextSession(from: Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now)
+
+        if let session = next {
+            NavigationLink(value: SessionLink(id: session.id)) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text(today == nil ? "REST DAY · NEXT UP" : (statuses[session.id]?.run != nil ? "TODAY · DONE" : "TODAY"))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white.opacity(0.85))
+                        Spacer()
+                        Text("\(plan.daysToGo(from: now)) days to \(plan.goal.title)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                    }
+                    HStack(spacing: 14) {
+                        Image(systemName: session.kind.symbol)
+                            .font(.title2.weight(.bold))
+                            .frame(width: 48, height: 48)
+                            .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(today == nil ? "\(session.date.formatted(.dateTime.weekday(.wide))): \(session.title)" : session.title)
+                                .font(.title3.bold())
+                            Text(session.summary)
+                                .font(.subheadline)
+                                .opacity(0.9)
+                                .lineLimit(2)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: statuses[session.id]?.run != nil ? "checkmark.circle.fill" : "chevron.right")
+                            .font(.headline)
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(session.kind.tint.gradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
     }
 }

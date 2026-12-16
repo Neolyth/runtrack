@@ -4,6 +4,9 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var strava: StravaService
+    @EnvironmentObject private var plans: PlanStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var coachKey = ""
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var connectError: String?
     @State private var isConnecting = false
@@ -29,7 +32,29 @@ struct SettingsView: View {
                 } header: {
                     Text("Goal")
                 } footer: {
-                    Text("The ring on the home screen fills up as you get closer to this distance each week.")
+                    Text(plans.plan == nil ? "The ring on the home screen fills up as you get closer to this distance each week." : "While you follow a training plan, the ring uses the plan's distance for the week instead.")
+                }
+
+                Section {
+                    if plans.hasCoachKey {
+                        Label(CoachService.usesOwnKey || AppMode.isDemo ? "Coach is ready" : "Coach is ready (key built into this app)", systemImage: "sparkles")
+                            .foregroundStyle(Theme.climb)
+                    }
+                    SecureField(plans.hasCoachKey ? "Replace API key" : "Anthropic API key", text: $coachKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Save key") {
+                        plans.setCoachKey(coachKey)
+                        coachKey = ""
+                    }
+                    .disabled(coachKey.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if CoachService.usesOwnKey {
+                        Button("Remove key", role: .destructive) { plans.setCoachKey("") }
+                    }
+                } header: {
+                    Text("AI coach")
+                } footer: {
+                    Text("The coach uses Claude (\(Coach.model)). Create a key at console.anthropic.com; usage is billed to that account, usually a few cents per answer. The key stays in this iPhone's keychain. Your goal, plan and recent run numbers are sent with each question.")
                 }
 
                 Section {
@@ -105,6 +130,11 @@ struct SettingsView: View {
                     .padding(.bottom, 8)
             }
             .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
             .onAppear { customClientID = strava.customClientID }
         }
     }
