@@ -140,7 +140,7 @@ def check_app_record():
     apps = [a for a in res.get("data", []) if a["attributes"]["bundleId"] == BUNDLES[0][0]]
     if not apps:
         fail(f"No app in App Store Connect uses bundle ID {BUNDLES[0][0]} yet. "
-             "Create it under Apps > + > New App (see "TestFlight" in README.md).")
+             "Create it under Apps > + > New App (see 'TestFlight' in README.md).")
     print(f"OK  App Store Connect app \"{apps[0]['attributes']['name']}\"")
 
 
