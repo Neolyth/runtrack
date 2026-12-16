@@ -6,6 +6,7 @@
 --xliff <dir>    app: the XLIFF files from `xcodebuild -exportLocalizations` (Localization workflow).
 """
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -57,7 +58,8 @@ def check_xliff(folder):
                 target = unit.find("x:target", ns)
                 if target is None or not (target.text or "").strip() or target.get("state") in ("new", "needs-translation"):
                     missing += 1
-                    print(f"missing German: {name}: \"{source.text if source is not None else unit.get('id')}\"")
+                    print("missing German: " + json.dumps({"file": name, "key": unit.get("id"), "english": source.text if source is not None else None,
+                                                             "note": (unit.findtext("x:note", default="", namespaces=ns) or None)}, ensure_ascii=False))
     print(f"{total} texts exported, {missing} without German.")
     return missing == 0
 
