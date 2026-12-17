@@ -2143,6 +2143,16 @@
         }
       }
     },
+    "Height": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe"
+          }
+        }
+      }
+    },
     "Hide start and finish": {
       "localizations": {
         "de": {
