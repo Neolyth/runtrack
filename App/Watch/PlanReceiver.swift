@@ -45,15 +45,15 @@ final class PlanReceiver: ObservableObject {
         let today = Calendar.current.startOfDay(for: Date())
         let easy = PaceRange(fast: 342, slow: 380)
         let threshold = PaceRange(around: 296)
-        var steps = [WorkoutStep(id: 0, kind: .warmup, label: "Warm up", meters: 2000, pace: easy)]
+        var steps = [WorkoutStep(id: 0, kind: .warmup, label: String(localized: "Warm up"), meters: 2000, pace: easy)]
         for rep in 1...3 {
-            steps.append(WorkoutStep(id: steps.count, kind: .run, label: "Rep \(rep) of 3", meters: 1600, pace: threshold))
-            if rep < 3 { steps.append(WorkoutStep(id: steps.count, kind: .recover, label: "Jog", seconds: 90)) }
+            steps.append(WorkoutStep(id: steps.count, kind: .run, label: String(localized: "Rep \(rep) of 3"), meters: 1600, pace: threshold))
+            if rep < 3 { steps.append(WorkoutStep(id: steps.count, kind: .recover, label: String(localized: "Jog"), seconds: 90)) }
         }
-        steps.append(WorkoutStep(id: steps.count, kind: .cooldown, label: "Cool down", meters: 1500, pace: easy))
-        let session = PlannedSession(date: today, kind: .threshold, title: "Cruise intervals",
-                                     summary: "3 × 1.6 km at 4:51–5:01 /km, 1:30 jog between",
+        steps.append(WorkoutStep(id: steps.count, kind: .cooldown, label: String(localized: "Cool down"), meters: 1500, pace: easy))
+        let session = PlannedSession(date: today, kind: .threshold, title: String(localized: "Cruise intervals"),
+                                     summary: String(localized: "3 × 1.6 km at 4:51–5:01 /km, 1:30 jog between"),
                                      purpose: "", distanceKm: 9, steps: steps)
-        return WatchPlan(goalTitle: "City Half Marathon", raceDate: today.addingTimeInterval(150 * 86_400), sessions: [session])
+        return WatchPlan(goalTitle: String(localized: "City Half Marathon"), raceDate: today.addingTimeInterval(150 * 86_400), sessions: [session])
     }
 }

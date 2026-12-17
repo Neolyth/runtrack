@@ -1,0 +1,56 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunTrack"
+          }
+        }
+      }
+    },
+    "CFBundleName": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunTrack"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunTrack liest deine Läufe und deine Herzfrequenz aus Apple Health, um deinen Verlauf und deine Fortschritte zu zeigen."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunTrack speichert die Läufe, die du aufzeichnest, in Apple Health."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunTrack nutzt deinen Standort, um Strecke, Distanz und Pace deiner Läufe aufzuzeichnen und Routen ab deinem Standort zu planen."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

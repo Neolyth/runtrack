@@ -9,9 +9,9 @@ public enum RunFormat {
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 
-    /// "5.02" for 5020 meters.
+    /// "5.02" for 5020 meters ("5,02" where the decimal mark is a comma).
     public static func kilometers(_ meters: Double) -> String {
-        String(format: "%.2f", max(0, meters) / 1000)
+        String(format: "%.2f", locale: Locale.current, max(0, meters) / 1000)
     }
 
     /// "5:15" per kilometer, or a dash when there is no pace yet.

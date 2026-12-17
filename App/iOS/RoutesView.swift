@@ -29,7 +29,7 @@ struct RoutesView: View {
 
                     planCard
 
-                    SectionTitle(text: "Saved routes", detail: store.routes.isEmpty ? nil : "\(store.routes.count)")
+                    SectionTitle(text: String(localized: "Saved routes"), detail: store.routes.isEmpty ? nil : "\(store.routes.count)")
                     if store.routes.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Label("No saved routes yet", systemImage: "bookmark")
@@ -85,7 +85,7 @@ struct RoutesView: View {
                 roundButton("minus") { kilometers = max(1, kilometers - (kilometers > 10 ? 1 : 0.5)) }
                 Spacer()
                 VStack(spacing: -2) {
-                    Text(kilometers.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(kilometers)) : String(format: "%.1f", kilometers))
+                    Text(kilometers.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(kilometers)) : String(format: "%.1f", locale: Locale.current, kilometers))
                         .font(.system(size: 56, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -102,7 +102,7 @@ struct RoutesView: View {
                     Button {
                         withAnimation { kilometers = value }
                     } label: {
-                        Text(value == 21.1 ? "Half" : "\(Int(value)) km")
+                        (value == 21.1 ? Text("Half") : Text("\(Int(value)) km"))
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)

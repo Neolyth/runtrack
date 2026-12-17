@@ -84,20 +84,20 @@ extension RunFormat {
     /// "Morning Run", "Evening Run" and so on, from the time the run started.
     public static func title(for date: Date, calendar: Calendar = .current) -> String {
         switch calendar.component(.hour, from: date) {
-        case 5..<11: return "Morning Run"
-        case 11..<14: return "Lunch Run"
-        case 14..<18: return "Afternoon Run"
-        case 18..<22: return "Evening Run"
-        default: return "Night Run"
+        case 5..<11: return L10n.tr("Morning Run")
+        case 11..<14: return L10n.tr("Lunch Run")
+        case 14..<18: return L10n.tr("Afternoon Run")
+        case 18..<22: return L10n.tr("Evening Run")
+        default: return L10n.tr("Night Run")
         }
     }
 
     /// "Good morning" style greeting for the home screen.
     public static func greeting(at date: Date, calendar: Calendar = .current) -> String {
         switch calendar.component(.hour, from: date) {
-        case 5..<12: return "Good morning"
-        case 12..<18: return "Good afternoon"
-        default: return "Good evening"
+        case 5..<12: return L10n.tr("Good morning")
+        case 12..<18: return L10n.tr("Good afternoon")
+        default: return L10n.tr("Good evening")
         }
     }
 
@@ -109,6 +109,6 @@ extension RunFormat {
 
     /// One decimal, for compact places: "12.4".
     public static func kilometersShort(_ meters: Double) -> String {
-        String(format: "%.1f", max(0, meters) / 1000)
+        String(format: "%.1f", locale: Locale.current, max(0, meters) / 1000)
     }
 }

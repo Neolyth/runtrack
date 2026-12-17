@@ -1,0 +1,43 @@
+/* German texts of the shared code. Keys are the English text. Checked by scripts/check_localization.py --core. */
+
+/* Run titles and greetings */
+"Morning Run" = "Morgenlauf";
+"Lunch Run" = "Mittagslauf";
+"Afternoon Run" = "Nachmittagslauf";
+"Evening Run" = "Abendlauf";
+"Night Run" = "Nachtlauf";
+"Good morning" = "Guten Morgen";
+"Good afternoon" = "Guten Tag";
+"Good evening" = "Guten Abend";
+
+/* Terrain */
+"Any" = "Egal";
+"Flat" = "Flach";
+"Rolling" = "Wellig";
+"Hilly" = "Hügelig";
+
+/* Route planning */
+"Unexpected answer from openrouteservice" = "Unerwartete Antwort von openrouteservice";
+"Routing failed" = "Routenplanung fehlgeschlagen";
+"No route found" = "Keine Route gefunden";
+
+/* Turns, as shown on screen */
+"Start" = "Start";
+"Turn left" = "Links abbiegen";
+"Turn right" = "Rechts abbiegen";
+"Sharp left" = "Scharf links";
+"Sharp right" = "Scharf rechts";
+"Bear left" = "Leicht links";
+"Bear right" = "Leicht rechts";
+"Keep left" = "Links halten";
+"Keep right" = "Rechts halten";
+"Straight on" = "Geradeaus";
+"Turn around" = "Umdrehen";
+"Roundabout" = "Kreisverkehr";
+"Finish" = "Ziel";
+
+/* Navigation panel */
+"Route complete" = "Strecke geschafft";
+"Head to the start" = "Zum Start laufen";
+"Off route" = "Abseits der Strecke";
+"Follow the route" = "Der Strecke folgen";

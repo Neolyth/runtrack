@@ -18,8 +18,8 @@ final class StravaService: ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .notConfigured: return "No Strava API application is set up."
-            case .notConnected: return "Strava is not connected."
+            case .notConfigured: return String(localized: "No Strava API application is set up.")
+            case .notConnected: return String(localized: "Strava is not connected.")
             case .server(let message): return message
             }
         }
@@ -145,7 +145,7 @@ final class StravaService: ObservableObject {
     func upload(run: RunSummary, points: [TrackPoint], heartRates: [HeartRateSample]) async {
         guard uploads[run.id] != .uploading else { return }
         guard !points.isEmpty else {
-            uploads[run.id] = .failed("This run has no GPS route, so there is nothing to upload.")
+            uploads[run.id] = .failed(String(localized: "This run has no GPS route, so there is nothing to upload."))
             return
         }
         uploads[run.id] = .uploading
@@ -221,7 +221,7 @@ final class StravaService: ObservableObject {
         var request = request
         request.httpBody = body
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw StravaError.server("No answer from Strava.") }
+        guard let http = response as? HTTPURLResponse else { throw StravaError.server(String(localized: "No answer from Strava.")) }
         guard (200..<300).contains(http.statusCode) else {
             if http.statusCode == 401 { disconnect() }
             throw StravaError.server(Self.message(for: http.statusCode, data: data))
@@ -236,10 +236,10 @@ final class StravaService: ObservableObject {
         }
         let fault = try? JSONDecoder().decode(Fault.self, from: data)
         switch statusCode {
-        case 401: return "Strava no longer accepts this sign-in. Connect again in Settings."
-        case 403: return "Strava refused this account. A new Strava API application only accepts its owner until Strava raises its athlete limit."
-        case 429: return "Strava's request limit is reached for now. Try again in 15 minutes."
-        default: return fault?.error ?? fault?.message ?? "Strava answered with error \(statusCode)."
+        case 401: return String(localized: "Strava no longer accepts this sign-in. Connect again in Settings.")
+        case 403: return String(localized: "Strava refused this account. A new Strava API application only accepts its owner until Strava raises its athlete limit.")
+        case 429: return String(localized: "Strava's request limit is reached for now. Try again in 15 minutes.")
+        default: return fault?.error ?? fault?.message ?? String(localized: "Strava answered with error \(statusCode).")
         }
     }
 }

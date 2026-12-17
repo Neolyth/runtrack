@@ -119,7 +119,7 @@ private struct RouteLink: View {
             HStack(spacing: 6) {
                 Image(systemName: workout.route == nil ? "map" : "point.topleft.down.to.point.bottomright.curvepath.fill")
                     .foregroundStyle(WatchTheme.teal)
-                Text(workout.route.map { "\($0.name)" } ?? "Follow a route")
+                (workout.route.map { Text($0.name) } ?? Text("Follow a route"))
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)
             }
@@ -208,7 +208,7 @@ private struct StepHeader: View {
                     HStack(spacing: 4) {
                         Image(systemName: icon(feedback))
                             .font(.system(size: 11, weight: .bold))
-                        Text("\(pace.formatted) /km")
+                        Text(verbatim: "\(pace.formatted) /km")
                             .font(.system(size: 13, weight: .medium, design: .rounded))
                             .monospacedDigit()
                     }
@@ -357,7 +357,7 @@ private struct WatchNavigationView: View {
                     .foregroundStyle(status.isOffRoute ? Color.orange : WatchTheme.teal)
                     .frame(height: 60)
                 if let meters = status.metersToNextTurn, !status.isOffRoute, !status.isApproaching, !status.isFinished {
-                    Text(meters >= 1000 ? String(format: "%.1f km", meters / 1000) : "\(GuidanceCue.rounded(meters)) m")
+                    Text(meters >= 1000 ? String(format: "%.1f km", locale: Locale.current, meters / 1000) : "\(GuidanceCue.rounded(meters)) m")
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                         .monospacedDigit()
                 }
@@ -382,9 +382,9 @@ private struct WatchNavigationView: View {
     }
 
     private func detail(_ status: GuidanceStatus) -> String? {
-        if status.isOffRoute { return "\(Int(status.metersFromRoute)) m from the route" }
-        if status.isApproaching { return "\(Int(status.metersFromRoute)) m away" }
-        return status.nextTurn?.street.map { "onto \($0)" }
+        if status.isOffRoute { return String(localized: "\(Int(status.metersFromRoute)) m from the route") }
+        if status.isApproaching { return String(localized: "\(Int(status.metersFromRoute)) m away") }
+        return status.nextTurn?.street.map { String(localized: "onto \($0)") }
     }
 }
 
@@ -449,7 +449,7 @@ private struct LiveMetricsView: View {
         }
     }
 
-    private func row(value: String, unit: String, color: Color, size: CGFloat = 28) -> some View {
+    private func row(value: String, unit: LocalizedStringKey, color: Color, size: CGFloat = 28) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(value)
                 .font(.system(size: size, weight: .medium, design: .rounded))
@@ -481,7 +481,7 @@ private struct ControlsView: View {
         }
     }
 
-    private func control(title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
+    private func control(title: LocalizedStringKey, icon: String, color: Color, action: @escaping () -> Void) -> some View {
         VStack(spacing: 4) {
             Button(action: action) {
                 Image(systemName: icon)
@@ -507,7 +507,7 @@ private struct SummaryView: View {
                     .font(.headline)
                     .foregroundStyle(WatchTheme.teal)
                 if let session = workout.plannedSession {
-                    Text(workout.sessionGuide?.isFinished == true ? "\(session.title): all steps done" : session.title)
+                    Text(workout.sessionGuide?.isFinished == true ? String(localized: "\(session.title): all steps done") : session.title)
                         .font(.footnote)
                         .foregroundStyle(WatchTheme.purple)
                 }
@@ -519,7 +519,7 @@ private struct SummaryView: View {
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
-                Text("\(RunFormat.duration(workout.elapsed))  ·  \(RunFormat.pace(workout.pace)) /km")
+                Text(verbatim: "\(RunFormat.duration(workout.elapsed))  ·  \(RunFormat.pace(workout.pace)) /km")
                     .font(.system(.body, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

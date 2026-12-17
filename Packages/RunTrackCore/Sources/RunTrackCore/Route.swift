@@ -97,8 +97,27 @@ public enum TurnKind: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// "Turn left", as shown on screen.
+    /// "Turn left", as shown on screen, in the app's language.
     public var title: String {
+        switch self {
+        case .depart: return L10n.tr("Start")
+        case .left: return L10n.tr("Turn left")
+        case .right: return L10n.tr("Turn right")
+        case .sharpLeft: return L10n.tr("Sharp left")
+        case .sharpRight: return L10n.tr("Sharp right")
+        case .slightLeft: return L10n.tr("Bear left")
+        case .slightRight: return L10n.tr("Bear right")
+        case .keepLeft: return L10n.tr("Keep left")
+        case .keepRight: return L10n.tr("Keep right")
+        case .straight: return L10n.tr("Straight on")
+        case .uTurn: return L10n.tr("Turn around")
+        case .roundabout: return L10n.tr("Roundabout")
+        case .arrive: return L10n.tr("Finish")
+        }
+    }
+
+    /// "Turn left" in English, for the English spoken directions.
+    var englishTitle: String {
         switch self {
         case .depart: return "Start"
         case .left: return "Turn left"

@@ -13,5 +13,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Check German translations of shared code
+        run: python3 scripts/check_localization.py --core
       - name: Test shared code
         run: swift test --package-path Packages/RunTrackCore

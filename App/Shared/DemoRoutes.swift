@@ -36,7 +36,7 @@ enum DemoRoutes {
         }
         maneuvers.append(RouteManeuver(kind: .arrive, pointIndex: points.count - 1))
         var route = Route(name: "", points: points, maneuvers: maneuvers, isLoop: true, source: "Demo").withClassifiedTurns()
-        route.name = "Tiergarten loop"
+        route.name = String(localized: "Tiergarten loop")
         return route
     }()
 
@@ -52,9 +52,9 @@ enum DemoRoutes {
     }
 
     static var saved: [Route] {
-        var long = variant(of: parkLoop, rotation: 135, scale: 1.6, hills: 3, name: "Sunday long run")
+        var long = variant(of: parkLoop, rotation: 135, scale: 1.6, hills: 3, name: String(localized: "Sunday long run"))
         long.createdAt = Date().addingTimeInterval(-86_400 * 9)
-        var short = variant(of: parkLoop, rotation: 300, scale: 0.75, hills: 0.5, name: "Before-work 4k")
+        var short = variant(of: parkLoop, rotation: 300, scale: 0.75, hills: 0.5, name: String(localized: "Before-work 4k"))
         short.createdAt = Date().addingTimeInterval(-86_400 * 3)
         return [parkLoop, short, long]
     }

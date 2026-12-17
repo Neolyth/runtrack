@@ -98,10 +98,10 @@ struct RunView: View {
                 Text("Ready to run?")
                     .font(.title2.bold())
                 Text(session.locationDenied
-                     ? "Location access is off. Turn it on for RunTrack in Settings to record your route."
+                     ? String(localized: "Location access is off. Turn it on for RunTrack in Settings to record your route.")
                      : session.route != nil
-                     ? "You'll hear each turn through your earbuds. Wait a moment for a good GPS signal, then go."
-                     : "Wait a moment outdoors for a good GPS signal, then go.")
+                     ? String(localized: "You'll hear each turn through your earbuds. Wait a moment for a good GPS signal, then go.")
+                     : String(localized: "Wait a moment outdoors for a good GPS signal, then go."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -136,7 +136,7 @@ struct RunView: View {
                     .frame(width: 36, height: 36)
                     .background(Color(.tertiarySystemFill), in: Circle())
             }
-            .accessibilityLabel(session.voiceOn ? "Spoken directions on" : "Spoken directions off")
+            .accessibilityLabel(session.voiceOn ? Text("Spoken directions on") : Text("Spoken directions off"))
             Button {
                 session.route = nil
             } label: {
@@ -176,7 +176,7 @@ struct RunView: View {
         }
     }
 
-    private func centered(value: String, label: String) -> some View {
+    private func centered(value: String, label: LocalizedStringKey) -> some View {
         VStack(spacing: 1) {
             Text(value)
                 .font(.system(.title2, design: .rounded).weight(.semibold))
@@ -230,7 +230,7 @@ struct RunView: View {
         }
     }
 
-    private func bigButton(title: String, icon: String, style: AnyShapeStyle, action: @escaping () -> Void) -> some View {
+    private func bigButton(title: LocalizedStringKey, icon: String, style: AnyShapeStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .font(.title3.weight(.bold))
@@ -289,12 +289,12 @@ struct NavigationBanner: View {
     }
 
     private var detail: String? {
-        if status.isOffRoute { return "\(Int(status.metersFromRoute)) m from the route" }
-        if status.isApproaching { return "\(Int(status.metersFromRoute)) m away" }
-        return status.nextTurn?.street.map { "onto \($0)" }
+        if status.isOffRoute { return String(localized: "\(Int(status.metersFromRoute)) m from the route") }
+        if status.isApproaching { return String(localized: "\(Int(status.metersFromRoute)) m away") }
+        return status.nextTurn?.street.map { String(localized: "onto \($0)") }
     }
 
     private func distanceText(_ meters: Double) -> String {
-        meters >= 1000 ? String(format: "%.1f km", meters / 1000) : "\(GuidanceCue.rounded(meters)) m"
+        meters >= 1000 ? String(format: "%.1f km", locale: Locale.current, meters / 1000) : "\(GuidanceCue.rounded(meters)) m"
     }
 }
