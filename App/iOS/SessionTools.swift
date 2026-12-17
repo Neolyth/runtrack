@@ -14,9 +14,13 @@ struct SessionRouteCard: View {
     var body: some View {
         let route = session.routeID.flatMap { id in routes.routes.first { $0.id == id } }
         VStack(alignment: .leading, spacing: 12) {
-            Label("Route", systemImage: "map.fill")
-                .font(.headline)
-                .foregroundStyle(Theme.teal)
+            HStack {
+                Label("Route", systemImage: "map.fill")
+                    .font(.headline)
+                    .foregroundStyle(Theme.teal)
+                Spacer()
+                InfoButton(topic: .routeFit)
+            }
             if let route {
                 let fit = RouteFit.evaluate(route, for: session)
                 HStack(spacing: 12) {
@@ -134,21 +138,14 @@ struct SessionRouteFinder: View {
                         Button("Find routes") { Task { await search() } }
                     }
                     ForEach(RouteFit.ranked(found, for: session), id: \.route.id) { option in
-                        RouteOption(route: option.route, fit: option.fit, selected: session.routeID == option.route.id) {
-                            routes.save(option.route)
-                            store.setRoute(option.route.id, for: session)
-                            dismiss()
-                        }
+                        RouteOption(route: option.route, fit: option.fit, session: session, selected: session.routeID == option.route.id, choose: use)
                     }
                 }
 
                 if !routes.routes.isEmpty {
                     Section("Your saved routes") {
                         ForEach(RouteFit.ranked(routes.routes, for: session), id: \.route.id) { option in
-                            RouteOption(route: option.route, fit: option.fit, selected: session.routeID == option.route.id) {
-                                store.setRoute(option.route.id, for: session)
-                                dismiss()
-                            }
+                            RouteOption(route: option.route, fit: option.fit, session: session, selected: session.routeID == option.route.id, choose: use)
                         }
                     }
                 }
@@ -157,6 +154,7 @@ struct SessionRouteFinder: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) { InfoButton(topic: .routeFit) }
             }
             .sheet(isPresented: $choosingStart) {
                 StartPickerView(current: start) { place in
@@ -168,6 +166,13 @@ struct SessionRouteFinder: View {
             }
             .task { if found.isEmpty && !AppMode.isDemo { await search() } }
         }
+    }
+
+    /// Keeps the route (a changed one is saved as new) and picks it for the session.
+    private func use(_ route: Route) {
+        routes.save(route)
+        store.setRoute(route.id, for: session)
+        dismiss()
     }
 
     private func search() async {
@@ -195,11 +200,53 @@ struct SessionRouteFinder: View {
 private struct RouteOption: View {
     let route: Route
     let fit: RouteFit
+    let session: PlannedSession
     let selected: Bool
-    let choose: () -> Void
+    let choose: (Route) -> Void
+    @State private var previewing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Button { previewing = true } label: { header }
+                .buttonStyle(.plain)
+            ForEach(fit.pros, id: \.self) { text in
+                Label(text, systemImage: "plus.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.teal)
+            }
+            ForEach(fit.cons, id: \.self) { text in
+                Label(text, systemImage: "minus.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.flame)
+            }
+            HStack {
+                Button {
+                    previewing = true
+                } label: {
+                    Label("Map", systemImage: "map")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                Button {
+                    choose(route)
+                } label: {
+                    Text(selected ? "Picked for this run" : "Use for this run")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(Theme.teal)
+                .disabled(selected)
+            }
+        }
+        .padding(.vertical, 6)
+        .sheet(isPresented: $previewing) {
+            SessionRoutePreview(original: route, session: session, choose: choose)
+        }
+    }
+
+    private var header: some View {
             HStack(spacing: 12) {
                 RouteShape(route: route)
                     .stroke(Theme.gradient, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
@@ -214,27 +261,160 @@ private struct RouteOption: View {
                     FitBadge(fit: fit)
                 }
                 Spacer()
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
             }
-            ForEach(fit.pros, id: \.self) { text in
-                Label(text, systemImage: "plus.circle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.teal)
+            .contentShape(Rectangle())
+    }
+}
+
+/// A suggested route on a full map, to look at before picking it. Tap the map to add places the
+/// route must pass (or tap a pin to drop it again), and the route is planned again through them.
+struct SessionRoutePreview: View {
+    @Environment(\.dismiss) private var dismiss
+    let original: Route
+    let session: PlannedSession
+    let choose: (Route) -> Void
+    @State private var route: Route?
+    @State private var stops: [GeoPoint] = []
+    @State private var isPlanning = false
+    @State private var error: String?
+
+    private var shown: Route { route ?? original }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                MapReader { proxy in
+                    Map(initialPosition: .automatic) {
+                        MapPolyline(coordinates: shown.coordinates)
+                            .stroke(Theme.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                        ForEach(Array(shown.turns.enumerated()), id: \.offset) { _, turn in
+                            if turn.pointIndex < shown.coordinates.count {
+                                Annotation("", coordinate: shown.coordinates[turn.pointIndex]) {
+                                    Image(systemName: turn.kind.symbolName)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 18, height: 18)
+                                        .background(Theme.teal, in: Circle())
+                                }
+                            }
+                        }
+                        if let start = shown.coordinates.first {
+                            Annotation("Start", coordinate: start) {
+                                Image(systemName: "flag.fill")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.white)
+                                    .padding(7)
+                                    .background(Theme.flame, in: Circle())
+                            }
+                        }
+                        ForEach(Array(stops.enumerated()), id: \.offset) { index, stop in
+                            Annotation("", coordinate: stop.coordinate) {
+                                Button {
+                                    stops.remove(at: index)
+                                } label: {
+                                    Text("\(index + 1)")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.white)
+                                        .frame(width: 26, height: 26)
+                                        .background(Theme.climb, in: Circle())
+                                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                                }
+                            }
+                        }
+                    }
+                    .onTapGesture { position in
+                        guard stops.count < 3, let coordinate = proxy.convert(position, from: .local) else { return }
+                        stops.append(GeoPoint(coordinate))
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(shown.name).font(.headline).lineLimit(1)
+                            Text("\(RunFormat.kilometers(shown.distanceMeters)) km · \(Int(shown.ascentMeters)) m climb · \(shown.turns.count) turns")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        FitBadge(fit: RouteFit.evaluate(shown, for: session))
+                    }
+                    ElevationChart(route: shown, height: 70)
+                    if let error {
+                        Text(error).font(.footnote).foregroundStyle(.red)
+                    } else {
+                        Text(stops.isEmpty
+                             ? String(localized: "Tap the map to add up to 3 places the route must pass, for example to take a path you like or avoid a busy road.")
+                             : String(localized: "Tap a numbered pin to remove it."))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        if !stops.isEmpty || route != nil {
+                            Button("Reset") {
+                                stops = []
+                                route = nil
+                                error = nil
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                        if !stops.isEmpty {
+                            Button {
+                                Task { await replan() }
+                            } label: {
+                                HStack {
+                                    if isPlanning { ProgressView() }
+                                    Text("Plan through these places")
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(Theme.climb)
+                            .disabled(isPlanning)
+                        }
+                    }
+                    Button {
+                        choose(shown)
+                        dismiss()
+                    } label: {
+                        Text("Use for this run")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding()
+                .background(.regularMaterial)
             }
-            ForEach(fit.cons, id: \.self) { text in
-                Label(text, systemImage: "minus.circle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.flame)
+            .navigationTitle("Route")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
-            Button(action: choose) {
-                Text(selected ? "Picked for this run" : "Use for this run")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(Theme.teal)
-            .disabled(selected)
         }
-        .padding(.vertical, 6)
+    }
+
+    private func replan() async {
+        guard let start = original.start else { return }
+        isPlanning = true
+        error = nil
+        defer { isPlanning = false }
+        do {
+            let request = RouteRequest(start: start, distanceMeters: session.distanceKm * 1000, terrain: RouteFit.terrain(for: session.kind),
+                                       stops: stops, returnToStart: original.isLoop)
+            if let best = try await RoutePlanner.suggest(request, count: 1).first {
+                route = best
+                stops = []
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
 

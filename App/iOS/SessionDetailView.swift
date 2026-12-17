@@ -61,9 +61,13 @@ struct SessionDetailView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Why this session", systemImage: "lightbulb.fill")
-                        .font(.headline)
-                        .foregroundStyle(Theme.flame)
+                    HStack {
+                        Label("Why this session", systemImage: "lightbulb.fill")
+                            .font(.headline)
+                            .foregroundStyle(Theme.flame)
+                        Spacer()
+                        InfoButton(topic: .sessions)
+                    }
                     Text(session.purpose)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -73,6 +77,7 @@ struct SessionDetailView: View {
                 if !session.steps.isEmpty {
                     HStack {
                         SectionTitle(text: String(localized: "Steps"))
+                        InfoButton(topic: .paces(store.plan?.paces))
                         Spacer()
                         if !isDone(status) {
                             Button("Edit") { editing = true }
