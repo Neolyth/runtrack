@@ -2,9 +2,12 @@ import RunTrackCore
 import SwiftUI
 
 /// Every run in Apple Health, newest first, grouped by month.
+/// On its own it has its own navigation; `embedded` inside the Progress tab it uses the
+/// tab's, which then shows the run pages.
 struct HistoryView: View {
     @EnvironmentObject private var health: HealthService
     @State private var path: [UUID] = []
+    var embedded = false
 
     private struct Month: Identifiable {
         let start: Date
@@ -22,7 +25,21 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        if embedded {
+            list
+        } else {
+            NavigationStack(path: $path) {
+                list
+                    .navigationDestination(for: UUID.self) { id in
+                        if let run = health.runs.first(where: { $0.id == id }) {
+                            RunDetailView(run: run)
+                        }
+                    }
+            }
+        }
+    }
+
+    private var list: some View {
             Group {
                 if health.runs.isEmpty {
                     ContentUnavailableView(
@@ -53,18 +70,6 @@ struct HistoryView: View {
             }
             .background(Theme.background)
             .navigationTitle("History")
-            .navigationDestination(for: UUID.self) { id in
-                if let run = health.runs.first(where: { $0.id == id }) {
-                    RunDetailView(run: run)
-                }
-            }
             .refreshable { await health.reloadRuns() }
-            .onAppear {
-                // Demo screenshots open the second run directly: an evening run with heart rate.
-                if AppMode.isDemo, AppMode.screen == "detail", path.isEmpty, health.runs.count > 1 {
-                    path = [health.runs[1].id]
-                }
-            }
-        }
     }
 }

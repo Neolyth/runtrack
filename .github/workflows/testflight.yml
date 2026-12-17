@@ -66,6 +66,16 @@ jobs:
           cat "$SIGNING_DIR/signing.env" | grep -v P12_PASSWORD >> "$GITHUB_ENV"
           echo "::add-mask::$(grep P12_PASSWORD "$SIGNING_DIR/signing.env" | cut -d= -f2-)"
 
+      # Following and sharing need the iCloud container on the iPhone app's bundle ID (README.md).
+      # Until it is set up, build without iCloud instead of failing.
+      - name: Leave out iCloud if it is not set up
+        if: env.RT_SOCIAL != 'YES'
+        run: |
+          for key in com.apple.developer.icloud-container-identifiers com.apple.developer.icloud-services com.apple.developer.icloud-container-environment; do
+            /usr/libexec/PlistBuddy -c "Delete :$key" App/iOS/RunTrack.entitlements || true
+          done
+          cat App/iOS/RunTrack.entitlements
+
       - name: Install certificate and profiles
         run: |
           source "$SIGNING_DIR/signing.env"
@@ -111,6 +121,7 @@ jobs:
             STRAVA_CLIENT_ID="$STRAVA_CLIENT_ID" \
             STRAVA_CLIENT_SECRET="$STRAVA_CLIENT_SECRET" \
             ORS_API_KEY="$ORS_API_KEY" \
+            SOCIAL_ENABLED="${RT_SOCIAL:-NO}" \
             ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" > archive.log 2>&1 || {
               grep -E "error:|error :" archive.log | sort -u | head -n 80
               tail -n 40 archive.log

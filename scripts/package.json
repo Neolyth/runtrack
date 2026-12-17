@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Tools for the iCloud schema workflow (scripts/cloudkit_schema.mjs).",
+  "dependencies": {
+    "@apple/cktool.database": "1.3.2",
+    "@apple/cktool.target.nodejs": "1.3.2"
+  }
+}

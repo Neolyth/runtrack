@@ -26,6 +26,9 @@ settings:
     ANTHROPIC_API_KEY: ""
     # Optional free key from openrouteservice.org for trail-friendly routes. Without it, Apple Maps plans routes.
     ORS_API_KEY: ""
+    # Following and sharing through iCloud. The TestFlight workflow sets NO while the iCloud
+    # container is not set up on developer.apple.com yet (README.md, iCloud steps).
+    SOCIAL_ENABLED: "YES"
 packages:
   RunTrackCore:
     path: Packages/RunTrackCore
@@ -54,6 +57,11 @@ targets:
         StravaClientSecret: $(STRAVA_CLIENT_SECRET)
         AnthropicAPIKey: $(ANTHROPIC_API_KEY)
         OpenRouteServiceKey: $(ORS_API_KEY)
+        SocialEnabled: $(SOCIAL_ENABLED)
+        # Invite links: runtrack://follow/<friend code>
+        CFBundleURLTypes:
+          - CFBundleURLName: com.neolyth.runtrack.invite
+            CFBundleURLSchemes: [runtrack]
         NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs, and to plan routes from where you are.
         NSHealthShareUsageDescription: RunTrack reads your runs and heart rate from Apple Health to show your history and progress.
         NSHealthUpdateUsageDescription: RunTrack saves the runs you record to Apple Health.
@@ -61,6 +69,11 @@ targets:
       path: App/iOS/RunTrack.entitlements
       properties:
         com.apple.developer.healthkit: true
+        # Following and sharing (public iCloud database). Removed by the TestFlight workflow
+        # while the container is not set up.
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.neolyth.runtrack]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-environment: Production
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack

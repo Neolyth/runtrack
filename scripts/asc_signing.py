@@ -18,6 +18,7 @@ Commands:
   check              verify the API key, bundle IDs and the App Store Connect app record
   sign OUT_DIR       steps 1-3: writes signing.p12, the profiles and signing.env to OUT_DIR
   revoke OUT_DIR     step 5: revokes the certificate created by `sign`
+  team               prints TEAM_ID=... (read from an existing profile), for the iCloud schema workflow
 
 Environment: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the text of the .p8 key file).
 Needs PyJWT and cryptography.
@@ -49,6 +50,10 @@ BUNDLES = [
     ("com.neolyth.runtrack.watchkitapp", "RunTrack Watch", "RunTrack-Watch-AppStore-CI"),
 ]
 CAPABILITIES = ["HEALTHKIT"]
+# Following and sharing use this iCloud container. It is made and given to the iPhone app's
+# bundle ID by hand on developer.apple.com (the API cannot), see README.md. Until then the
+# build leaves iCloud out (RT_SOCIAL=NO) instead of failing.
+ICLOUD_CONTAINER = "iCloud.com.neolyth.runtrack"
 
 
 class ApiError(Exception):
@@ -259,6 +264,14 @@ def cmd_sign(out):
         with open(os.path.join(out, f"{uuid}.mobileprovision"), "wb") as f:
             f.write(content)
         team = team or team_id_from_profile(content)
+        if identifier == BUNDLES[0][0]:
+            has_icloud = ICLOUD_CONTAINER.encode() in content
+            env["RT_SOCIAL"] = "YES" if has_icloud else "NO"
+            if has_icloud:
+                print(f"iCloud container {ICLOUD_CONTAINER} is in the profile: following and sharing are on.")
+            else:
+                print(f"::warning::The iPhone app's profile has no iCloud container {ICLOUD_CONTAINER}, so this build "
+                      "has no following and sharing. See the iCloud steps in README.md.")
         env[var] = name
         profiles[identifier] = name
         print(f"Created profile \"{name}\" ({uuid})")
@@ -289,6 +302,16 @@ def cmd_sign(out):
     print(f"Team {team}")
 
 
+def cmd_team():
+    res = call("GET", "/profiles", query={"limit": "20"})
+    for prof in res.get("data", []):
+        content = prof["attributes"].get("profileContent")
+        if content:
+            print(f"TEAM_ID={team_id_from_profile(base64.b64decode(content))}")
+            return
+    fail("No provisioning profile found to read the team ID from. Run the TestFlight workflow once first.")
+
+
 def cmd_revoke(out):
     path = os.path.join(out, "certificate_id")
     if not os.path.exists(path):
@@ -311,6 +334,8 @@ def main():
             cmd_sign(args[1])
         elif len(args) == 2 and args[0] == "revoke":
             cmd_revoke(args[1])
+        elif args == ["team"]:
+            cmd_team()
         else:
             print(__doc__)
             sys.exit(2)

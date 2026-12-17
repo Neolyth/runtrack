@@ -5,7 +5,10 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var strava: StravaService
     @EnvironmentObject private var plans: PlanStore
+    @EnvironmentObject private var social: SocialService
     @Environment(\.dismiss) private var dismiss
+    @State private var friendName = ""
+    @State private var confirmStopSharing = false
     @State private var coachKey = ""
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var connectError: String?
@@ -109,6 +112,38 @@ struct SettingsView: View {
                     Text("Only needed if Strava refuses your account. Create an application at strava.com/settings/api with the callback domain localhost, then enter its Client ID and Client Secret here. Changing this disconnects Strava.")
                 }
 
+                if social.isSetUp, let me = social.me {
+                    Section {
+                        HStack {
+                            Label("Friend code", systemImage: "person.text.rectangle")
+                            Spacer()
+                            Text(FriendCode.display(me.code))
+                                .font(.body.monospaced())
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                        HStack {
+                            TextField("Your name for friends", text: $friendName)
+                                .onSubmit { Task { await social.rename(to: friendName) } }
+                            if friendName != me.name, !friendName.trimmingCharacters(in: .whitespaces).isEmpty {
+                                Button("Save") { Task { await social.rename(to: friendName) } }
+                            }
+                        }
+                        Toggle(isOn: Binding(get: { social.shareMaps }, set: { social.shareMaps = $0 })) {
+                            Label("Share maps of my runs", systemImage: "map")
+                        }
+                        Toggle(isOn: Binding(get: { social.hideMapEnds }, set: { social.hideMapEnds = $0 })) {
+                            Label("Hide start and finish", systemImage: "eye.slash")
+                        }
+                        .disabled(!social.shareMaps)
+                        Button("Stop sharing", role: .destructive) { confirmStopSharing = true }
+                    } header: {
+                        Text("Friends")
+                    } footer: {
+                        Text("Map changes also update the runs you shared in the last 30 days. Hide start and finish leaves out the first and last 300 m, so the map does not show where you live.")
+                    }
+                }
+
                 Section {
                     Toggle(isOn: $voiceGuidance) {
                         Label("Spoken directions", systemImage: "speaker.wave.2.fill")
@@ -135,7 +170,17 @@ struct SettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .onAppear { customClientID = strava.customClientID }
+            .onAppear {
+                customClientID = strava.customClientID
+                friendName = social.me?.name ?? ""
+            }
+            .confirmationDialog("Stop sharing with friends?", isPresented: $confirmStopSharing, titleVisibility: .visible) {
+                Button("Stop sharing and delete", role: .destructive) {
+                    Task { await social.stopSharing() }
+                }
+            } message: {
+                Text("Your runs, profile and shared routes are deleted from iCloud, and nobody can follow you with your code any more. Your runs stay in Apple Health.")
+            }
         }
     }
 
