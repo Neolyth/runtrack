@@ -26,6 +26,7 @@ struct RoutePlannerView: View {
     @State private var selected = 0
     @State private var isLoading = false
     @State private var errorText: String?
+    @State private var note: String?
     @State private var addingStops = false
     @State private var camera: MapCameraPosition = .automatic
     @State private var savedID: UUID?
@@ -168,6 +169,12 @@ struct RoutePlannerView: View {
     @ViewBuilder
     private var panel: some View {
         VStack(spacing: 12) {
+            if let note {
+                Label(note, systemImage: "info.circle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if let errorText {
                 Label(errorText, systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline)
@@ -234,7 +241,7 @@ struct RoutePlannerView: View {
                     .font(.headline)
                     .lineLimit(1)
                 Spacer()
-                Text("\(number) of \(candidates.count)")
+                Text("\(number) of \(candidates.count) · \(route.source)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -252,6 +259,7 @@ struct RoutePlannerView: View {
     private func plan() async {
         isLoading = true
         errorText = nil
+        note = nil
         defer { isLoading = false }
         if AppMode.isDemo {
             start = DemoRoutes.start
@@ -269,7 +277,9 @@ struct RoutePlannerView: View {
         guard let start else { return }
         do {
             let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, stops: stops)
-            candidates = try await RoutePlanner.suggest(request)
+            let found = try await RoutePlanner.suggestions(request)
+            candidates = found.routes
+            note = found.note
             selected = 0
             camera = Self.framing(candidates, around: start)
         } catch {

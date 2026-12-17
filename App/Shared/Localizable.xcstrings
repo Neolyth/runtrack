@@ -311,6 +311,16 @@
         }
       }
     },
+    "%lld of %lld · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld · %3$@"
+          }
+        }
+      }
+    },
     "%lld runs a week": {
       "localizations": {
         "de": {
@@ -4259,6 +4269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "auf %@"
+          }
+        }
+      }
+    },
+    "openrouteservice did not answer (%@), so these routes come from Apple Maps.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "openrouteservice hat nicht geantwortet (%@), deshalb kommen diese Routen von Apple Karten."
           }
         }
       }
