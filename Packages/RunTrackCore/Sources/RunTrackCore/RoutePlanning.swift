@@ -136,7 +136,7 @@ public enum RouteRanking {
     }
 }
 
-/// openrouteservice.org: free routing on OpenStreetMap paths, with a key.
+/// openrouteservice (by HeiGIT): free routing on OpenStreetMap paths, with a key.
 /// Its round trips make loops of a wanted length by themselves, and it returns elevation.
 public enum OpenRouteService {
     public enum Failure: Error, Equatable { case badResponse(String) }
@@ -146,8 +146,12 @@ public enum OpenRouteService {
         terrain == .flat ? "foot-walking" : "foot-hiking"
     }
 
+    /// HeiGIT moved the service here from api.openrouteservice.org, which shut down in November 2026.
+    /// Keys from the old address work unchanged.
+    public static let baseURL = "https://api.heigit.org/openrouteservice"
+
     public static func urlRequest(for request: RouteRequest, apiKey: String, seed: Int) -> URLRequest {
-        var url = URLRequest(url: URL(string: "https://api.openrouteservice.org/v2/directions/\(profile(for: request.terrain))/geojson")!)
+        var url = URLRequest(url: URL(string: "\(baseURL)/v2/directions/\(profile(for: request.terrain))/geojson")!)
         url.httpMethod = "POST"
         url.setValue(apiKey, forHTTPHeaderField: "Authorization")
         url.setValue("application/json", forHTTPHeaderField: "Content-Type")

@@ -24,7 +24,7 @@ settings:
     STRAVA_CLIENT_SECRET: ""
     # Optional Claude API key for the coach, for family builds. Can also be entered in Settings.
     ANTHROPIC_API_KEY: ""
-    # Optional free key from openrouteservice.org for trail-friendly routes. Without it, Apple Maps plans routes.
+    # Optional free openrouteservice key (account.heigit.org) for trail-friendly routes. Without it, Apple Maps plans routes.
     ORS_API_KEY: ""
 packages:
   RunTrackCore:

@@ -11,7 +11,7 @@ import RunTrackCore
 /// Where routes come from:
 /// - Apple Maps walking directions by default. Free and needs no key. The planner invents a
 ///   loop by asking for directions through a few points on a circle that passes the start.
-/// - openrouteservice.org when a key is set (build setting ORS_API_KEY, or entered in the app).
+/// - openrouteservice (api.heigit.org) when a key is set (build setting ORS_API_KEY, or entered in the app).
 ///   Its paths come from OpenStreetMap and favour trails and parks, and it makes loops itself.
 /// Heights come from open-meteo.com (free, no key) when the routing service gives none.
 enum RoutePlanner {

@@ -120,7 +120,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Routes")
                 } footer: {
-                    Text("Routes are planned with Apple Maps walking paths. With a free key from openrouteservice.org they come from OpenStreetMap instead, which knows more park and forest trails.")
+                    Text("Routes are planned with Apple Maps walking paths. With a free openrouteservice key from account.heigit.org they come from OpenStreetMap instead, which knows more park and forest trails.")
                 }
             }
             .safeAreaInset(edge: .bottom) {

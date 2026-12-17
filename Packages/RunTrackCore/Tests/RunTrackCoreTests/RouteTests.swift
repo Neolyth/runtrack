@@ -205,7 +205,7 @@ final class RouteTests: XCTestCase {
     func testOpenRouteServiceRoundTrip() throws {
         let request = RouteRequest(start: origin, distanceMeters: 5000, terrain: .hilly)
         let url = OpenRouteService.urlRequest(for: request, apiKey: "KEY", seed: 2)
-        XCTAssertEqual(url.url?.absoluteString, "https://api.openrouteservice.org/v2/directions/foot-hiking/geojson")
+        XCTAssertEqual(url.url?.absoluteString, "https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson")
         XCTAssertEqual(url.value(forHTTPHeaderField: "Authorization"), "KEY")
         let body = String(decoding: url.httpBody ?? Data(), as: UTF8.self)
         XCTAssertTrue(body.contains(#""round_trip":{"length":5000,"points":4,"seed":2}"#), body)

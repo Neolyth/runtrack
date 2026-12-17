@@ -2253,12 +2253,12 @@
         }
       }
     },
-    "Routes are planned with Apple Maps walking paths. With a free key from openrouteservice.org they come from OpenStreetMap instead, which knows more park and forest trails.": {
+    "Routes are planned with Apple Maps walking paths. With a free openrouteservice key from account.heigit.org they come from OpenStreetMap instead, which knows more park and forest trails.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routen werden mit den Fußwegen von Apple Karten geplant. Mit einem kostenlosen Schlüssel von openrouteservice.org kommen sie stattdessen von OpenStreetMap, das mehr Park- und Waldwege kennt."
+            "value": "Routen werden mit den Fußwegen von Apple Karten geplant. Mit einem kostenlosen openrouteservice-Schlüssel von account.heigit.org kommen sie stattdessen von OpenStreetMap, das mehr Park- und Waldwege kennt."
           }
         }
       }
