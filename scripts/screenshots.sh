@@ -33,6 +33,7 @@ shot 5-detail 12 detail
 shot 6-progress 5 progress
 shot 7-settings 5 settings
 shot 10-routes 6 routes
+shot 14-route-start 8 route-start
 shot 11-route-plan 10 route-plan
 shot 12-route-detail 10 route-detail
 shot 13-run-route 12 run-route

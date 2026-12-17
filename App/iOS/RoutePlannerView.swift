@@ -4,12 +4,23 @@ import SwiftUI
 
 /// Shows a few route choices for the wanted distance. Tap the map to add stops the route must pass.
 struct RoutePlannerView: View {
+    init(kilometers: Double, terrain: Terrain, initialStart: GeoPoint?, runRoute: @escaping (Route) -> Void) {
+        self.kilometers = kilometers
+        self.terrain = terrain
+        self.runRoute = runRoute
+        _start = State(initialValue: initialStart)
+        _camera = State(initialValue: initialStart.map {
+            .region(MKCoordinateRegion(center: $0.coordinate, latitudinalMeters: kilometers * 450, longitudinalMeters: kilometers * 450))
+        } ?? .automatic)
+    }
+
     @EnvironmentObject private var store: RouteStore
     let kilometers: Double
     let terrain: Terrain
     let runRoute: (Route) -> Void
 
     @State private var start: GeoPoint?
+    @State private var movingStart = false
     @State private var stops: [GeoPoint] = []
     @State private var candidates: [Route] = []
     @State private var selected = 0
@@ -81,8 +92,14 @@ struct RoutePlannerView: View {
             }
             .mapControls { MapUserLocationButton() }
             .onTapGesture { location in
-                guard addingStops, let coordinate = proxy.convert(location, from: .local) else { return }
-                stops.append(GeoPoint(coordinate))
+                guard let coordinate = proxy.convert(location, from: .local) else { return }
+                if movingStart {
+                    movingStart = false
+                    start = GeoPoint(coordinate)
+                    Task { await plan() }
+                } else if addingStops {
+                    stops.append(GeoPoint(coordinate))
+                }
             }
             .overlay(alignment: .topLeading) { stopsBar }
             .overlay {
@@ -96,9 +113,22 @@ struct RoutePlannerView: View {
     }
 
     private var stopsBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
             Button {
+                movingStart.toggle()
+                if movingStart { addingStops = false }
+            } label: {
+                Label(movingStart ? String(localized: "Tap the new start") : String(localized: "Move start"), systemImage: movingStart ? "hand.tap.fill" : "flag")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(movingStart ? AnyShapeStyle(Theme.teal.opacity(0.9)) : AnyShapeStyle(.regularMaterial), in: Capsule())
+                    .foregroundStyle(movingStart ? .white : .primary)
+            }
+            Button {
                 addingStops.toggle()
+                if addingStops { movingStart = false }
             } label: {
                 Label(addingStops ? String(localized: "Tap the map to add stops") : String(localized: "Add stops"), systemImage: addingStops ? "hand.tap.fill" : "mappin.and.ellipse")
                     .font(.subheadline.weight(.semibold))
@@ -129,6 +159,7 @@ struct RoutePlannerView: View {
                 }
                 .accessibilityLabel("Remove stops")
             }
+        }
         }
         .buttonStyle(.plain)
         .padding(12)
@@ -240,10 +271,28 @@ struct RoutePlannerView: View {
             let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, stops: stops)
             candidates = try await RoutePlanner.suggest(request)
             selected = 0
-            camera = .automatic
+            camera = Self.framing(candidates, around: start)
         } catch {
             errorText = error.localizedDescription
         }
+    }
+}
+
+extension RoutePlannerView {
+    /// Shows the routes, not the runner: the start may be far from where they are now.
+    static func framing(_ routes: [Route], around start: GeoPoint) -> MapCameraPosition {
+        var rect = MKMapRect.null
+        for route in routes {
+            for point in route.points {
+                let p = MKMapPoint(point.geoPoint.coordinate)
+                rect = rect.union(MKMapRect(x: p.x, y: p.y, width: 0, height: 0))
+            }
+        }
+        if rect.isNull {
+            return .region(MKCoordinateRegion(center: start.coordinate, latitudinalMeters: 3000, longitudinalMeters: 3000))
+        }
+        let padX = rect.width * 0.12 + 200, padY = rect.height * 0.12 + 200
+        return .rect(rect.insetBy(dx: -padX, dy: -padY))
     }
 }
 

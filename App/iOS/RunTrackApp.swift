@@ -38,7 +38,7 @@ struct RootView: View {
         case "history", "detail": return .history
         case "plan", "plan-empty", "goal", "session", "coach": return .plan
         case "progress": return .progress
-        case "routes", "route-plan", "route-detail": return .routes
+        case "routes", "route-plan", "route-detail", "route-start": return .routes
         default: return .home
         }
     }
