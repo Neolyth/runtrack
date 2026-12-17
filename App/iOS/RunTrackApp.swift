@@ -1,3 +1,4 @@
+import RunTrackCore
 import SwiftUI
 
 @main
@@ -7,6 +8,7 @@ struct RunTrackApp: App {
     @StateObject private var strava = StravaService()
     @StateObject private var plans = PlanStore()
     @StateObject private var routes = RouteStore(demo: AppMode.isDemo)
+    @StateObject private var social = SocialService(demo: AppMode.isDemo)
 
     var body: some Scene {
         WindowGroup {
@@ -16,18 +18,20 @@ struct RunTrackApp: App {
                 .environmentObject(strava)
                 .environmentObject(plans)
                 .environmentObject(routes)
+                .environmentObject(social)
         }
     }
 }
 
 enum AppTab: Hashable {
-    case home, plan, routes, history, progress
+    case home, plan, routes, friends, progress
 }
 
 struct RootView: View {
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var session: RunSession
     @EnvironmentObject private var plans: PlanStore
+    @EnvironmentObject private var social: SocialService
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("onboarded") private var onboarded = false
     @State private var tab: AppTab = RootView.initialTab
@@ -35,9 +39,9 @@ struct RootView: View {
 
     private static var initialTab: AppTab {
         switch AppMode.screen {
-        case "history", "detail": return .history
+        case "history", "detail", "progress": return .progress
+        case "friends", "friend", "friends-invite", "friends-intro": return .friends
         case "plan", "plan-empty", "goal", "session", "coach": return .plan
-        case "progress": return .progress
         case "routes", "route-plan", "route-detail", "route-start": return .routes
         default: return .home
         }
@@ -72,9 +76,9 @@ struct RootView: View {
             })
                 .tabItem { Label("Routes", systemImage: "map.fill") }
                 .tag(AppTab.routes)
-            HistoryView()
-                .tabItem { Label("History", systemImage: "list.bullet") }
-                .tag(AppTab.history)
+            FriendsView()
+                .tabItem { Label("Friends", systemImage: "person.2.fill") }
+                .tag(AppTab.friends)
             TrendsView()
                 .tabItem { Label("Progress", systemImage: "chart.bar.fill") }
                 .tag(AppTab.progress)
@@ -93,10 +97,37 @@ struct RootView: View {
         .onChange(of: health.runs) { _, runs in
             // New runs: let the plan check last week and adjust the weeks ahead.
             plans.refresh(runs: runs)
+            // And share them with friends.
+            Task { await social.sync(runs: runs, goal: plans.plan?.goal.title, health: health) }
         }
         .onChange(of: scenePhase) { _, phase in
             // Pick up runs the Watch recorded while the app was in the background.
-            if phase == .active { Task { await health.reloadRuns() } }
+            // Then share new runs and load what friends shared.
+            if phase == .active {
+                Task {
+                    await health.reloadRuns()
+                    await social.sync(runs: health.runs, goal: plans.plan?.goal.title, health: health)
+                }
+            }
+        }
+        .onOpenURL { url in
+            // Invite link runtrack://follow/<code>, from a message or a scanned QR code.
+            guard let code = FriendCode.parse(url: url) else { return }
+            tab = .friends
+            social.pendingInvite = code
+        }
+        .alert(
+            "Follow this runner?",
+            isPresented: Binding(get: { social.pendingInvite != nil && social.isSetUp }, set: { if !$0 { social.pendingInvite = nil } }),
+            presenting: social.pendingInvite
+        ) { code in
+            Button("Follow") {
+                social.pendingInvite = nil
+                Task { await social.follow(code: code) }
+            }
+            Button("Cancel", role: .cancel) { social.pendingInvite = nil }
+        } message: { code in
+            Text("You will see the runs of the runner with code \(FriendCode.display(code)).")
         }
     }
 }

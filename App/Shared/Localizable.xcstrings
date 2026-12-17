@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ (from %@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (von %2$@)"
+          }
+        }
+      }
+    },
     "%@ /km": {
       "localizations": {
         "de": {
@@ -137,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ heute"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
           }
         }
       }
@@ -347,6 +367,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld runs in Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läufe in Apple Health: %lld"
           }
         }
       }
@@ -613,6 +643,16 @@
         }
       }
     },
+    "10K": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 km"
+          }
+        }
+      }
+    },
     "12 weeks": {
       "localizations": {
         "de": {
@@ -673,12 +713,32 @@
         }
       }
     },
+    "ABCD-EFGH": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ABCD-EFGH"
+          }
+        }
+      }
+    },
     "AI coach": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "KI-Coach"
+          }
+        }
+      }
+    },
+    "Add friends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde hinzufügen"
           }
         }
       }
@@ -709,6 +769,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nach deinem Lauf"
+          }
+        }
+      }
+    },
+    "All runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Läufe"
           }
         }
       }
@@ -953,6 +1023,26 @@
         }
       }
     },
+    "Could not make a friend code. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnte keinen Freundescode erstellen. Versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "Could not reach iCloud. Check your internet connection and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud ist nicht erreichbar. Prüfe deine Internetverbindung und versuch es noch einmal."
+          }
+        }
+      }
+    },
     "Could not save to Apple Health: %@": {
       "localizations": {
         "de": {
@@ -1153,6 +1243,16 @@
         }
       }
     },
+    "Enter their friend code, or paste the message they sent you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib den Freundescode ein oder füge die Nachricht ein, die du bekommen hast."
+          }
+        }
+      }
+    },
     "Extra run": {
       "localizations": {
         "de": {
@@ -1243,6 +1343,26 @@
         }
       }
     },
+    "First name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorname"
+          }
+        }
+      }
+    },
+    "Follow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgen"
+          }
+        }
+      }
+    },
     "Follow a route": {
       "localizations": {
         "de": {
@@ -1253,12 +1373,112 @@
         }
       }
     },
+    "Follow my runs on RunTrack! In the Friends tab, tap + and enter my code %@. Or open %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folge meinen Läufen in RunTrack! Tippe im Tab Freunde auf + und gib meinen Code %1$@ ein. Oder öffne %2$@"
+          }
+        }
+      }
+    },
+    "Follow someone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemandem folgen"
+          }
+        }
+      }
+    },
+    "Follow the people you run with: see their runs and weekly progress, cheer them on with kudos and share routes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folge den Leuten, mit denen du läufst: Sieh ihre Läufe und ihren Wochenfortschritt, feuere sie mit Kudos an und teilt Routen."
+          }
+        }
+      }
+    },
+    "Follow this runner?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesem Läufer folgen?"
+          }
+        }
+      }
+    },
+    "Following is not fully set up in iCloud yet (the schema is not deployed).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgen ist in iCloud noch nicht ganz eingerichtet (das Schema ist nicht veröffentlicht)."
+          }
+        }
+      }
+    },
+    "Following needs iCloud, which is not set up for this build of RunTrack yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgen braucht iCloud, und das ist für diese Version von RunTrack noch nicht eingerichtet."
+          }
+        }
+      }
+    },
+    "Following you: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgen dir: %@"
+          }
+        }
+      }
+    },
     "Free run": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Freier Lauf"
+          }
+        }
+      }
+    },
+    "Friend code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freundescode"
+          }
+        }
+      }
+    },
+    "Friends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde"
+          }
+        }
+      }
+    },
+    "Friends are not on in this build": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde sind in dieser Version nicht aktiv"
           }
         }
       }
@@ -1433,6 +1653,16 @@
         }
       }
     },
+    "Give kudos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kudos geben"
+          }
+        }
+      }
+    },
     "Go back to the built-in application": {
       "localizations": {
         "de": {
@@ -1489,6 +1719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schwere Beine zwei Tage nach deinem längsten Lauf seit Wochen sind normal und ein gutes Zeichen, dass der lange Lauf gewirkt hat.\n\nLauf heute, aber wirklich locker: Starte mit 6:30 /km oder langsamer und werde nur schneller, wenn sich die Beine lockern. Wenn sie sich nach 15 Minuten noch schwer anfühlen, kürze auf 4 km und verbuch es als Erfolg.\n\nEchte Warnzeichen sind etwas anderes: stechender oder einseitiger Schmerz oder Schmerz, der beim Laufen stärker wird. Dann hör auf und ruh dich aus."
+          }
+        }
+      }
+    },
+    "Hide start and finish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start und Ziel verbergen"
           }
         }
       }
@@ -1603,6 +1843,26 @@
         }
       }
     },
+    "Kudos": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kudos"
+          }
+        }
+      }
+    },
+    "Kudos for you": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kudos für dich"
+          }
+        }
+      }
+    },
     "Last run": {
       "localizations": {
         "de": {
@@ -1613,12 +1873,32 @@
         }
       }
     },
+    "Latest runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neueste Läufe"
+          }
+        }
+      }
+    },
     "Less": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Weniger"
+          }
+        }
+      }
+    },
+    "Let a friend scan this with their iPhone camera, or send the code.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass einen Freund das mit der iPhone-Kamera scannen, oder schick den Code."
           }
         }
       }
@@ -1719,6 +1999,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tief"
+          }
+        }
+      }
+    },
+    "Map changes also update the runs you shared in the last 30 days. Hide start and finish leaves out the first and last 300 m, so the map does not show where you live.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartenänderungen gelten auch für die Läufe, die du in den letzten 30 Tagen geteilt hast. Start und Ziel verbergen lässt die ersten und letzten 300 m weg, damit die Karte nicht zeigt, wo du wohnst."
           }
         }
       }
@@ -1903,6 +2193,26 @@
         }
       }
     },
+    "No runner has the code %@. Check it and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand hat den Code %@. Prüfe ihn und versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "No runs shared in the last 30 days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den letzten 30 Tagen keine Läufe geteilt."
+          }
+        }
+      }
+    },
     "No runs yet": {
       "localizations": {
         "de": {
@@ -1919,6 +2229,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine gespeicherten Routen"
+          }
+        }
+      }
+    },
+    "Not found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gefunden"
           }
         }
       }
@@ -1989,6 +2309,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pause"
+          }
+        }
+      }
+    },
+    "People who follow you can save it to their own routes and Watch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer dir folgt, kann sie in die eigenen Routen und auf die Watch übernehmen."
+          }
+        }
+      }
+    },
+    "People who follow you see it on your page and can save it. Tap to stop sharing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer dir folgt, sieht sie auf deiner Seite und kann sie sichern. Tippen, um das Teilen zu beenden."
           }
         }
       }
@@ -2243,6 +2583,16 @@
         }
       }
     },
+    "Riverside loop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runde am Fluss"
+          }
+        }
+      }
+    },
     "Route": {
       "localizations": {
         "de": {
@@ -2373,6 +2723,16 @@
         }
       }
     },
+    "Run together": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsam laufen"
+          }
+        }
+      }
+    },
     "Run without the route": {
       "localizations": {
         "de": {
@@ -2473,6 +2833,16 @@
         }
       }
     },
+    "Saved routes appear in your Routes tab and on your Watch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Routen erscheinen im Tab Routen und auf deiner Watch."
+          }
+        }
+      }
+    },
     "Saving to Apple Health": {
       "localizations": {
         "de": {
@@ -2509,6 +2879,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sieh, wie du besser wirst"
+          }
+        }
+      }
+    },
+    "Send my code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meinen Code senden"
+          }
+        }
+      }
+    },
+    "Send your friend code to the people you run with, and ask for theirs. Once you follow each other you see each other's runs here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schick deinen Freundescode an die Leute, mit denen du läufst, und frag nach ihrem. Wenn ihr euch folgt, seht ihr hier eure Läufe."
           }
         }
       }
@@ -2559,6 +2949,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen"
+          }
+        }
+      }
+    },
+    "Share maps of my runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karten meiner Läufe teilen"
+          }
+        }
+      }
+    },
+    "Share with your followers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deinen Followern teilen"
+          }
+        }
+      }
+    },
+    "Shared routes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geteilte Routen"
+          }
+        }
+      }
+    },
+    "Shared with your followers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit deinen Followern geteilt"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in the Settings app to share runs with friends.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich in der Einstellungen-App bei iCloud an, um Läufe mit Freunden zu teilen."
           }
         }
       }
@@ -2653,6 +3093,16 @@
         }
       }
     },
+    "Start sharing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen starten"
+          }
+        }
+      }
+    },
     "Start this session on your Apple Watch: it shows each step, its pace, and taps your wrist when the next one begins.": {
       "localizations": {
         "de": {
@@ -2679,6 +3129,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abschnitte"
+          }
+        }
+      }
+    },
+    "Stop following?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr folgen?"
+          }
+        }
+      }
+    },
+    "Stop sharing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen beenden"
+          }
+        }
+      }
+    },
+    "Stop sharing and delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen beenden und löschen"
+          }
+        }
+      }
+    },
+    "Stop sharing with friends?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen mit Freunden beenden?"
           }
         }
       }
@@ -2749,6 +3239,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Anfragelimit von Strava ist gerade erreicht. Versuch es in 15 Minuten noch einmal."
+          }
+        }
+      }
+    },
+    "Streak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie"
           }
         }
       }
@@ -2843,6 +3343,16 @@
         }
       }
     },
+    "That's your own code. Send it to someone so they can follow you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist dein eigener Code. Schick ihn jemandem, damit er dir folgen kann."
+          }
+        }
+      }
+    },
     "The 3 km on a Saturday at 11:40 per km looks like a walk, so it does not count as training.": {
       "localizations": {
         "de": {
@@ -2919,6 +3429,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dieser Plan entstand, bevor die App doppelt gespeicherte Läufe (zum Beispiel von Strava und Runna) zusammengeführt hat. Erstelle ihn neu, damit dein Coach deine Läufe prüft und von deinen echten Kilometern ausgeht. Dein Ziel bleibt gleich."
+          }
+        }
+      }
+    },
+    "This route is too long to share.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Route ist zu lang zum Teilen."
           }
         }
       }
@@ -3033,6 +3553,36 @@
         }
       }
     },
+    "Unfollow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr folgen"
+          }
+        }
+      }
+    },
+    "Unfollow %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nicht mehr folgen"
+          }
+        }
+      }
+    },
+    "Updated %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisiert %@"
+          }
+        }
+      }
+    },
     "Upload to Strava": {
       "localizations": {
         "de": {
@@ -3059,6 +3609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese verwenden"
+          }
+        }
+      }
+    },
+    "Uses your iCloud account. No new account or password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzt dein iCloud-Konto. Kein neues Konto, kein Passwort."
           }
         }
       }
@@ -3183,6 +3743,16 @@
         }
       }
     },
+    "What friends see": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Freunde sehen"
+          }
+        }
+      }
+    },
     "Where you're at": {
       "localizations": {
         "de": {
@@ -3239,6 +3809,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gestern, %@"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "You now follow %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du folgst jetzt %@."
+          }
+        }
+      }
+    },
+    "You will no longer see their runs. They can still see yours if they follow you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst dann ihre Läufe nicht mehr. Wenn sie dir folgen, sehen sie deine weiterhin."
+          }
+        }
+      }
+    },
+    "You will see the runs of the runner with code %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst dann die Läufe der Person mit dem Code %@."
           }
         }
       }
@@ -3313,6 +3923,16 @@
         }
       }
     },
+    "Your friend code": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Freundescode"
+          }
+        }
+      }
+    },
     "Your goal": {
       "localizations": {
         "de": {
@@ -3329,6 +3949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Standort ist nicht verfügbar. Prüfe in den Einstellungen, ob RunTrack ihn nutzen darf."
+          }
+        }
+      }
+    },
+    "Your name for friends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name für Freunde"
           }
         }
       }
@@ -3363,12 +3993,32 @@
         }
       }
     },
+    "Your runs of the last 30 days and every new run: distance, time, pace, heart rate and the map. Also your weekly distance and your training goal. You get a friend code; only people who have it can follow you. You can turn off maps or stop sharing at any time in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Läufe der letzten 30 Tage und jeder neue Lauf: Distanz, Zeit, Pace, Puls und die Karte. Dazu deine Wochenkilometer und dein Trainingsziel. Du bekommst einen Freundescode; nur wer ihn hat, kann dir folgen. Karten und das Teilen kannst du jederzeit in den Einstellungen ausschalten."
+          }
+        }
+      }
+    },
     "Your runs stay in Apple Health. The plan and the coach's notes are removed.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Deine Läufe bleiben in Apple Health. Der Plan und die Notizen des Coachs werden entfernt."
+          }
+        }
+      }
+    },
+    "Your runs, profile and shared routes are deleted from iCloud, and nobody can follow you with your code any more. Your runs stay in Apple Health.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Läufe, dein Profil und geteilte Routen werden aus iCloud gelöscht, und niemand kann dir mehr mit deinem Code folgen. Deine Läufe bleiben in Apple Health."
           }
         }
       }
@@ -3463,6 +4113,16 @@
         }
       }
     },
+    "iCloud is not ready right now. Try again in a moment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud ist gerade nicht bereit. Versuch es gleich noch einmal."
+          }
+        }
+      }
+    },
     "kilometers": {
       "localizations": {
         "de": {
@@ -3499,6 +4159,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "km übrig"
+          }
+        }
+      }
+    },
+    "last 30 days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "letzte 30 Tage"
           }
         }
       }
@@ -3639,6 +4309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abzweig."
+          }
+        }
+      }
+    },
+    "weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wochen"
           }
         }
       }

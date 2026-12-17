@@ -7,6 +7,9 @@ struct TrendsView: View {
     @EnvironmentObject private var health: HealthService
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     @State private var range: Span = .quarter
+    @State private var path = NavigationPath()
+
+    private struct AllRuns: Hashable {}
 
     enum Span: Int, CaseIterable, Identifiable {
         case quarter = 12, half = 26, year = 52
@@ -23,7 +26,7 @@ struct TrendsView: View {
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 let weeks = RunStats.weeklyTotals(for: health.runs, weeks: range.rawValue, endingAt: Date())
                 let distance = weeks.reduce(0) { $0 + $1.distanceMeters }
@@ -32,6 +35,29 @@ struct TrendsView: View {
                 let records = RunStats.records(for: health.runs)
 
                 VStack(alignment: .leading, spacing: 16) {
+                    NavigationLink(value: AllRuns()) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "list.bullet")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 36, height: 36)
+                                .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("All runs")
+                                    .font(.headline)
+                                Text("\(health.runs.count) runs in Apple Health")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .card(padding: 12)
+                    }
+                    .buttonStyle(.plain)
+
                     Picker("Range", selection: $range) {
                         ForEach(Span.allCases) { Text($0.label).tag($0) }
                     }
@@ -96,6 +122,24 @@ struct TrendsView: View {
             .background(Theme.background)
             .navigationTitle("Progress")
             .refreshable { await health.reloadRuns() }
+            .navigationDestination(for: AllRuns.self) { _ in
+                HistoryView(embedded: true)
+            }
+            .navigationDestination(for: UUID.self) { id in
+                if let run = health.runs.first(where: { $0.id == id }) {
+                    RunDetailView(run: run)
+                }
+            }
+            .onAppear {
+                // Demo screenshots: the run list, or the second run directly (an evening run with heart rate).
+                guard AppMode.isDemo, path.isEmpty else { return }
+                if AppMode.screen == "history" {
+                    path.append(AllRuns())
+                } else if AppMode.screen == "detail", health.runs.count > 1 {
+                    path.append(AllRuns())
+                    path.append(health.runs[1].id)
+                }
+            }
         }
     }
 }

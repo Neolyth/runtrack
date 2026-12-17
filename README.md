@@ -32,6 +32,29 @@ Each run makes a short-lived distribution certificate and App Store profiles thr
 API (`scripts/asc_signing.py`) and revokes the certificate at the end. Builds already in
 TestFlight are not affected by that. The build number is the workflow's run number.
 
+## iCloud: following and sharing
+
+The Friends tab (follow each other, see runs and weekly progress, kudos, shared routes)
+keeps its data in the public database of the iCloud container `iCloud.com.neolyth.runtrack`.
+Everyone is known by a friend code; records can be read by anyone with the app but only
+changed by whoever made them. Record types are in `cloudkit/schema.ckdb`.
+
+Setup, once, all in a browser:
+
+1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > + >
+   iCloud Containers: identifier `iCloud.com.neolyth.runtrack`.
+2. Identifiers > the App ID `com.neolyth.runtrack` > tick iCloud, choose "Include CloudKit
+   support", Edit, tick the container, Continue, Save.
+3. CloudKit Console (icloud.developer.apple.com) > your account menu > Settings > Tokens:
+   make a management token and save it as the Actions secret `CLOUDKIT_MANAGEMENT_TOKEN`.
+4. Run Actions > iCloud schema (loads the schema into Development), then in CloudKit
+   Console open the container and use "Deploy Schema Changes" to put it in Production.
+   TestFlight builds always use Production.
+
+Until step 2 is done, the TestFlight workflow builds without iCloud (it checks the
+profile) and the Friends tab says it is not on. After changing `cloudkit/schema.ckdb`,
+repeat step 4. CloudKit only accepts changes that keep existing data (adding is fine).
+
 ## Build secrets
 
 Release builds read these GitHub Actions secrets and pass them to `xcodebuild` as build

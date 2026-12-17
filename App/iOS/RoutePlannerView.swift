@@ -299,6 +299,7 @@ extension RoutePlannerView {
 /// A saved route: map, height profile, turns, and the button to run it.
 struct RouteDetailView: View {
     @EnvironmentObject private var store: RouteStore
+    @EnvironmentObject private var social: SocialService
     @Environment(\.dismiss) private var dismiss
     let route: Route
     let runRoute: (Route) -> Void
@@ -387,6 +388,26 @@ struct RouteDetailView: View {
                         }
                     }
                     .card(padding: 12)
+                }
+
+                if social.isSetUp, store.isSaved(route) {
+                    let shared = social.isShared(route)
+                    Button {
+                        Task {
+                            if shared { await social.unshare(route) } else { await social.share(route) }
+                        }
+                    } label: {
+                        Label(shared ? String(localized: "Shared with your followers") : String(localized: "Share with your followers"),
+                              systemImage: shared ? "person.2.fill" : "person.2")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(shared ? Theme.teal : Theme.blue)
+                    Text(shared ? String(localized: "People who follow you see it on your page and can save it. Tap to stop sharing.") : String(localized: "People who follow you can save it to their own routes and Watch."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
 
                 if store.isSaved(route) {

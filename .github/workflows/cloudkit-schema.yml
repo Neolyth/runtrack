@@ -1,0 +1,39 @@
+name: iCloud schema
+
+# Loads cloudkit/schema.ckdb (the record types for following and sharing) into the app's
+# iCloud container, Development environment, and checks whether Production has it yet.
+# Production is changed only in CloudKit Console: "Deploy Schema Changes". Cheap Linux job.
+# Run it by hand after changing cloudkit/schema.ckdb: Actions > iCloud schema > Run workflow.
+#
+# Secrets: CLOUDKIT_MANAGEMENT_TOKEN, plus ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (to read the team ID).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find team ID
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q pyjwt cryptography
+          /tmp/venv/bin/python scripts/asc_signing.py team >> "$GITHUB_ENV"
+      - name: Load schema
+        env:
+          CLOUDKIT_MANAGEMENT_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+        run: |
+          cd scripts
+          npm install --no-audit --no-fund --silent
+          node cloudkit_schema.mjs
