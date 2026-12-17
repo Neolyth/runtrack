@@ -170,7 +170,9 @@ struct StartPickerView: View {
                     Image(systemName: "checkmark").foregroundStyle(Theme.blue)
                 }
             }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 }
 
