@@ -248,3 +248,75 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(decoded.distanceMeters, route.distanceMeters, accuracy: 0.001)
     }
 }
+
+final class SpurTests: XCTestCase {
+    let origin = GeoPoint(latitude: 50, longitude: 8)
+
+    /// A path through the given (bearing, meters) legs, one point every 10 m.
+    func path(_ legs: [(Double, Double)]) -> [RoutePoint] {
+        var p = origin
+        var points = [RoutePoint(latitude: p.latitude, longitude: p.longitude)]
+        for (bearing, meters) in legs {
+            for _ in 0..<Int(meters / 10) {
+                p = p.moved(meters: 10, bearing: bearing)
+                points.append(RoutePoint(latitude: p.latitude, longitude: p.longitude))
+            }
+        }
+        return points
+    }
+
+    func testRemovesADeadEndDetour() {
+        // A 400 m square loop with a 150 m dead end off its second side.
+        let points = path([(0, 400), (90, 200), (180, 150), (0, 150), (90, 200), (180, 400), (270, 400)])
+        let route = Route(name: "", points: points, isLoop: true, source: "test").withDetectedTurns()
+        XCTAssertEqual(route.distanceMeters, 1900, accuracy: 5)
+        let spurs = Spurs.find(in: route)
+        XCTAssertEqual(spurs.count, 1)
+        let clean = route.withoutSpurs()
+        XCTAssertEqual(clean.distanceMeters, 1600, accuracy: 25)
+        XCTAssertEqual(clean.turns.map(\.kind), [.right, .right, .right], "\(clean.turns)")
+        XCTAssertTrue(clean.isLoop)
+        XCTAssertEqual(clean.maneuvers.first?.kind, .depart)
+        XCTAssertEqual(clean.maneuvers.last?.kind, .arrive)
+    }
+
+    func testKeepsALollipop() {
+        // Out along a lane, round a block, and back along the same lane: the lane is the only way.
+        let points = path([(0, 200), (90, 300), (0, 300), (270, 300), (180, 300), (180, 200)])
+        let route = Route(name: "", points: points, isLoop: true, source: "test")
+        XCTAssertTrue(Spurs.find(in: route).isEmpty)
+        XCTAssertEqual(route.withoutSpurs().distanceMeters, route.distanceMeters, accuracy: 0.1)
+    }
+
+    func testKeepsARouteThatIsAllOutAndBack() {
+        let points = path([(0, 500), (180, 500)])
+        let route = Route(name: "", points: points, isLoop: true, source: "test")
+        XCTAssertEqual(route.withoutSpurs().distanceMeters, route.distanceMeters, accuracy: 0.1)
+    }
+
+    func testKeepsAPlainSquare() {
+        let route = Route(name: "", points: path([(0, 400), (90, 400), (180, 400), (270, 400)]), isLoop: true, source: "test")
+        XCTAssertTrue(Spurs.find(in: route).isEmpty)
+    }
+
+    func testChoosesRoutesCloseToTheWantedLength() {
+        func square(_ side: Double) -> Route {
+            Route(name: "", points: path([(0, side), (90, side), (180, side), (270, side)]), isLoop: true, source: "test")
+        }
+        let request = RouteRequest(start: origin, distanceMeters: 6500)
+        let chosen = RouteRanking.choose([square(2080), square(1630), square(1550)], for: request, count: 3)
+        XCTAssertEqual(chosen.count, 2)
+        XCTAssertEqual(chosen.first?.distanceMeters ?? 0, 6520, accuracy: 20)
+        // Nothing close: still offer the best.
+        XCTAssertEqual(RouteRanking.choose([square(2500)], for: request, count: 3).count, 1)
+    }
+
+    func testGatewayErrorMessages() {
+        XCTAssertThrowsError(try OpenRouteService.parse(Data(#"{"error":"Access to this API has been disallowed"}"#.utf8), isLoop: true)) {
+            XCTAssertEqual($0.localizedDescription, "Access to this API has been disallowed")
+        }
+        XCTAssertThrowsError(try OpenRouteService.parse(Data(#"{"message":"Invalid authentication credentials"}"#.utf8), isLoop: true)) {
+            XCTAssertEqual($0.localizedDescription, "Invalid authentication credentials")
+        }
+    }
+}
