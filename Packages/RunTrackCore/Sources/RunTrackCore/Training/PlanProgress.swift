@@ -103,27 +103,27 @@ extension PlanGenerator {
         }
         let levelLong = levelWeek.sessions.first { $0.kind == .long }?.distanceKm ?? 5
         var rampKm = true, rampLong = true
-        let doneText = "\(String(format: "%.0f", done)) of \(String(format: "%.0f", planned)) km, \(doneSessions) of \(previous.sessions.count) sessions"
+        let doneText = L10n.tr("%@ of %@ km, %@ of %@ sessions", String(format: "%.0f", done), String(format: "%.0f", planned), "\(doneSessions)", "\(previous.sessions.count)")
         var notes: [String] = []
 
         if compliance >= 0.85 {
             if !longDone {
                 rampLong = false
-                notes.append("Week \(previous.number): \(doneText), but no long run. This week's long run stays the same length instead of growing.")
+                notes.append(L10n.tr("Week %@: %@, but no long run. This week's long run stays the same length instead of growing.", "\(previous.number)", "\(doneText)"))
             } else if compliance > 1.3 {
-                notes.append("Week \(previous.number): \(doneText). More than planned, nice! The plan still builds gradually to keep injuries away.")
+                notes.append(L10n.tr("Week %@: %@. More than planned, nice! The plan still builds gradually to keep injuries away.", "\(previous.number)", "\(doneText)"))
             } else {
-                notes.append("Week \(previous.number): \(doneText). On track, so the plan builds as intended.")
+                notes.append(L10n.tr("Week %@: %@. On track, so the plan builds as intended.", "\(previous.number)", "\(doneText)"))
             }
         } else if compliance >= 0.55 {
             rampKm = false
             rampLong = longDone
-            notes.append("Week \(previous.number): \(doneText). This week repeats the same load instead of building, so nothing gets rushed.")
+            notes.append(L10n.tr("Week %@: %@. This week repeats the same load instead of building, so nothing gets rushed.", "\(previous.number)", "\(doneText)"))
         } else {
             rampKm = false
             rampLong = false
             levelKm *= 0.8
-            notes.append("Week \(previous.number) was light (\(doneText)). This week eases back in at about 80% before building again.")
+            notes.append(L10n.tr("Week %@ was light (%@). This week eases back in at about 80%% before building again.", "\(previous.number)", "\(doneText)"))
         }
 
         var assessment = FitnessAssessor.assess(runs: runs, goal: plan.goal, now: now, calendar: calendar,
@@ -135,10 +135,10 @@ extension PlanGenerator {
         if let newVDOT = assessment.vdot {
             if newVDOT >= plan.paces.vdot + 0.5 {
                 plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)
-                notes.append("Your recent runs show more speed, so session paces are a little quicker from now on (easy \(plan.paces.easy.formatted) /km).")
+                notes.append(L10n.tr("Your recent runs show more speed, so session paces are a little quicker from now on (easy %@ /km).", "\(plan.paces.easy.formatted)"))
             } else if newVDOT <= plan.paces.vdot - 2 && compliance < 0.55 {
                 plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)
-                notes.append("Paces are eased a little to match how your recent runs went.")
+                notes.append(L10n.tr("Paces are eased a little to match how your recent runs went."))
             }
         }
         plan.assessment = assessment

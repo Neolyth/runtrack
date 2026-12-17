@@ -29,9 +29,9 @@ struct SessionDetailView: View {
                     Text(session.summary)
                         .font(.body)
                     HStack(spacing: 8) {
-                        Metric(value: String(format: "%.1f", session.distanceKm), label: "km")
+                        Metric(value: String(format: "%.1f", locale: Locale.current, session.distanceKm), label: "km")
                         if let time = estimatedTime {
-                            Metric(value: RunFormat.hoursMinutes(time), label: "about")
+                            Metric(value: RunFormat.hoursMinutes(time), label: String(localized: "about"))
                         }
                         if let pace = mainPace {
                             Metric(value: pace.formatted, label: "min/km")
@@ -54,7 +54,7 @@ struct SessionDetailView: View {
                 .card()
 
                 if session.steps.count > 1 || session.steps.first?.pace != nil {
-                    SectionTitle(text: "Steps")
+                    SectionTitle(text: String(localized: "Steps"))
                     VStack(spacing: 0) {
                         ForEach(Array(session.steps.enumerated()), id: \.element.id) { index, step in
                             StepRow(step: step, tint: session.kind.tint)

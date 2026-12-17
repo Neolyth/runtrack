@@ -18,10 +18,10 @@ extension PlanGenerator {
         var notes: [String] = []
         let statuses = plan.statuses(runs: runs, now: now, calendar: calendar)
         let km = run.distanceMeters / 1000
-        let ranText = String(format: "%.1f km", km)
+        let ranText = String(format: "%.1f km", locale: Locale.current, km)
 
         guard let session = plan.allSessions.first(where: { statuses[$0.id]?.run?.id == run.id }) else {
-            notes.append("\(ranText) extra run, not in the plan. It counts toward this week's distance.")
+            notes.append(L10n.tr("%@ extra run, not in the plan. It counts toward this week's distance.", "\(ranText)"))
             plan.adjustments.append(contentsOf: notes.map { PlanAdjustment(date: now, text: $0) })
             return (plan, notes)
         }
@@ -37,25 +37,25 @@ extension PlanGenerator {
                                                          slowDown: plan.assessment.has(.easyEffort))
                     replacement.id = easy.id
                     plan.weeks[w].sessions[i] = replacement
-                    notes.append("\(ranText) instead of \(kmText(session.distanceKm)): \(weekday(easy.date, calendar)) easy run is now \(kmText(shorter)), so the week does not grow too fast.")
+                    notes.append(L10n.tr("%@ instead of %@: %@ easy run is now %@, so the week does not grow too fast.", "\(ranText)", "\(kmText(session.distanceKm))", "\(weekday(easy.date, calendar))", "\(kmText(shorter))"))
                 }
             }
             if notes.isEmpty {
-                notes.append("\(ranText) instead of \(kmText(session.distanceKm)). Strong, but keep the next runs as planned so the load builds gradually.")
+                notes.append(L10n.tr("%@ instead of %@. Strong, but keep the next runs as planned so the load builds gradually.", "\(ranText)", "\(kmText(session.distanceKm))"))
             }
         } else if ratio < 0.7 {
-            notes.append("Shorter than planned (\(ranText) of \(kmText(session.distanceKm))). Fine now and then; if something hurt, take an extra easy day.")
+            notes.append(L10n.tr("Shorter than planned (%@ of %@). Fine now and then; if something hurt, take an extra easy day.", "\(ranText)", "\(kmText(session.distanceKm))"))
         }
 
         if let pace = run.pace?.secondsPerKilometer {
             let target: PaceRange? = session.kind == .easy || session.kind == .strides ? plan.paces.easy : (session.kind == .long ? plan.paces.long : nil)
             if let target, pace < target.fast - 15 {
-                notes.append("\(session.title) at \(Pace(secondsPerKilometer: pace).formatted) /km, faster than the \(target.formatted) target. Slower easy days build endurance and leave energy for the key sessions.")
+                notes.append(L10n.tr("%@ at %@ /km, faster than the %@ target. Slower easy days build endurance and leave energy for the key sessions.", "\(session.title)", "\(Pace(secondsPerKilometer: pace).formatted)", "\(target.formatted)"))
             }
         }
 
         if notes.isEmpty {
-            notes.append("\(session.title) done as planned: \(ranText) at \(RunFormat.pace(run.pace)) /km.")
+            notes.append(L10n.tr("%@ done as planned: %@ at %@ /km.", "\(session.title)", "\(ranText)", "\(RunFormat.pace(run.pace))"))
         }
         plan.adjustments.append(contentsOf: notes.map { PlanAdjustment(date: now, text: $0) })
         return (plan, notes)
@@ -85,7 +85,7 @@ extension PlanGenerator {
             plan.weeks[w].sessions[i] = moved
             plan.weeks[w].sessions.removeAll { $0.id == session.id && $0.date == session.date }
             plan.weeks[w].sessions.sort { $0.date < $1.date }
-            notes.append("\(session.title) was missed on \(weekday(session.date, calendar)), so it moves to \(weekday(easy.date, calendar)) in place of an easy run.")
+            notes.append(L10n.tr("%@ was missed on %@, so it moves to %@ in place of an easy run.", "\(session.title)", "\(weekday(session.date, calendar))", "\(weekday(easy.date, calendar))"))
         }
         plan.adjustments.append(contentsOf: notes.map { PlanAdjustment(date: now, text: $0) })
         return (plan, notes)
@@ -102,7 +102,7 @@ extension PlanGenerator {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone
-        f.locale = Locale(identifier: "en_US_POSIX")
+        f.locale = Locale.current
         f.dateFormat = "EEEE"
         return f.string(from: date)
     }

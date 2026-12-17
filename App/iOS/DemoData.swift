@@ -56,20 +56,20 @@ enum DemoData {
             race = calendar.date(byAdding: .day, value: 1, to: race) ?? race
         }
         race = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: race) ?? race
-        let goal = TrainingGoal(distance: .half, raceDate: race, targetTime: 6900, runsPerWeek: 4, longRunWeekday: 1, raceName: "City Half Marathon")
+        let goal = TrainingGoal(distance: .half, raceDate: race, targetTime: 6900, runsPerWeek: 4, longRunWeekday: 1, raceName: String(localized: "City Half Marathon"))
         let calibration = PlanCalibration(weeklyKm: 23, longestRunKm: 11.5, vdot: 0, dataIssues: [
-            "The 3 km on a Saturday at 11:40 per km looks like a walk, so it does not count as training.",
+            String(localized: "The 3 km on a Saturday at 11:40 per km looks like a walk, so it does not count as training."),
         ])
         var plan = PlanGenerator.makePlan(goal: goal, runs: history.filter { $0.startDate < start }, now: start,
                                           duplicatesMerged: 6, calibration: calibration)
         plan = PlanGenerator.adapt(plan, runs: history, now: now)
         if let last = history.first {
-            plan.lastRunFeedback = RunFeedback(runID: last.id, date: now.addingTimeInterval(-3600), text: """
+            plan.lastRunFeedback = RunFeedback(runID: last.id, date: now.addingTimeInterval(-3600), text: String(localized: """
             Nice and controlled: your heart rate stayed in the easy zone the whole way, which is exactly what this \
             week is for. You ran 1.5 km more than planned, so Thursday's easy run is now 5 km instead of 6.5 km.
-            """)
+            """))
         }
-        plan.coachNote = """
+        plan.coachNote = String(localized: """
         You're in a good place for this: 22 weeks out, running three times a week, about 23 km, and very consistent. \
         Your recent 8 km runs point to roughly 2:00 for a half today, so 1:55 is a fair, honest stretch.
 
@@ -80,20 +80,20 @@ enum DemoData {
         have something to stand on.
 
         This week: let Tuesday's easy run feel almost too slow. If you can't chat, slow down.
-        """
+        """)
         return plan
     }
 
     static let chat: [CoachMessage] = [
-        CoachMessage(role: .user, text: "My legs feel heavy after Sunday's long run. Should I still do today's run?"),
-        CoachMessage(role: .assistant, text: """
+        CoachMessage(role: .user, text: String(localized: "My legs feel heavy after Sunday's long run. Should I still do today's run?")),
+        CoachMessage(role: .assistant, text: String(localized: """
         Heavy legs two days after your longest run in weeks is normal, and a good sign the long run did its job.
 
         Do today's run, but make it truly easy: start at 6:30 /km or slower and only speed up if the legs loosen. \
         If they still feel heavy after 15 minutes, cut it to 4 km and call it a win.
 
         Real warning signs are different: sharp or one-sided pain, or pain that gets worse as you run. If that happens, stop and rest.
-        """),
+        """)),
     ]
 
     /// A loop through a city park whose length matches the run.

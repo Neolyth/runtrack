@@ -165,8 +165,8 @@ public enum Coach {
         public var errorDescription: String? {
             switch self {
             case .api(let message): return message
-            case .refused: return "The coach could not answer that one. Try asking another way."
-            case .empty: return "The coach sent an empty answer. Try again."
+            case .refused: return L10n.tr("The coach could not answer that one. Try asking another way.")
+            case .empty: return L10n.tr("The coach sent an empty answer. Try again.")
             }
         }
     }
@@ -175,7 +175,7 @@ public enum Coach {
     public static func parseResponse(_ data: Data) throws -> String {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw ResponseError.empty }
         if let error = json["error"] as? [String: Any] {
-            throw ResponseError.api(error["message"] as? String ?? "The coach is not available right now.")
+            throw ResponseError.api(error["message"] as? String ?? L10n.tr("The coach is not available right now."))
         }
         if json["stop_reason"] as? String == "refusal" { throw ResponseError.refused }
         let blocks = json["content"] as? [[String: Any]] ?? []
@@ -277,14 +277,18 @@ public enum Coach {
         var parts: [String] = []
         let weeks = plan.weeksToGo(from: now, calendar: calendar)
         if let predicted = a.predictedTime {
-            parts.append("\(weeks) weeks to \(plan.goal.title). Your recent runs point to about \(RunFormat.duration(predicted)) for a \(plan.goal.distance.name) today, from \(f1(a.weeklyKmLast4)) km a week.")
+            parts.append(L10n.tr("%@ weeks to %@. Your recent runs point to about %@ for a %@ today, from %@ km a week.",
+                                 "\(weeks)", plan.goal.title, RunFormat.duration(predicted), plan.goal.distance.name,
+                                 String(format: "%.1f", locale: Locale.current, a.weeklyKmLast4)))
         } else {
-            parts.append("\(weeks) weeks to \(plan.goal.title). We start gently and learn your pace from your first runs.")
+            parts.append(L10n.tr("%@ weeks to %@. We start gently and learn your pace from your first runs.", "\(weeks)", plan.goal.title))
         }
-        if let strength = a.strengths.first { parts.append("Build on: \(strength.title.lowercased()).") }
-        let focus = a.focusAreas.map { $0.title.lowercased() }
-        if !focus.isEmpty { parts.append("The plan works on: \(focus.joined(separator: ", ")).") }
-        parts.append("Keep easy runs at \(plan.paces.easy.formatted) /km, even if it feels slow.")
+        // German nouns keep their capital letter.
+        let inSentence = { (title: String) in AppLanguage.current == .german ? title : title.lowercased() }
+        if let strength = a.strengths.first { parts.append(L10n.tr("Build on: %@.", inSentence(strength.title))) }
+        let focus = a.focusAreas.map { inSentence($0.title) }
+        if !focus.isEmpty { parts.append(L10n.tr("The plan works on: %@.", focus.joined(separator: ", "))) }
+        parts.append(L10n.tr("Keep easy runs at %@ /km, even if it feels slow.", plan.paces.easy.formatted))
         return parts.joined(separator: " ")
     }
 

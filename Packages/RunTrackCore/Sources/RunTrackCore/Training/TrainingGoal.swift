@@ -18,17 +18,19 @@ public enum RaceDistance: String, Codable, CaseIterable, Sendable, Identifiable 
     /// For tight places such as a segmented picker.
     public var shortName: String {
         switch self {
-        case .half: return "Half"
+        case .half: return L10n.tr("Half")
+        case .fiveK: return AppLanguage.current == .german ? "5 km" : "5K"
+        case .tenK: return AppLanguage.current == .german ? "10 km" : "10K"
         default: return name
         }
     }
 
     public var name: String {
         switch self {
-        case .fiveK: return "5K"
-        case .tenK: return "10K"
-        case .half: return "Half marathon"
-        case .marathon: return "Marathon"
+        case .fiveK: return L10n.tr("5K")
+        case .tenK: return L10n.tr("10K")
+        case .half: return L10n.tr("Half marathon")
+        case .marathon: return L10n.tr("Marathon")
         }
     }
 

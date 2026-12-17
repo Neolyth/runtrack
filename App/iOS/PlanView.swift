@@ -153,8 +153,8 @@ private struct PlanIntro: View {
 
 private struct IntroRow: View {
     let icon: String
-    let title: String
-    let text: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -210,7 +210,7 @@ private struct PlanContent: View {
 
                 if let week = thisWeek {
                     let done = plan.kilometersRun(in: week, runs: health.runs)
-                    SectionTitle(text: "This week", detail: "\(RunFormat.kilometersShort(done * 1000)) of \(String(format: "%.0f", week.plannedKm)) km")
+                    SectionTitle(text: String(localized: "This week"), detail: String(localized: "\(RunFormat.kilometersShort(done * 1000)) of \(String(format: "%.0f", week.plannedKm)) km"))
                     WeekSessions(week: week, statuses: statuses)
                     if week.isRecoveryWeek {
                         Label("Easier week: lower distance so your body absorbs the work.", systemImage: "leaf.fill")
@@ -233,7 +233,7 @@ private struct PlanContent: View {
 
                 AssessmentCard(plan: plan)
 
-                SectionTitle(text: "Weeks ahead")
+                SectionTitle(text: String(localized: "Weeks ahead"))
                 ForEach(plan.weeks.filter { $0.startDate > now }) { week in
                     WeekCardRow(week: week)
                 }
@@ -271,7 +271,7 @@ private struct GoalHeader: View {
                 Text("\(days)")
                     .font(.system(size: 40, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.gradient)
-                Text(days == 1 ? "day to go" : "days to go")
+                (days == 1 ? Text("day to go") : Text("days to go"))
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
@@ -346,7 +346,7 @@ private struct CoachCard: View {
                     .font(.subheadline)
                     .lineLimit(expanded ? nil : 5)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(expanded ? "Less" : "More") { withAnimation { expanded.toggle() } }
+                Button(expanded ? String(localized: "Less") : String(localized: "More")) { withAnimation { expanded.toggle() } }
                     .font(.subheadline.weight(.semibold))
             } else if store.isReviewing {
                 Text("Looking at your runs and your plan…")
@@ -447,7 +447,7 @@ struct SessionRow: View {
         case .missed:
             Image(systemName: "minus.circle").font(.title3).foregroundStyle(.tertiary)
         default:
-            Text(String(format: session.distanceKm == session.distanceKm.rounded() ? "%.0f km" : "%.1f km", session.distanceKm))
+            Text(String(format: session.distanceKm == session.distanceKm.rounded() ? "%.0f km" : "%.1f km", locale: Locale.current, session.distanceKm))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -514,14 +514,14 @@ private struct AssessmentCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Where you're at").font(.headline)
             HStack(alignment: .top, spacing: 8) {
-                Metric(value: String(format: "%.0f", a.weeklyKmLast4), label: "km / week")
-                Metric(value: String(format: "%.1f", a.longestRunKm), label: "longest km")
-                Metric(value: a.predictedTime.map(RunFormat.duration) ?? "–", label: "\(plan.goal.distance.name) today")
+                Metric(value: String(format: "%.0f", a.weeklyKmLast4), label: String(localized: "km / week"))
+                Metric(value: String(format: "%.1f", locale: Locale.current, a.longestRunKm), label: String(localized: "longest km"))
+                Metric(value: a.predictedTime.map(RunFormat.duration) ?? "–", label: String(localized: "\(plan.goal.distance.name) today"))
             }
             ForEach(a.findings) { finding in
                 FindingRow(finding: finding)
             }
-            Text("From your runs in Apple Health over the last 12 weeks" + (a.bestEffortDescription.map { "; fitness estimated from \($0)." } ?? "."))
+            Text(a.bestEffortDescription.map { String(localized: "From your runs in Apple Health over the last 12 weeks; fitness estimated from \($0).") } ?? String(localized: "From your runs in Apple Health over the last 12 weeks."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -565,7 +565,7 @@ private struct WeekCardRow: View {
                     }
                     .frame(width: 74, alignment: .leading)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(week.isRecoveryWeek ? "\(week.phase.name) · easier" : week.phase.name)
+                        Text(week.isRecoveryWeek ? String(localized: "\(week.phase.name) · easier") : week.phase.name)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(week.phase.tint)
                         HStack(spacing: 4) {
@@ -599,7 +599,7 @@ private struct WeekCardRow: View {
                             Circle().fill(session.kind.tint).frame(width: 8, height: 8)
                             Text(session.title).font(.subheadline)
                             Spacer()
-                            Text(String(format: "%.1f km", session.distanceKm))
+                            Text(String(format: "%.1f km", locale: Locale.current, session.distanceKm))
                                 .font(.caption)
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)

@@ -41,3 +41,147 @@
 "Head to the start" = "Zum Start laufen";
 "Off route" = "Abseits der Strecke";
 "Follow the route" = "Der Strecke folgen";
+
+/* Race distances and plan phases */
+"Half" = "Halb";
+"5K" = "5-km-Lauf";
+"10K" = "10-km-Lauf";
+"Half marathon" = "Halbmarathon";
+"Marathon" = "Marathon";
+"Base" = "Grundlage";
+"Build" = "Aufbau";
+"Peak" = "Höhepunkt";
+"Taper" = "Tapering";
+"Race week" = "Wettkampfwoche";
+"Easy distance and the habit of running often." = "Lockere Kilometer und die Gewohnheit, oft zu laufen.";
+"More distance, and faster sessions to raise your pace." = "Mehr Kilometer und schnellere Einheiten, um deine Pace zu steigern.";
+"The hardest weeks: race-specific sessions and the longest runs." = "Die härtesten Wochen: wettkampfnahe Einheiten und die längsten Läufe.";
+"Less distance so you arrive fresh, keeping a little speed." = "Weniger Kilometer, damit du frisch ankommst, mit ein wenig Tempo.";
+"Short and sharp, then race day." = "Kurz und knackig, dann ist Wettkampftag.";
+"%@ min" = "%@ min";
+
+/* Live session guide on the Watch */
+"%@ km left" = "noch %@ km";
+"%@ m left" = "noch %@ m";
+"%@ left" = "noch %@";
+
+/* Sessions */
+"Easy run" = "Lockerer Lauf";
+"%@ easy · %@ /km" = "%1$@ locker · %2$@ /km";
+"Easy" = "Locker";
+"Truly easy: slow enough to talk in full sentences. Your easy runs have been too hard, so let this one feel almost too slow." = "Wirklich locker: so langsam, dass du in ganzen Sätzen reden kannst. Deine lockeren Läufe waren zu hart, also darf sich dieser fast zu langsam anfühlen.";
+"Easy running builds the engine: more blood vessels, stronger legs, with little fatigue." = "Lockeres Laufen baut den Motor: mehr Blutgefäße, stärkere Beine, bei wenig Ermüdung.";
+"Stride %@ of 6" = "Steigerung %@ von 6";
+"Walk or jog" = "Gehen oder traben";
+"Easy run + strides" = "Lockerer Lauf + Steigerungen";
+"%@ easy, then 6 × 20 s quick and relaxed" = "%@ locker, dann 6 × 20 s schnell und locker";
+"Strides are short, fast, relaxed bursts. They teach good form and speed without tiring you out." = "Steigerungen sind kurze, schnelle, lockere Abschnitte. Sie schulen Laufstil und Tempo, ohne dich zu ermüden.";
+"Steady" = "Gleichmäßig";
+"Race pace" = "Wettkampf-Pace";
+"Long run, fast finish" = "Langer Lauf mit schnellem Ende";
+"%@, the last %@ at race pace %@ /km" = "%1$@, die letzten %2$@ in Wettkampf-Pace %3$@ /km";
+"Running race pace on tired legs is the closest thing to race day. It teaches pacing and fuelling." = "Wettkampf-Pace auf müden Beinen ist dem Wettkampftag am nächsten. Das schult Tempoeinteilung und Verpflegung.";
+"Long run" = "Langer Lauf";
+"%@ steady · %@ /km" = "%1$@ gleichmäßig · %2$@ /km";
+"The long run builds endurance: the ability to keep going. Keep it relaxed; the distance does the work." = "Der lange Lauf baut Ausdauer auf: die Fähigkeit, durchzuhalten. Bleib entspannt; die Distanz macht die Arbeit.";
+"Race-pace sharpener" = "Wettkampf-Pace zum Schärfen";
+"A short reminder of race pace while the body freshens up." = "Eine kurze Erinnerung an die Wettkampf-Pace, während der Körper frisch wird.";
+"5K intervals" = "5-km-Intervalle";
+"Kilometer repeats a little faster than 5K pace build the speed you will race at." = "Kilometer-Wiederholungen etwas schneller als 5-km-Pace bauen das Tempo auf, das du im Wettkampf läufst.";
+"10K race-pace repeats" = "10-km-Wettkampf-Pace-Wiederholungen";
+"Long repeats at goal pace make 10K pace feel familiar." = "Lange Wiederholungen in Ziel-Pace machen die 10-km-Pace vertraut.";
+"Half-marathon pace" = "Halbmarathon-Pace";
+"Long stretches at goal pace, so race day feels like something you have done before." = "Lange Abschnitte in Ziel-Pace, damit sich der Wettkampftag vertraut anfühlt.";
+"Marathon-pace run" = "Lauf in Marathon-Pace";
+"A long block at marathon pace trains pacing and the body's fuel economy." = "Ein langer Block in Marathon-Pace trainiert die Tempoeinteilung und den Energiehaushalt des Körpers.";
+"Tempo run" = "Tempodauerlauf";
+"Tempo pace is \"comfortably hard\". It raises the speed you can hold for a long time, which is what most races are about." = "Tempo-Pace ist „angenehm hart“. Sie steigert das Tempo, das du lange halten kannst, und darum geht es bei den meisten Wettkämpfen.";
+"Intervals" = "Intervalle";
+"Hard repeats with jogs in between raise your top-end fitness (VO2max)." = "Harte Wiederholungen mit Trabpausen steigern deine maximale Fitness (VO2max).";
+"Cruise intervals" = "Schwellenintervalle";
+"Threshold repeats with short rests: lots of time at a strong pace without a hard toll." = "Schwellen-Wiederholungen mit kurzen Pausen: viel Zeit in kräftigem Tempo, ohne dich zu sehr zu belasten.";
+"Fast 400s" = "Schnelle 400er";
+"Short, fast repeats improve running economy and leg speed." = "Kurze, schnelle Wiederholungen verbessern Laufökonomie und Beinschnelligkeit.";
+"Warm up" = "Einlaufen";
+"Rep %@ of %@" = "Wdh. %1$@ von %2$@";
+"Jog" = "Traben";
+"Cool down" = "Auslaufen";
+"%@ km" = "%@ km";
+"%@ × %@ at %@ /km, %@ jog between" = "%1$@ × %2$@ in %3$@ /km, dazwischen %4$@ traben";
+"%@ at %@ /km, with warm up and cool down" = "%1$@ in %2$@ /km, mit Ein- und Auslaufen";
+"Strong" = "Kräftig";
+"Progression run" = "Steigerungslauf";
+"%@, getting faster: easy, then %@ steady, %@ strong" = "%1$@, immer schneller: locker, dann %2$@ gleichmäßig, %3$@ kräftig";
+"Finishing faster than you start teaches pacing and builds strength for the end of a race." = "Schneller aufhören als anfangen schult die Tempoeinteilung und gibt Kraft für das Ende eines Wettkampfs.";
+"Race day: %@" = "Wettkampftag: %@";
+"%@ · aim for %@ (%@ /km)" = "%1$@ · Ziel %2$@ (%3$@ /km)";
+"Start a little slower than goal pace for the first kilometers, settle in, and finish strong. You are ready." = "Lauf die ersten Kilometer etwas langsamer als die Ziel-Pace an, finde deinen Rhythmus und komm stark ins Ziel. Du bist bereit.";
+"Shakeout" = "Lockerungslauf";
+"15 minutes very easy, with 3 short strides" = "15 Minuten sehr locker, mit 3 kurzen Steigerungen";
+"Loosens the legs and calms the nerves. Keep it short." = "Lockert die Beine und beruhigt die Nerven. Halte ihn kurz.";
+"Very easy" = "Sehr locker";
+"Race tune-up" = "Wettkampf-Vorbereitung";
+"A small taste of race pace to stay sharp. Nothing more." = "Ein kleiner Vorgeschmack auf die Wettkampf-Pace, um scharf zu bleiben. Mehr nicht.";
+
+/* Assessment */
+"your %@ km in %@" = "deinen %1$@ km in %2$@";
+"your recent %@ km race in %@" = "deinem letzten Wettkampf über %1$@ km in %2$@";
+"your coach's check of your runs" = "der Prüfung deiner Läufe durch deinen Coach";
+"1 run was in Apple Health more than once (for example from Strava and Runna as well as the Watch) and counted once." = "1 Lauf war mehrfach in Apple Health (zum Beispiel von Strava und Runna und zusätzlich von der Watch) und wurde einmal gezählt.";
+"%@ runs were in Apple Health more than once (for example from Strava and Runna as well as the Watch) and counted once." = "%@ Läufe waren mehrfach in Apple Health (zum Beispiel von Strava und Runna und zusätzlich von der Watch) und wurden jeweils einmal gezählt.";
+"Data checked" = "Daten geprüft";
+"Starting fresh" = "Neustart";
+"There are only %@ runs in the last 8 weeks, so the plan starts gently and builds the habit first. Paces will sharpen as your runs come in." = "In den letzten 8 Wochen gab es nur %@ Läufe, daher beginnt der Plan sanft und baut zuerst die Gewohnheit auf. Die Paces werden genauer, sobald deine Läufe dazukommen.";
+"Solid weekly volume" = "Solider Wochenumfang";
+"You average %@ km a week, more than a %@ build needs to start. That base lets the plan add quality early." = "Du läufst im Schnitt %1$@ km pro Woche, mehr als der Aufbau für einen %2$@ zum Start braucht. Mit dieser Grundlage kann der Plan früh Qualität einbauen.";
+"Build weekly distance" = "Wochenumfang aufbauen";
+"You average %@ km a week; around %@ km is a comfortable base for a %@. The plan adds distance by small steps, with an easier week every fourth." = "Du läufst im Schnitt %1$@ km pro Woche; rund %2$@ km sind eine gute Grundlage für einen %3$@. Der Plan steigert die Kilometer in kleinen Schritten, mit einer leichteren Woche alle vier Wochen.";
+"Long runs are there" = "Lange Läufe sind da";
+"Your longest recent run is %@ km. The endurance for a %@ is already taking shape." = "Dein längster Lauf zuletzt war %1$@ km. Die Ausdauer für einen %2$@ nimmt schon Form an.";
+"Endurance" = "Ausdauer";
+"Your longest recent run is %@ km; the plan works up to %@ km. The long run grows a little each week and is the session not to skip." = "Dein längster Lauf zuletzt war %1$@ km; der Plan arbeitet sich bis %2$@ km hoch. Der lange Lauf wächst jede Woche ein wenig und ist die Einheit, die du nicht auslassen solltest.";
+"Very consistent" = "Sehr regelmäßig";
+"You ran at least twice in %@ of the last 8 weeks. Consistency is what makes a plan work." = "Du bist in %@ der letzten 8 Wochen mindestens zweimal gelaufen. Regelmäßigkeit lässt einen Plan funktionieren.";
+"Run more regularly" = "Regelmäßiger laufen";
+"Only %@ of the last 8 weeks had two or more runs. Regular, shorter runs beat occasional big ones, so the plan spreads the work over %@ runs a week." = "Nur %1$@ der letzten 8 Wochen hatten zwei oder mehr Läufe. Regelmäßige, kürzere Läufe schlagen gelegentliche lange, daher verteilt der Plan die Arbeit auf %2$@ Läufe pro Woche.";
+"Same pace every run" = "Immer dieselbe Pace";
+"Your runs are all within a few seconds per km of each other. Mixing truly easy days with a few faster sessions is the quickest way to get fitter, and the plan does exactly that." = "Deine Läufe liegen alle nur wenige Sekunden pro km auseinander. Wirklich lockere Tage mit ein paar schnelleren Einheiten zu mischen, macht dich am schnellsten fitter, und genau das tut der Plan.";
+"Easy runs aren't easy" = "Lockere Läufe sind nicht locker";
+"Your slower runs have almost the same heart rate (%@ bpm) as your faster ones (%@ bpm). Easy days should feel chatty; that is where endurance is built and what leaves energy for the hard days." = "Deine langsameren Läufe haben fast dieselbe Herzfrequenz (%1$@ bpm) wie deine schnelleren (%2$@ bpm). An lockeren Tagen solltest du dich unterhalten können; dort entsteht Ausdauer, und es bleibt Energie für die harten Tage.";
+"Good easy-hard balance" = "Gute Balance aus locker und hart";
+"Your easy runs stay well below the heart rate of your faster ones (%@ vs %@ bpm). Keep that up." = "Deine lockeren Läufe bleiben deutlich unter der Herzfrequenz deiner schnelleren (%1$@ gegenüber %2$@ bpm). Weiter so.";
+"Getting faster" = "Du wirst schneller";
+"Your best runs of the last 4 weeks are quicker than those before. Fitness is moving the right way." = "Deine besten Läufe der letzten 4 Wochen sind schneller als die davor. Deine Fitness entwickelt sich in die richtige Richtung.";
+"Ambitious target" = "Ehrgeiziges Ziel";
+"%@ asks for more than the weeks available usually give. The plan trains toward it, and adjusts the race pace as your runs show what is realistic." = "%@ verlangt mehr, als die verfügbaren Wochen normalerweise hergeben. Der Plan trainiert darauf hin und passt die Wettkampf-Pace an, sobald deine Läufe zeigen, was realistisch ist.";
+"Target within reach" = "Ziel in Reichweite";
+"Your recent runs already point to %@ or better. You could aim higher." = "Deine letzten Läufe deuten schon auf %@ oder besser hin. Du könntest dir mehr vornehmen.";
+
+/* Weekly check */
+"%@ of %@ km, %@ of %@ sessions" = "%1$@ von %2$@ km, %3$@ von %4$@ Einheiten";
+"Week %@: %@, but no long run. This week's long run stays the same length instead of growing." = "Woche %1$@: %2$@, aber kein langer Lauf. Der lange Lauf dieser Woche bleibt gleich lang, statt zu wachsen.";
+"Week %@: %@. More than planned, nice! The plan still builds gradually to keep injuries away." = "Woche %1$@: %2$@. Mehr als geplant, super! Der Plan steigert trotzdem behutsam, um Verletzungen zu vermeiden.";
+"Week %@: %@. On track, so the plan builds as intended." = "Woche %1$@: %2$@. Im Plan, also steigert der Plan wie vorgesehen.";
+"Week %@: %@. This week repeats the same load instead of building, so nothing gets rushed." = "Woche %1$@: %2$@. Diese Woche wiederholt die gleiche Belastung, statt zu steigern, damit nichts überstürzt wird.";
+"Week %@ was light (%@). This week eases back in at about 80%% before building again." = "Woche %1$@ war leicht (%2$@). Diese Woche steigt mit etwa 80 %% wieder ein, bevor es weiter aufwärts geht.";
+"Your recent runs show more speed, so session paces are a little quicker from now on (easy %@ /km)." = "Deine letzten Läufe zeigen mehr Tempo, daher sind die Paces ab jetzt etwas schneller (locker %@ /km).";
+"Paces are eased a little to match how your recent runs went." = "Die Paces sind etwas leichter, passend zu deinen letzten Läufen.";
+
+/* After each run */
+"%@ extra run, not in the plan. It counts toward this week's distance." = "%@ zusätzlicher Lauf, nicht im Plan. Er zählt zu den Kilometern dieser Woche.";
+"%@ instead of %@: %@ easy run is now %@, so the week does not grow too fast." = "%1$@ statt %2$@: Der lockere Lauf am %3$@ ist jetzt %4$@ lang, damit die Woche nicht zu schnell wächst.";
+"%@ instead of %@. Strong, but keep the next runs as planned so the load builds gradually." = "%1$@ statt %2$@. Stark, aber lauf die nächsten Läufe wie geplant, damit die Belastung behutsam steigt.";
+"Shorter than planned (%@ of %@). Fine now and then; if something hurt, take an extra easy day." = "Kürzer als geplant (%1$@ von %2$@). Ab und zu kein Problem; wenn etwas wehgetan hat, gönn dir einen zusätzlichen lockeren Tag.";
+"%@ at %@ /km, faster than the %@ target. Slower easy days build endurance and leave energy for the key sessions." = "%1$@ in %2$@ /km, schneller als das Ziel von %3$@. Langsamere lockere Tage bauen Ausdauer auf und lassen Energie für die wichtigen Einheiten.";
+"%@ done as planned: %@ at %@ /km." = "%1$@ wie geplant erledigt: %2$@ in %3$@ /km.";
+"%@ was missed on %@, so it moves to %@ in place of an easy run." = "%1$@ wurde am %2$@ verpasst und rückt deshalb auf %3$@, anstelle eines lockeren Laufs.";
+
+/* Coach */
+"The coach could not answer that one. Try asking another way." = "Darauf konnte der Coach nicht antworten. Versuch es anders zu formulieren.";
+"The coach sent an empty answer. Try again." = "Der Coach hat eine leere Antwort geschickt. Versuch es noch einmal.";
+"The coach is not available right now." = "Der Coach ist gerade nicht erreichbar.";
+"%@ weeks to %@. Your recent runs point to about %@ for a %@ today, from %@ km a week." = "Noch %1$@ Wochen bis %2$@. Deine letzten Läufe deuten heute auf etwa %3$@ für einen %4$@ hin, bei %5$@ km pro Woche.";
+"%@ weeks to %@. We start gently and learn your pace from your first runs." = "Noch %1$@ Wochen bis %2$@. Wir starten sanft und lernen deine Pace aus deinen ersten Läufen.";
+"Build on: %@." = "Darauf baust du auf: %@.";
+"The plan works on: %@." = "Daran arbeitet der Plan: %@.";
+"Keep easy runs at %@ /km, even if it feels slow." = "Lauf lockere Läufe in %@ /km, auch wenn es sich langsam anfühlt.";
