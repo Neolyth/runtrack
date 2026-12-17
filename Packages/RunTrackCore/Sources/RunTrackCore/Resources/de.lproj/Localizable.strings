@@ -243,3 +243,14 @@
 "Few turns, easy to follow." = "Wenig Abzweigungen, leicht zu folgen.";
 "Ends where it starts." = "Endet am Start.";
 "Ends away from the start." = "Endet nicht am Start.";
+/* Records */
+"400 m" = "400 m";
+"1 km" = "1 km";
+"1 mile" = "1 Meile";
+"5 km" = "5 km";
+"10 km" = "10 km";
+"15 km" = "15 km";
+"Half marathon" = "Halbmarathon";
+"30 km" = "30 km";
+"Marathon" = "Marathon";
+"Climb · %@ m at %@ %%" = "Anstieg · %1$@ m mit %2$@ %%";

@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ faster than before": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schneller als bisher"
+          }
+        }
+      }
+    },
     "%@ km in %@ · %@ /km": {
       "localizations": {
         "de": {
@@ -161,12 +171,82 @@
         }
       }
     },
+    "%@ · %@ · run %lld times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · %#@times@ gelaufen"
+          },
+          "substitutions": {
+            "times": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Mal"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Mal"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · run %#@times@"
+          },
+          "substitutions": {
+            "times": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg time"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg times"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ · easier": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ · leichter"
+          }
+        }
+      }
+    },
+    "%@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
           }
         }
       }
@@ -311,6 +391,16 @@
         }
       }
     },
+    "%lld new personal records!": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld neue persönliche Bestzeiten!"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "localizations": {
         "de": {
@@ -327,6 +417,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld von %2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "%lld personal records this year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@records@ in diesem Jahr"
+          },
+          "substitutions": {
+            "records": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg persönliche Bestzeit"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg persönliche Bestzeiten"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@records@ this year"
+          },
+          "substitutions": {
+            "records": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg personal record"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg personal records"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -531,6 +681,66 @@
         }
       }
     },
+    "%lld stretches": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@stretches@"
+          },
+          "substitutions": {
+            "stretches": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Abschnitt"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Abschnitte"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@stretches@"
+          },
+          "substitutions": {
+            "stretches": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg stretch"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg stretches"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld times": {
       "localizations": {
         "de": {
@@ -703,12 +913,32 @@
         }
       }
     },
+    "2nd best time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweitbeste Zeit"
+          }
+        }
+      }
+    },
     "3 × 1.6 km at 4:51–5:01 /km, 1:30 jog between": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "3 × 1,6 km in 4:51–5:01 /km, dazwischen 1:30 traben"
+          }
+        }
+      }
+    },
+    "3rd best time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drittbeste Zeit"
           }
         }
       }
@@ -789,6 +1019,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Etwa %1$@ km in %2$lld Abschnitten. Die wöchentliche Anpassung behält deine Änderungen."
+          }
+        }
+      }
+    },
+    "Achievements": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfolge"
+          }
+        }
+      }
+    },
+    "Actual": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatsächlich"
           }
         }
       }
@@ -933,6 +1183,16 @@
         }
       }
     },
+    "Average grade": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittlere Steigung"
+          }
+        }
+      }
+    },
     "Average pace": {
       "localizations": {
         "de": {
@@ -949,6 +1209,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "4 km vor der Arbeit"
+          }
+        }
+      }
+    },
+    "Best %@ within any of your runs, not only runs of exactly that length.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste %@ innerhalb all deiner Läufe, nicht nur in Läufen genau dieser Länge."
+          }
+        }
+      }
+    },
+    "Best grade-adjusted pace over 5 km or more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beste steigungsbereinigte Pace ab 5 km"
+          }
+        }
+      }
+    },
+    "Best times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestzeiten"
           }
         }
       }
@@ -1059,6 +1349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anstieg"
+          }
+        }
+      }
+    },
+    "Climbs in your runs and your saved routes become segments by themselves. To time yourself on any other stretch, open a run and tap “Make a segment”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anstiege in deinen Läufen und deine gespeicherten Routen werden von selbst zu Segmenten. Für jedes andere Stück öffne einen Lauf und tippe auf „Segment erstellen“."
           }
         }
       }
@@ -1233,6 +1533,26 @@
         }
       }
     },
+    "Delete segment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment löschen"
+          }
+        }
+      }
+    },
+    "Delete this segment and its times?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Segment und seine Zeiten löschen?"
+          }
+        }
+      }
+    },
     "Directions": {
       "localizations": {
         "de": {
@@ -1279,6 +1599,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Downhill helped you by %lld s per km. On flat ground the same effort would have been this pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bergab hat dir %lld s pro km geschenkt. Im Flachen wäre dieselbe Anstrengung diese Pace gewesen."
           }
         }
       }
@@ -1389,6 +1719,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gib den Freundescode ein oder füge die Nachricht ein, die du bekommen hast."
+          }
+        }
+      }
+    },
+    "Every run along this stretch, earlier ones too, gets a time on it, with your best times ranked.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Lauf über dieses Stück, auch frühere, bekommt eine Zeit darauf, und deine Bestzeiten werden gelistet."
+          }
+        }
+      }
+    },
+    "Every time you beat a best time on a distance or a segment.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Mal, wenn du eine Bestzeit auf einer Distanz oder einem Segment schlägst."
           }
         }
       }
@@ -1623,6 +1973,16 @@
         }
       }
     },
+    "For example: Hill to the castle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beispiel: Anstieg zur Burg"
+          }
+        }
+      }
+    },
     "Free run": {
       "localizations": {
         "de": {
@@ -1659,6 +2019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Freunde sind in dieser Version nicht aktiv"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von"
           }
         }
       }
@@ -1873,6 +2243,36 @@
         }
       }
     },
+    "Grade-adjusted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steigungsbereinigt"
+          }
+        }
+      }
+    },
+    "Grade-adjusted pace": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steigungsbereinigte Pace"
+          }
+        }
+      }
+    },
+    "Grade-adjusted: what the same effort would have given on flat ground, so hilly and flat runs compare fairly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steigungsbereinigt: was dieselbe Anstrengung im Flachen ergeben hätte, damit hügelige und flache Läufe fair vergleichbar sind."
+          }
+        }
+      }
+    },
     "Half": {
       "localizations": {
         "de": {
@@ -1919,6 +2319,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start und Ziel verbergen"
+          }
+        }
+      }
+    },
+    "Hills": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhenprofil"
           }
         }
       }
@@ -2053,6 +2463,16 @@
         }
       }
     },
+    "Lakeside stretch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am See entlang"
+          }
+        }
+      }
+    },
     "Last run": {
       "localizations": {
         "de": {
@@ -2069,6 +2489,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neueste Läufe"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge"
           }
         }
       }
@@ -2163,6 +2593,16 @@
         }
       }
     },
+    "Looking for records in your runs: %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche Bestzeiten in deinen Läufen: %1$lld von %2$lld"
+          }
+        }
+      }
+    },
     "Looking for runs saved twice by different apps, walks logged as runs and GPS errors, so the plan starts from where you really are.": {
       "localizations": {
         "de": {
@@ -2199,6 +2639,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tief"
+          }
+        }
+      }
+    },
+    "Make a segment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment erstellen"
           }
         }
       }
@@ -2263,6 +2713,26 @@
         }
       }
     },
+    "Most climb in one run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meiste Höhenmeter in einem Lauf"
+          }
+        }
+      }
+    },
+    "Mostly flat: your grade-adjusted pace is the same as your pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast flach: Deine steigungsbereinigte Pace ist dieselbe wie deine Pace."
+          }
+        }
+      }
+    },
     "Move start": {
       "localizations": {
         "de": {
@@ -2303,6 +2773,16 @@
         }
       }
     },
+    "New personal record!": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue persönliche Bestzeit!"
+          }
+        }
+      }
+    },
     "New route": {
       "localizations": {
         "de": {
@@ -2319,6 +2799,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Neue Routen"
+          }
+        }
+      }
+    },
+    "New segment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Segment"
           }
         }
       }
@@ -2473,6 +2963,16 @@
         }
       }
     },
+    "No times yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Zeiten."
+          }
+        }
+      }
+    },
     "Not found": {
       "localizations": {
         "de": {
@@ -2609,6 +3109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wer dir folgt, sieht sie auf deiner Seite und kann sie sichern. Tippen, um das Teilen zu beenden."
+          }
+        }
+      }
+    },
+    "Personal record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persönliche Bestzeit"
           }
         }
       }
@@ -2849,6 +3359,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zwischenziele entfernen"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen"
+          }
+        }
+      }
+    },
+    "Rename segment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment umbenennen"
           }
         }
       }
@@ -3239,6 +3769,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sieh, wie du besser wirst"
+          }
+        }
+      }
+    },
+    "Segments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segmente"
           }
         }
       }
@@ -3783,6 +4323,16 @@
         }
       }
     },
+    "The hills cost you %lld s per km. On flat ground the same effort would have been this fast.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Hügel haben dich %lld s pro km gekostet. Im Flachen wäre dieselbe Anstrengung so schnell gewesen."
+          }
+        }
+      }
+    },
     "The ring on the home screen fills up as you get closer to this distance each week.": {
       "localizations": {
         "de": {
@@ -3879,6 +4429,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeit"
+          }
+        }
+      }
+    },
+    "Times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeiten"
+          }
+        }
+      }
+    },
+    "Times run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mal gelaufen"
+          }
+        }
+      }
+    },
+    "To": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis"
           }
         }
       }

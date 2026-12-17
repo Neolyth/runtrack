@@ -9,6 +9,7 @@ struct RunTrackApp: App {
     @StateObject private var plans = PlanStore()
     @StateObject private var routes = RouteStore(demo: AppMode.isDemo)
     @StateObject private var social = SocialService(demo: AppMode.isDemo)
+    @StateObject private var records = RecordsStore()
 
     var body: some Scene {
         WindowGroup {
@@ -19,6 +20,7 @@ struct RunTrackApp: App {
                 .environmentObject(plans)
                 .environmentObject(routes)
                 .environmentObject(social)
+                .environmentObject(records)
         }
     }
 }
@@ -32,6 +34,8 @@ struct RootView: View {
     @EnvironmentObject private var session: RunSession
     @EnvironmentObject private var plans: PlanStore
     @EnvironmentObject private var social: SocialService
+    @EnvironmentObject private var records: RecordsStore
+    @EnvironmentObject private var routes: RouteStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("onboarded") private var onboarded = false
     @State private var tab: AppTab = RootView.initialTab
@@ -94,6 +98,7 @@ struct RootView: View {
         .task {
             if AppMode.isDemo {
                 if AppMode.screen == "run" || AppMode.screen == "run-route" { session.loadDemoRun() }
+                await records.update(runs: health.runs, routes: routes.routes, health: health)
                 return
             }
             await health.requestAuthorization()
@@ -109,6 +114,12 @@ struct RootView: View {
             }
             // And share them with friends.
             Task { await social.sync(runs: runs, goal: plans.plan?.goal.title, health: health) }
+            // And look for personal records in them.
+            Task { await records.update(runs: runs, routes: routes.routes, health: health) }
+        }
+        .onChange(of: routes.routes.map(\.id)) { _, _ in
+            // A newly saved route becomes a segment: time the runs along it.
+            Task { await records.update(runs: health.runs, routes: routes.routes, health: health) }
         }
         .onChange(of: scenePhase) { _, phase in
             // Pick up runs the Watch recorded while the app was in the background.
