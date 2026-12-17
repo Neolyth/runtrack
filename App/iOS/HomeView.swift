@@ -5,6 +5,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var plans: PlanStore
+    @EnvironmentObject private var records: RecordsStore
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     let startRun: () -> Void
     var openPlan: () -> Void = {}
@@ -21,6 +22,7 @@ struct HomeView: View {
                             RunFeedbackCard(feedback: feedback)
                         }
                     }
+                    NewRecordsCard(records: records.book(for: health.runs).recentRecords(since: Date().addingTimeInterval(-3 * 86_400)))
                     WeekCard(runs: health.runs, goalKm: plans.plan?.week(containing: Date())?.plannedKm.rounded() ?? weeklyGoalKm)
                     startButton
                     if plans.plan == nil {
