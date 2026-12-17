@@ -9,17 +9,13 @@ struct FriendLink: Hashable {
     let code: String
 }
 
-extension SharedRun: Hashable {
-    public func hash(into hasher: inout Hasher) { hasher.combine(id) }
-}
-
 /// The Friends tab: the people you follow, their runs, this week's ranking, and your code.
 struct FriendsView: View {
     @EnvironmentObject private var social: SocialService
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var plans: PlanStore
     @State private var path = NavigationPath()
-    @State private var showInvite = AppMode.isDemo && AppMode.screen == "friends-invite"
+    @State private var showInvite = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -49,6 +45,10 @@ struct FriendsView: View {
             .onAppear {
                 if AppMode.isDemo, AppMode.screen == "friend", path.isEmpty {
                     path.append(FriendLink(code: DemoSocial.maxCode))
+                }
+                if AppMode.isDemo, AppMode.screen == "friends-invite" {
+                    // A sheet shown before the screen has appeared does not open.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showInvite = true }
                 }
             }
         }
@@ -514,24 +514,9 @@ struct FriendDetailView: View {
                     if !sharedRoutes.isEmpty {
                         SectionTitle(text: String(localized: "Shared routes"), detail: "\(sharedRoutes.count)")
                         ForEach(sharedRoutes) { item in
-                            HStack(spacing: 12) {
-                                RouteRow(route: item.route)
-                                    .overlay(alignment: .trailing) {
-                                        Button {
-                                            routes.save(social.copy(of: item))
-                                            savedRouteIDs.insert(item.id)
-                                        } label: {
-                                            Label(savedRouteIDs.contains(item.id) ? String(localized: "Saved") : String(localized: "Save"),
-                                                  systemImage: savedRouteIDs.contains(item.id) ? "checkmark" : "bookmark")
-                                                .font(.subheadline.weight(.semibold))
-                                                .padding(.horizontal, 12)
-                                                .padding(.vertical, 8)
-                                                .background(Theme.cardBackground, in: Capsule())
-                                        }
-                                        .buttonStyle(.bordered)
-                                        .disabled(savedRouteIDs.contains(item.id))
-                                        .padding(.trailing, 10)
-                                    }
+                            FriendRouteRow(route: item.route, saved: savedRouteIDs.contains(item.id)) {
+                                routes.save(social.copy(of: item))
+                                savedRouteIDs.insert(item.id)
                             }
                         }
                         Text("Saved routes appear in your Routes tab and on your Watch.")
@@ -578,6 +563,41 @@ struct FriendDetailView: View {
         } message: {
             Text("You will no longer see their runs. They can still see yours if they follow you.")
         }
+    }
+}
+
+/// A route a friend shared, with a button to save it to your own routes.
+struct FriendRouteRow: View {
+    let route: Route
+    let saved: Bool
+    let save: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            RouteShape(route: route)
+                .stroke(Theme.gradient, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                .padding(8)
+                .frame(width: 64, height: 64)
+                .background(Theme.teal.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(route.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text("\(RunFormat.kilometers(route.distanceMeters)) km · \(Int(route.ascentMeters)) m up")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button(action: save) {
+                Label(saved ? String(localized: "Saved") : String(localized: "Save"), systemImage: saved ? "checkmark" : "bookmark")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .tint(saved ? Theme.teal : Theme.blue)
+            .disabled(saved)
+        }
+        .card(padding: 12)
     }
 }
 

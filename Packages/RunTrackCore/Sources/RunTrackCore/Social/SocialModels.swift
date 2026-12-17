@@ -50,7 +50,7 @@ public struct FriendProfile: Codable, Equatable, Identifiable, Sendable {
 }
 
 /// One run as the people who follow its runner see it.
-public struct SharedRun: Codable, Equatable, Identifiable, Sendable {
+public struct SharedRun: Codable, Hashable, Identifiable, Sendable {
     /// Stable for the same run, so sharing it again updates it instead of adding a copy.
     public var id: String
     public var ownerCode: String
