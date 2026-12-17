@@ -124,6 +124,40 @@ final class PlanStore: ObservableObject {
         save()
     }
 
+    // MARK: Changing a session
+
+    /// Replaces one session (new steps, a route) and sends the change to the Watch.
+    func update(_ session: PlannedSession) {
+        guard var current = plan else { return }
+        for w in current.weeks.indices {
+            if let i = current.weeks[w].sessions.firstIndex(where: { $0.id == session.id }) {
+                current.weeks[w].sessions[i] = session
+            }
+        }
+        plan = current
+        save()
+    }
+
+    func setRoute(_ routeID: UUID?, for session: PlannedSession) {
+        var changed = session
+        changed.routeID = routeID
+        update(changed)
+    }
+
+    /// Asks the coach to rewrite a session. The runner sees the result before it is used.
+    func proposeChange(to session: PlannedSession, wish: String, runs: [RunSummary]) async throws -> Coach.SessionProposal {
+        guard let current = plan else { throw Coach.ResponseError.empty }
+        let context = Coach.context(plan: current, runs: runs, now: Date())
+        let request = Coach.sessionEditRequest(session: session, paces: current.paces, wish: wish)
+        let text = try await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: request)], schema: Coach.sessionSchema)
+        return try Coach.parseSession(text, paces: current.paces)
+    }
+
+    /// Sends the voice settings (and heart rate) to the Watch after they change in Settings.
+    func voiceSettingsChanged() {
+        syncWatch()
+    }
+
     func endPlan() {
         plan = nil
         chat = []
@@ -200,7 +234,7 @@ final class PlanStore: ObservableObject {
 
     private func syncWatch() {
         guard !AppMode.isDemo else { return }
-        WatchSync.send(plan.map { WatchPlan(plan: $0, now: Date()) })
+        WatchSync.send(plan.map { WatchPlan(plan: $0, now: Date(), maxHeartRate: CoachVoice.maxHeartRate, voiceOptions: CoachVoice.options) })
     }
 
     private static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {

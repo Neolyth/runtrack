@@ -6,6 +6,9 @@ struct SettingsView: View {
     @EnvironmentObject private var strava: StravaService
     @EnvironmentObject private var plans: PlanStore
     @EnvironmentObject private var social: SocialService
+    @EnvironmentObject private var health: HealthService
+    @State private var voiceOptions = CoachVoice.options
+    @State private var maxHeartRate = CoachVoice.maxHeartRate ?? 0
     @Environment(\.dismiss) private var dismiss
     @State private var friendName = ""
     @State private var confirmStopSharing = false
@@ -142,6 +145,45 @@ struct SettingsView: View {
                     } footer: {
                         Text("Map changes also update the runs you shared in the last 30 days. Hide start and finish leaves out the first and last 300 m, so the map does not show where you live.")
                     }
+                }
+
+                Section {
+                    Toggle(isOn: $voiceOptions.steps) {
+                        Label("Each step of a session", systemImage: "list.number")
+                    }
+                    Toggle(isOn: $voiceOptions.pace) {
+                        Label("Too fast or too slow", systemImage: "speedometer")
+                    }
+                    Toggle(isOn: $voiceOptions.heartRate) {
+                        Label("Heart rate too high", systemImage: "heart.fill")
+                    }
+                    Toggle(isOn: $voiceOptions.splits) {
+                        Label("Pace after each kilometer", systemImage: "flag.fill")
+                    }
+                    Stepper(value: $maxHeartRate, in: 0...230, step: 1) {
+                        HStack {
+                            Label("Max heart rate", systemImage: "waveform.path.ecg")
+                            Spacer()
+                            Text(maxHeartRate >= 120 ? "\(Int(maxHeartRate)) bpm" : String(localized: "Unknown"))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                    }
+                    if let estimate = HeartRateLimits.estimatedMax(age: health.age, runs: health.runs), Int(estimate) != Int(maxHeartRate) {
+                        Button("Use estimate: \(Int(estimate)) bpm") { maxHeartRate = estimate }
+                    }
+                } header: {
+                    Text("Coach voice during runs")
+                } footer: {
+                    Text("Your coach talks to you through your earbuds on the iPhone and the Watch. Heart rate cues keep easy runs below four fifths of your max heart rate; they need the Watch.")
+                }
+                .onChange(of: voiceOptions) { _, value in
+                    CoachVoice.options = value
+                    plans.voiceSettingsChanged()
+                }
+                .onChange(of: maxHeartRate) { _, value in
+                    CoachVoice.maxHeartRate = value >= 120 ? value : nil
+                    plans.voiceSettingsChanged()
                 }
 
                 Section {

@@ -185,3 +185,61 @@
 "Build on: %@." = "Darauf baust du auf: %@.";
 "The plan works on: %@." = "Daran arbeitet der Plan: %@.";
 "Keep easy runs at %@ /km, even if it feels slow." = "Lauf lockere Läufe in %@ /km, auch wenn es sich langsam anfühlt.";
+
+/* Changing a session's steps */
+"The coach did not send any steps. Try again." = "Der Coach hat keine Abschnitte geschickt. Bitte noch einmal versuchen.";
+"Run" = "Laufen";
+"Recover" = "Erholen";
+"No target" = "Ohne Vorgabe";
+"Threshold" = "Schwelle";
+"Interval" = "Intervall";
+"Fast repeat" = "Schnelle Wiederholung";
+"%@ recovery" = "%@ Pause";
+"%@ at %@" = "%1$@ in %2$@";
+"Fast" = "Schnell";
+
+/* Voice coaching during a run */
+"Today: %@." = "Heute: %@.";
+"Session complete. Well done!" = "Training geschafft. Stark gemacht!";
+"Kilometer %@: %@. Average %@." = "Kilometer %1$@: %2$@. Schnitt %3$@.";
+"%@ to go." = "Noch %@.";
+"100 meters to go." = "Noch 100 Meter.";
+"Get ready: %@ in 10 seconds." = "Mach dich bereit: %@ in 10 Sekunden.";
+"10 seconds." = "Noch 10 Sekunden.";
+"A bit fast: %@ per kilometer. Ease off to about %@." = "Etwas zu schnell: %1$@ pro Kilometer. Geh runter auf etwa %2$@.";
+"A bit slow: %@ per kilometer. Pick it up to about %@." = "Etwas zu langsam: %1$@ pro Kilometer. Zieh an auf etwa %2$@.";
+"Good, that's the pace." = "Gut, genau das Tempo.";
+"Heart rate %@, above your easy limit of %@. Slow down a little." = "Puls %1$@, über deiner lockeren Grenze von %2$@. Etwas langsamer.";
+"Heart rate %@, above your threshold zone. Ease off a little." = "Puls %@, über deinem Schwellenbereich. Etwas Tempo raus.";
+"Recover, %@." = "Erholen, %@.";
+"%@, %@." = "%1$@, %2$@.";
+"Target pace about %@." = "Zieltempo etwa %@.";
+"%@ seconds" = "%@ Sekunden";
+"1 minute" = "1 Minute";
+"%@ minutes" = "%@ Minuten";
+"1 minute %@" = "1 Minute %@";
+"%@ minutes %@" = "%1$@ Minuten %2$@";
+"%@ meters" = "%@ Meter";
+"1 kilometer" = "1 Kilometer";
+"%@ kilometers" = "%@ Kilometer";
+
+/* How well a route fits a session */
+"Great fit" = "Passt sehr gut";
+"Good fit" = "Passt gut";
+"Fair fit" = "Passt einigermaßen";
+"Poor fit" = "Passt kaum";
+"Matches the session length (%@ km)." = "Passt zur Länge des Trainings (%@ km).";
+"Run the loop twice for the full session." = "Lauf die Runde zweimal für das ganze Training.";
+"%@ km short: add %@ km before or after." = "%1$@ km zu kurz: häng vorher oder nachher %2$@ km an.";
+"%@ km longer than the session; you can stop early." = "%@ km länger als das Training; du kannst früher aufhören.";
+"Flat, so the target paces are easy to hold." = "Flach, so lassen sich die Zieltempos gut halten.";
+"%@ m of climbing makes steady fast paces hard." = "%@ m Anstieg machen gleichmäßig schnelles Laufen schwer.";
+"Gentle hills build strength on a long run." = "Sanfte Hügel bauen beim langen Lauf Kraft auf.";
+"Hilly (%@ m up): run by effort, paces will be slower." = "Hügelig (%@ m bergauf): lauf nach Gefühl, das Tempo wird langsamer.";
+"Hilly (%@ m up): keep the effort easy on the climbs." = "Hügelig (%@ m bergauf): bergauf locker bleiben.";
+"No height data, so hills are unknown." = "Keine Höhendaten, Hügel sind unbekannt.";
+"A %@ km stretch without turns fits your repeats." = "Ein %@ km langes Stück ohne Abbiegen passt zu deinen Wiederholungen.";
+"Many turns (%@), which break up fast running." = "Viele Abzweigungen (%@), die schnelles Laufen unterbrechen.";
+"Few turns, easy to follow." = "Wenig Abzweigungen, leicht zu folgen.";
+"Ends where it starts." = "Endet am Start.";
+"Ends away from the start." = "Endet nicht am Start.";

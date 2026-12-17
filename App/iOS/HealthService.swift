@@ -32,7 +32,15 @@ final class HealthService: ObservableObject {
         [
             HKObjectType.workoutType(), HKSeriesType.workoutRoute(),
             HKQuantityType(.distanceWalkingRunning), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+            HKCharacteristicType(.dateOfBirth),
         ]
+    }
+
+    /// The runner's age from Health, when they allowed it. Used to estimate the maximum heart rate.
+    var age: Int? {
+        guard isAvailable, !AppMode.isDemo,
+              let components = try? store.dateOfBirthComponents(), let birth = Calendar(identifier: .gregorian).date(from: components) else { return nil }
+        return Calendar.current.dateComponents([.year], from: birth, to: Date()).year
     }
 
     func requestAuthorization() async {

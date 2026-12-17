@@ -3,7 +3,7 @@ import Foundation
 /// The voice of the coach during a run: what the next step is, whether the pace or heart rate
 /// fits the session, and each kilometer's split. It returns sentences; the app speaks them.
 public struct LiveCoach: Sendable {
-    public struct Options: Equatable, Sendable {
+    public struct Options: Codable, Equatable, Sendable {
         public var steps: Bool
         public var pace: Bool
         public var heartRate: Bool
@@ -66,7 +66,7 @@ public struct LiveCoach: Sendable {
         if stepChanged, let guide {
             resetStepState()
             if options.steps {
-                cues.append(guide.isFinished ? L10n.tr("Session complete. Well done!") : guide.current.map(Self.announcement) ?? "")
+                cues.append(guide.isFinished ? Self.completeText : guide.current.map(Self.announcement) ?? "")
             }
         }
 
@@ -208,6 +208,8 @@ public struct LiveCoach: Sendable {
     }
 
     // MARK: Words
+
+    public static var completeText: String { L10n.tr("Session complete. Well done!") }
 
     /// "Rep 2 of 3, 1 kilometer. Target pace about 4 minutes 55."
     public static func announcement(_ step: WorkoutStep) -> String {

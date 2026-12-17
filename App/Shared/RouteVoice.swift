@@ -35,6 +35,14 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         speak(cue.spokenText)
     }
 
+    /// A line from the coach (next step, pace, heart rate, splits). On the Watch it taps the wrist too.
+    func coach(_ text: String) {
+        #if os(watchOS)
+        WKInterfaceDevice.current().play(.notification)
+        #endif
+        speak(text)
+    }
+
     func speak(_ text: String) {
         guard Self.isEnabled else { return }
         try? AVAudioSession.sharedInstance().setActive(true)

@@ -86,6 +86,11 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showRun) {
             RunView()
         }
+        .onChange(of: session.presentRequested) { _, requested in
+            guard requested else { return }
+            session.presentRequested = false
+            showRun = true
+        }
         .task {
             if AppMode.isDemo {
                 if AppMode.screen == "run" || AppMode.screen == "run-route" { session.loadDemoRun() }
@@ -97,6 +102,11 @@ struct RootView: View {
         .onChange(of: health.runs) { _, runs in
             // New runs: let the plan check last week and adjust the weeks ahead.
             plans.refresh(runs: runs)
+            // A first guess at the max heart rate, for the coach's heart rate cues.
+            if CoachVoice.maxHeartRate == nil, let estimate = HeartRateLimits.estimatedMax(age: health.age, runs: runs) {
+                CoachVoice.maxHeartRate = estimate
+                plans.voiceSettingsChanged()
+            }
             // And share them with friends.
             Task { await social.sync(runs: runs, goal: plans.plan?.goal.title, health: health) }
         }

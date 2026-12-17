@@ -425,19 +425,23 @@ public struct WatchPlan: Codable, Equatable, Sendable {
     public var sessions: [PlannedSession]
     /// For heart rate cues during a run. Optional so an older Watch app still reads the plan.
     public var maxHeartRate: Double?
+    /// Which voice cues the runner wants, set on the iPhone.
+    public var voiceOptions: LiveCoach.Options?
 
-    public init(goalTitle: String, raceDate: Date, sessions: [PlannedSession], maxHeartRate: Double? = nil) {
+    public init(goalTitle: String, raceDate: Date, sessions: [PlannedSession], maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil) {
         self.goalTitle = goalTitle
         self.raceDate = raceDate
         self.sessions = sessions
         self.maxHeartRate = maxHeartRate
+        self.voiceOptions = voiceOptions
     }
 
-    public init(plan: TrainingPlan, now: Date, days: Int = 14, maxHeartRate: Double? = nil, calendar: Calendar = .current) {
+    public init(plan: TrainingPlan, now: Date, days: Int = 14, maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: now)
         let end = calendar.date(byAdding: .day, value: days, to: start) ?? start
         self.init(goalTitle: plan.goal.title, raceDate: plan.goal.raceDate,
-                  sessions: plan.allSessions.filter { $0.date >= start && $0.date < end }, maxHeartRate: maxHeartRate)
+                  sessions: plan.allSessions.filter { $0.date >= start && $0.date < end },
+                  maxHeartRate: maxHeartRate, voiceOptions: voiceOptions)
     }
 
     public func session(on date: Date, calendar: Calendar = .current) -> PlannedSession? {
