@@ -162,27 +162,18 @@ def report_builds(app_id):
               f"internal {detail.get('internalBuildState')}, external {detail.get('externalBuildState')}, groups {in_groups}")
     builds = res.get("data", [])
     res = call("GET", f"/apps/{app_id}/betaGroups")
-    internal = []
     for g in res.get("data", []):
         a = g["attributes"]
         print(f"  group \"{a.get('name')}\": internal {a.get('isInternalGroup')}, all builds {a.get('hasAccessToAllBuilds')}")
-        if a.get("isInternalGroup"):
-            internal.append(g)
-    # A processed build that no group has yet: show its TestFlight details and hand it to the internal groups.
+    # The list above does not always carry the TestFlight state of the newest build: ask for it directly.
     latest = builds[0] if builds else None
-    if latest and latest["attributes"].get("processingState") == "VALID" and not (latest.get("relationships", {}).get("betaGroups", {}).get("data")):
+    if latest and latest["attributes"].get("processingState") == "VALID":
         version = latest["attributes"].get("version")
         try:
             detail = call("GET", f"/builds/{latest['id']}/buildBetaDetail").get("data", {}).get("attributes", {})
             print(f"  build {version} TestFlight details: {detail}")
         except ApiError as e:
             print(f"  build {version}: no TestFlight details yet ({e.status})")
-        for g in internal:
-            try:
-                call("POST", f"/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": latest["id"]}]})
-                print(f"  added build {version} to \"{g['attributes'].get('name')}\"")
-            except ApiError as e:
-                print(f"  could not add build {version} to \"{g['attributes'].get('name')}\": {e.status} {e.body[:300]}")
 
 
 def create_certificate():
