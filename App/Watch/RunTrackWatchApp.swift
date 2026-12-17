@@ -90,12 +90,13 @@ private struct StartView: View {
 
 private struct FreeStartView: View {
     @EnvironmentObject private var workout: WorkoutManager
+    @EnvironmentObject private var plan: PlanReceiver
     let next: PlannedSession?
 
     var body: some View {
         VStack(spacing: 8) {
             Button {
-                workout.start()
+                workout.start(maxHeartRate: plan.plan?.maxHeartRate, voiceOptions: plan.plan?.voiceOptions)
             } label: {
                 VStack(spacing: 2) {
                     Image(systemName: "figure.run")
@@ -151,6 +152,8 @@ private struct RouteLink: View {
 /// Today's plan session, ready to start with step-by-step guidance.
 private struct PlannedStartView: View {
     @EnvironmentObject private var workout: WorkoutManager
+    @EnvironmentObject private var plan: PlanReceiver
+    @EnvironmentObject private var routes: RouteStore
     let session: PlannedSession
 
     var body: some View {
@@ -167,7 +170,7 @@ private struct PlannedStartView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
                 Button {
-                    workout.start(session)
+                    workout.start(session, maxHeartRate: plan.plan?.maxHeartRate, voiceOptions: plan.plan?.voiceOptions)
                 } label: {
                     Label("Start", systemImage: "play.fill")
                         .font(.headline)
@@ -190,10 +193,16 @@ private struct PlannedStartView: View {
                 }
                 RouteLink()
                     .padding(.top, 4)
-                Button("Free run") { workout.start() }
+                Button("Free run") { workout.start(maxHeartRate: plan.plan?.maxHeartRate, voiceOptions: plan.plan?.voiceOptions) }
                     .font(.footnote)
             }
             .padding(.horizontal, 4)
+        }
+        .onAppear {
+            // The route picked for this session on the iPhone, unless one was chosen here.
+            if workout.route == nil, let id = session.routeID, let route = routes.routes.first(where: { $0.id == id }) {
+                workout.route = route
+            }
         }
     }
 }

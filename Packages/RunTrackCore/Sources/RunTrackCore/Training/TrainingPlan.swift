@@ -92,8 +92,15 @@ public struct PlannedSession: Codable, Equatable, Sendable, Identifiable {
     public var purpose: String
     public var distanceKm: Double
     public var steps: [WorkoutStep]
+    /// A saved route to run this session on. Optional, so plans saved before still load.
+    public var routeID: UUID?
+    /// The runner or the coach changed the steps. The weekly rebuild keeps such a session as it is.
+    public var isCustom: Bool?
 
-    public init(id: UUID = UUID(), date: Date, kind: SessionKind, title: String, summary: String, purpose: String, distanceKm: Double, steps: [WorkoutStep]) {
+    public init(id: UUID = UUID(), date: Date, kind: SessionKind, title: String, summary: String, purpose: String, distanceKm: Double, steps: [WorkoutStep],
+                routeID: UUID? = nil, isCustom: Bool? = nil) {
+        self.routeID = routeID
+        self.isCustom = isCustom
         self.id = id
         self.date = date
         self.kind = kind

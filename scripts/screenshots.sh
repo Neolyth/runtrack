@@ -46,6 +46,7 @@ shot 20-friends 8 friends
 shot 21-friend 8 friend
 shot 22-friends-invite 6 friends-invite
 shot 23-friends-intro 5 friends-intro
+shot 24-month 4 month
 xcrun simctl ui "$IPHONE_UDID" appearance dark || true
 shot 8-home-dark 5 home
 shot 9-detail-dark 10 detail

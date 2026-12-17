@@ -252,6 +252,129 @@ public enum Coach {
         return try JSONDecoder().decode(PlanCalibration.self, from: Data(json.utf8))
     }
 
+    // MARK: Changing a session
+
+    /// Asks the coach to rewrite one session as structured steps, following the runner's wish.
+    public static func sessionEditRequest(session: PlannedSession, paces: TrainingPaces, wish: String) -> String {
+        let p = paces
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.dateFormat = "EEEE yyyy-MM-dd"
+        var lines = [
+            "Rewrite one session of my plan as structured steps.",
+            "Session: \(session.title) on \(day.string(from: session.date)), \(session.kind.rawValue), about \(f1(session.distanceKm)) km.",
+            "Current steps:",
+        ]
+        for block in SessionBuilder.blocks(from: session.steps) {
+            let steps = block.steps.map { step -> String in
+                var text = "\(step.kind.rawValue) \(step.label) \(step.lengthText)"
+                if let pace = step.pace { text += " at \(pace.formatted) /km" }
+                return text
+            }.joined(separator: "; ")
+            lines.append(block.repeats > 1 ? "- \(block.repeats) times: \(steps)" : "- \(steps)")
+        }
+        lines.append("My paces (min/km): easy \(p.easy.formatted), long \(p.long.formatted), marathon \(p.marathon.formatted), threshold \(p.threshold.formatted), interval \(p.interval.formatted), fast repeats \(p.repetition.formatted), race \(p.race.formatted).")
+        lines.append("What I want: \(wish)")
+        lines.append("""
+        Answer with blocks. A block is run `repeats` times; put a warm up and a cool down in blocks of their own with repeats 1. \
+        Each step ends after `meters` or after `seconds` (set the other to 0). Pick a pace `zone` from my paces, or `custom` with \
+        paceFastSeconds and paceSlowSeconds in seconds per km (0 otherwise), or `none` for a walk or standing rest. \
+        Recoveries have kind `recover`. Keep the purpose of the session and about the same total distance unless I ask otherwise, \
+        and keep it safe for where I am in the plan. `label` is a short name for a step, in the language of my request. \
+        `note` is one or two sentences to me on what changed and why.
+        """)
+        return lines.joined(separator: "\n")
+    }
+
+    public static let sessionSchema: [String: Any] = {
+        let step: [String: Any] = [
+            "type": "object",
+            "properties": [
+                "kind": ["type": "string", "enum": ["warmup", "run", "recover", "cooldown"]],
+                "label": ["type": "string"],
+                "meters": ["type": "number"],
+                "seconds": ["type": "number"],
+                "zone": ["type": "string", "enum": PaceZone.allCases.map(\.rawValue) + ["custom"]],
+                "paceFastSeconds": ["type": "number"],
+                "paceSlowSeconds": ["type": "number"],
+            ],
+            "required": ["kind", "label", "meters", "seconds", "zone", "paceFastSeconds", "paceSlowSeconds"],
+            "additionalProperties": false,
+        ]
+        let block: [String: Any] = [
+            "type": "object",
+            "properties": [
+                "repeats": ["type": "integer"],
+                "steps": ["type": "array", "items": step],
+            ],
+            "required": ["repeats", "steps"],
+            "additionalProperties": false,
+        ]
+        return [
+            "type": "object",
+            "properties": [
+                "title": ["type": "string", "description": "Short session name"],
+                "note": ["type": "string", "description": "What changed and why, to the runner"],
+                "blocks": ["type": "array", "items": block],
+            ],
+            "required": ["title", "note", "blocks"],
+            "additionalProperties": false,
+        ]
+    }()
+
+    /// The coach's rewritten session.
+    public struct SessionProposal: Equatable, Sendable {
+        public var title: String
+        public var note: String
+        public var blocks: [StepBlock]
+    }
+
+    private struct RawProposal: Decodable {
+        struct Step: Decodable {
+            var kind: String, label: String, meters: Double, seconds: Double, zone: String, paceFastSeconds: Double, paceSlowSeconds: Double
+        }
+        struct Block: Decodable { var repeats: Int, steps: [Step] }
+        var title: String, note: String, blocks: [Block]
+    }
+
+    public static func parseSession(_ text: String, paces: TrainingPaces) throws -> SessionProposal {
+        var json = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let start = json.firstIndex(of: "{"), let end = json.lastIndex(of: "}") { json = String(json[start...end]) }
+        let raw = try JSONDecoder().decode(RawProposal.self, from: Data(json.utf8))
+        var blocks: [StepBlock] = []
+        for block in raw.blocks {
+            let steps = block.steps.compactMap { s -> WorkoutStep? in
+                let kind = WorkoutStep.Kind(rawValue: s.kind) ?? .run
+                let meters = s.meters > 0 ? min(s.meters, 60_000) : nil
+                let seconds = meters == nil && s.seconds > 0 ? min(s.seconds, 6 * 3600) : nil
+                guard meters != nil || seconds != nil else { return nil }
+                var pace: PaceRange?
+                if s.zone == "custom" {
+                    if s.paceFastSeconds >= 150, s.paceSlowSeconds >= 150, s.paceFastSeconds <= 900, s.paceSlowSeconds <= 900 {
+                        pace = PaceRange(fast: s.paceFastSeconds, slow: s.paceSlowSeconds)
+                    }
+                } else {
+                    pace = PaceZone(rawValue: s.zone)?.range(in: paces)
+                }
+                let label = s.label.trimmingCharacters(in: .whitespacesAndNewlines)
+                return WorkoutStep(id: 0, kind: kind, label: label.isEmpty ? defaultLabel(kind) : String(label.prefix(40)),
+                                   meters: meters, seconds: seconds, pace: pace)
+            }
+            if !steps.isEmpty { blocks.append(StepBlock(repeats: min(max(1, block.repeats), 30), steps: steps)) }
+        }
+        guard !blocks.isEmpty else { throw ResponseError.api(L10n.tr("The coach did not send any steps. Try again.")) }
+        return SessionProposal(title: raw.title, note: raw.note, blocks: blocks)
+    }
+
+    public static func defaultLabel(_ kind: WorkoutStep.Kind) -> String {
+        switch kind {
+        case .warmup: return L10n.tr("Warm up")
+        case .run: return L10n.tr("Run")
+        case .recover: return L10n.tr("Recover")
+        case .cooldown: return L10n.tr("Cool down")
+        }
+    }
+
     // MARK: After a run
 
     /// Asks for the coach's follow-up on a run that just came in.
@@ -300,18 +423,25 @@ public struct WatchPlan: Codable, Equatable, Sendable {
     public var goalTitle: String
     public var raceDate: Date
     public var sessions: [PlannedSession]
+    /// For heart rate cues during a run. Optional so an older Watch app still reads the plan.
+    public var maxHeartRate: Double?
+    /// Which voice cues the runner wants, set on the iPhone.
+    public var voiceOptions: LiveCoach.Options?
 
-    public init(goalTitle: String, raceDate: Date, sessions: [PlannedSession]) {
+    public init(goalTitle: String, raceDate: Date, sessions: [PlannedSession], maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil) {
         self.goalTitle = goalTitle
         self.raceDate = raceDate
         self.sessions = sessions
+        self.maxHeartRate = maxHeartRate
+        self.voiceOptions = voiceOptions
     }
 
-    public init(plan: TrainingPlan, now: Date, days: Int = 14, calendar: Calendar = .current) {
+    public init(plan: TrainingPlan, now: Date, days: Int = 14, maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: now)
         let end = calendar.date(byAdding: .day, value: days, to: start) ?? start
         self.init(goalTitle: plan.goal.title, raceDate: plan.goal.raceDate,
-                  sessions: plan.allSessions.filter { $0.date >= start && $0.date < end })
+                  sessions: plan.allSessions.filter { $0.date >= start && $0.date < end },
+                  maxHeartRate: maxHeartRate, voiceOptions: voiceOptions)
     }
 
     public func session(on date: Date, calendar: Calendar = .current) -> PlannedSession? {

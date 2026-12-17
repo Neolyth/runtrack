@@ -47,6 +47,7 @@ struct RunView: View {
             if session.state == .idle {
                 Button {
                     session.route = nil
+                    session.plannedSession = nil
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
@@ -106,6 +107,9 @@ struct RunView: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
+            if let planned = session.plannedSession {
+                plannedChip(planned)
+            }
             if let route = session.route {
                 routeChip(route)
             }
@@ -113,6 +117,35 @@ struct RunView: View {
                 session.start()
             }
         }
+    }
+
+    private func plannedChip(_ planned: PlannedSession) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: planned.kind.symbol)
+                .font(.title3)
+                .foregroundStyle(planned.kind.tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(planned.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(planned.summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer()
+            Button {
+                session.plannedSession = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .frame(width: 36, height: 36)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+            }
+            .accessibilityLabel("Run without the session")
+        }
+        .foregroundStyle(.primary)
+        .padding(12)
+        .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func routeChip(_ route: Route) -> some View {
@@ -157,6 +190,11 @@ struct RunView: View {
                 Text("PAUSED")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Theme.flame)
+            }
+            if let steps = session.sessionGuide, session.state != .finished {
+                StepBanner(guide: steps, elapsed: session.elapsed, meters: session.tracker.distanceMeters) {
+                    session.skipStep()
+                }
             }
             VStack(spacing: -4) {
                 Text(RunFormat.kilometers(session.tracker.distanceMeters))
@@ -296,5 +334,64 @@ struct NavigationBanner: View {
 
     private func distanceText(_ meters: Double) -> String {
         meters >= 1000 ? String(format: "%.1f km", locale: Locale.current, meters / 1000) : "\(GuidanceCue.rounded(meters)) m"
+    }
+}
+
+/// The step of a plan session the runner is on, with what is left and the target pace.
+struct StepBanner: View {
+    let guide: SessionGuide
+    let elapsed: Double
+    let meters: Double
+    let skip: () -> Void
+
+    var body: some View {
+        if let step = guide.current {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(step.label).font(.headline)
+                    Spacer()
+                    Text(guide.remainingText(elapsed: elapsed, meters: meters))
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                    Button(action: skip) {
+                        Image(systemName: "forward.end.fill")
+                            .frame(width: 32, height: 32)
+                            .background(Color(.tertiarySystemFill), in: Circle())
+                    }
+                    .accessibilityLabel("Next step")
+                }
+                ProgressView(value: guide.progress(elapsed: elapsed, meters: meters))
+                    .tint(Theme.teal)
+                HStack {
+                    if let pace = step.pace {
+                        Text("Target \(pace.formatted) /km")
+                    }
+                    if let now = guide.stepPace(elapsed: elapsed, meters: meters) {
+                        Text("· now \(now.formatted)")
+                            .foregroundStyle(feedbackColor)
+                    }
+                    Spacer()
+                    if let next = guide.next {
+                        Text("Next: \(next.label)").lineLimit(1)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else {
+            Label("Session complete", systemImage: "checkmark.seal.fill")
+                .font(.headline)
+                .foregroundStyle(Theme.teal)
+        }
+    }
+
+    private var feedbackColor: Color {
+        switch guide.feedback(elapsed: elapsed, meters: meters) {
+        case .onPace: return Theme.teal
+        case .tooFast, .tooSlow: return Theme.flame
+        case .none: return .secondary
+        }
     }
 }

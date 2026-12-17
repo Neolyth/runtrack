@@ -5,7 +5,20 @@ import SwiftUI
 struct SessionDetailView: View {
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var store: PlanStore
-    let session: PlannedSession
+    @EnvironmentObject private var routes: RouteStore
+    @EnvironmentObject private var run: RunSession
+    private let original: PlannedSession
+    @State private var editing = false
+    @State private var askingCoach = false
+
+    init(session: PlannedSession) {
+        original = session
+    }
+
+    /// The session as it is now in the plan, so changes show right away.
+    private var session: PlannedSession {
+        store.plan?.allSessions.first { $0.id == original.id } ?? original
+    }
 
     var body: some View {
         let status = store.plan?.statuses(runs: health.runs, now: Date())[session.id] ?? .upcoming
@@ -43,6 +56,10 @@ struct SessionDetailView: View {
 
                 statusCard(status)
 
+                if !isDone(status) {
+                    SessionRouteCard(session: session)
+                }
+
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Why this session", systemImage: "lightbulb.fill")
                         .font(.headline)
@@ -53,8 +70,15 @@ struct SessionDetailView: View {
                 }
                 .card()
 
-                if session.steps.count > 1 || session.steps.first?.pace != nil {
-                    SectionTitle(text: String(localized: "Steps"))
+                if !session.steps.isEmpty {
+                    HStack {
+                        SectionTitle(text: String(localized: "Steps"))
+                        Spacer()
+                        if !isDone(status) {
+                            Button("Edit") { editing = true }
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
                     VStack(spacing: 0) {
                         ForEach(Array(session.steps.enumerated()), id: \.element.id) { index, step in
                             StepRow(step: step, tint: session.kind.tint)
@@ -65,7 +89,32 @@ struct SessionDetailView: View {
                     .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
 
-                Label("Start this session on your Apple Watch: it shows each step, its pace, and taps your wrist when the next one begins.", systemImage: "applewatch")
+                if !isDone(status) {
+                    Button {
+                        askingCoach = true
+                    } label: {
+                        Label("Change with your coach", systemImage: "sparkles")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Theme.climb)
+
+                    Button {
+                        run.prepare(session, route: session.routeID.flatMap { id in routes.routes.first { $0.id == id } })
+                    } label: {
+                        Label("Start on iPhone", systemImage: "play.fill")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .background(Theme.gradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Label("Or start it on your Apple Watch: it shows each step and its pace, follows the route, and the coach talks you through it in your earbuds.", systemImage: "applewatch")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -75,6 +124,17 @@ struct SessionDetailView: View {
         .background(Theme.background)
         .navigationTitle(session.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editing) {
+            StepEditorView(session: session)
+        }
+        .sheet(isPresented: $askingCoach) {
+            CoachSessionEditView(session: session)
+        }
+    }
+
+    private func isDone(_ status: SessionStatus) -> Bool {
+        if case .done = status { return true }
+        return false
     }
 
     private var mainPace: PaceRange? {
