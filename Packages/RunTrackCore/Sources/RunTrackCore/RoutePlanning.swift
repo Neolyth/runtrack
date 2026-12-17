@@ -113,6 +113,20 @@ public enum RouteRanking {
         return lengthError + terrain
     }
 
+    /// The routes to show, best first. When some are close to the wanted length (within 15 %),
+    /// only those: a 6.5 km request should not offer 8.3 km.
+    public static func choose(_ routes: [Route], for request: RouteRequest, count: Int) -> [Route] {
+        let ranked = ranked(routes, for: request)
+        guard request.isOpenLoop else { return Array(ranked.prefix(count)) }
+        let close = ranked.filter { abs(lengthRatio($0, request) - 1) <= 0.15 }
+        return Array((close.isEmpty ? ranked : close).prefix(count))
+    }
+
+    /// Route length divided by the wanted length.
+    public static func lengthRatio(_ route: Route, _ request: RouteRequest) -> Double {
+        route.distanceMeters / max(1, request.distanceMeters)
+    }
+
     /// A friendly name like "8.2 km rolling loop" ("Wellige Runde, 8,2 km" in German).
     public static func name(for route: Route, language: AppLanguage = .current) -> String {
         let climb = route.hasElevation ? Terrain.englishDescription(climbPerKilometer: route.climbPerKilometer) : nil
@@ -139,7 +153,12 @@ public enum RouteRanking {
 /// openrouteservice (by HeiGIT): free routing on OpenStreetMap paths, with a key.
 /// Its round trips make loops of a wanted length by themselves, and it returns elevation.
 public enum OpenRouteService {
-    public enum Failure: Error, Equatable { case badResponse(String) }
+    public enum Failure: Error, Equatable, LocalizedError {
+        case badResponse(String)
+        public var errorDescription: String? {
+            switch self { case let .badResponse(message): return message }
+        }
+    }
 
     /// Profile used for running: hiking prefers trails and park paths.
     public static func profile(for terrain: Terrain) -> String {
@@ -188,7 +207,18 @@ public enum OpenRouteService {
     }
 
     private struct Response: Decodable {
-        struct Failure: Decodable { let message: String? }
+        /// Routing errors come as {"error": {"message": ...}}, the gateway's (bad key, quota) as {"error": "..."}.
+        struct Failure: Decodable {
+            let message: String?
+            init(from decoder: Decoder) throws {
+                if let text = try? decoder.singleValueContainer().decode(String.self) {
+                    message = text
+                } else {
+                    struct Object: Decodable { let message: String? }
+                    message = try Object(from: decoder).message
+                }
+            }
+        }
         struct Feature: Decodable {
             struct Geometry: Decodable { let coordinates: [[Double]] }
             struct Properties: Decodable { let segments: [Segment]? }
@@ -204,6 +234,8 @@ public enum OpenRouteService {
         }
         let features: [Feature]?
         let error: Failure?
+        /// Some gateway answers carry only a top-level message.
+        let message: String?
     }
 
     /// Turns a GeoJSON directions response into a route.
@@ -215,6 +247,7 @@ public enum OpenRouteService {
             throw Failure.badResponse(L10n.tr("Unexpected answer from openrouteservice"))
         }
         if let error = response.error { throw Failure.badResponse(error.message ?? L10n.tr("Routing failed")) }
+        if response.features == nil, let message = response.message { throw Failure.badResponse(message) }
         guard let feature = response.features?.first, feature.geometry.coordinates.count > 1 else {
             throw Failure.badResponse(L10n.tr("No route found"))
         }
