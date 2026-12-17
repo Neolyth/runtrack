@@ -185,3 +185,15 @@
 "Build on: %@." = "Darauf baust du auf: %@.";
 "The plan works on: %@." = "Daran arbeitet der Plan: %@.";
 "Keep easy runs at %@ /km, even if it feels slow." = "Lauf lockere Läufe in %@ /km, auch wenn es sich langsam anfühlt.";
+
+/* Records */
+"400 m" = "400 m";
+"1 km" = "1 km";
+"1 mile" = "1 Meile";
+"5 km" = "5 km";
+"10 km" = "10 km";
+"15 km" = "15 km";
+"Half marathon" = "Halbmarathon";
+"30 km" = "30 km";
+"Marathon" = "Marathon";
+"Climb · %@ m at %@ %%" = "Anstieg · %1$@ m mit %2$@ %%";
