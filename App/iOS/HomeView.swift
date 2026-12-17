@@ -227,7 +227,7 @@ struct WeekCard: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    Label("\(week?.runCount ?? 0) \((week?.runCount ?? 0) == 1 ? "run" : "runs") · \(RunFormat.hoursMinutes(week?.duration ?? 0))", systemImage: "figure.run")
+                    Label("\(week?.runCount ?? 0) runs · \(RunFormat.hoursMinutes(week?.duration ?? 0))", systemImage: "figure.run")
                         .font(.subheadline)
                     if streak > 1 {
                         Label("\(streak) week streak", systemImage: "flame.fill")

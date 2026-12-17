@@ -171,16 +171,6 @@
         }
       }
     },
-    "%lld %@ · %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld %2$@ · %3$@"
-          }
-        }
-      }
-    },
     "%lld days to %@": {
       "localizations": {
         "de": {
@@ -335,6 +325,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "%#@runs@ a week"
+          },
+          "substitutions": {
+            "runs": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg run"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg runs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@runs@ · %2$@"
+          },
+          "substitutions": {
+            "runs": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Lauf"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Läufe"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@runs@ · %2$@"
           },
           "substitutions": {
             "runs": {
@@ -1388,7 +1438,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herzfrequenz"
+            "value": "Puls"
           }
         }
       }
