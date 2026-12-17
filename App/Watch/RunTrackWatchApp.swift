@@ -27,8 +27,21 @@ private enum WatchTheme {
     static let gradient = LinearGradient(colors: [teal, blue], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
+enum RunPage: Hashable { case map, navigation, metrics, controls }
+
 struct WatchRootView: View {
     @EnvironmentObject private var workout: WorkoutManager
+    /// The map with stats on top, as the first page of a run. On by default; off in Routes.
+    @AppStorage("watchMapPage") private var mapPage = true
+    @State private var page: RunPage = WatchRootView.initialPage
+
+    private static var initialPage: RunPage {
+        switch UserDefaults.standard.string(forKey: "screen") {
+        case "nav"?: return .navigation
+        case "live"?, "guided"?: return .metrics
+        default: return UserDefaults.standard.object(forKey: "watchMapPage") as? Bool ?? true ? .map : .metrics
+        }
+    }
     @State private var path: [String] = WorkoutManager.isDemo && UserDefaults.standard.string(forKey: "screen") == "routes" ? ["routes"] : []
 
     var body: some View {
@@ -39,15 +52,19 @@ struct WatchRootView: View {
                     .navigationDestination(for: String.self) { _ in WatchRoutesView() }
             }
         case .running, .paused:
-            TabView {
+            TabView(selection: $page) {
+                if mapPage {
+                    WatchMapRunView()
+                        .tag(RunPage.map)
+                }
                 if workout.route != nil {
                     WatchNavigationView()
+                        .tag(RunPage.navigation)
                 }
                 LiveMetricsView()
-                if workout.route != nil {
-                    WatchRouteMapView()
-                }
+                    .tag(RunPage.metrics)
                 ControlsView()
+                    .tag(RunPage.controls)
             }
             .tabViewStyle(.page)
         case .saving:
@@ -252,6 +269,7 @@ private struct StepHeader: View {
 /// Pick a route from the iPhone, or plan a loop right here.
 struct WatchRoutesView: View {
     @EnvironmentObject private var workout: WorkoutManager
+    @AppStorage("watchMapPage") private var mapPage = true
     @EnvironmentObject private var store: RouteStore
     @Environment(\.dismiss) private var dismiss
     @AppStorage("watchLoopKilometers") private var kilometers = 5.0
@@ -308,6 +326,12 @@ struct WatchRoutesView: View {
                 ForEach(store.routes) { route in
                     routeButton(route)
                 }
+            }
+
+            Section {
+                Toggle("Map with stats", isOn: $mapPage)
+            } footer: {
+                Text("A first page during runs: your time, distance, pace and heart rate over the map, with the route ahead.")
             }
 
             Section {
@@ -397,29 +421,132 @@ private struct WatchNavigationView: View {
     }
 }
 
-/// The planned route and the path run so far.
-private struct WatchRouteMapView: View {
+/// Live stats over a dimmed map that turns with the runner. With a route, the stretch still
+/// ahead is drawn bright, the part already run faint, and the next turn sits at the bottom.
+private struct WatchMapRunView: View {
     @EnvironmentObject private var workout: WorkoutManager
     @State private var camera: MapCameraPosition = WorkoutManager.isDemo ? .automatic : .userLocation(followsHeading: true, fallback: .automatic)
 
     var body: some View {
-        Map(position: $camera) {
+        ZStack {
+            map
+            // Darkens the map so the numbers stay readable in sunlight.
+            LinearGradient(colors: [.black.opacity(0.75), .black.opacity(0.25), .black.opacity(0.25), .black.opacity(0.8)],
+                           startPoint: .top, endPoint: .bottom)
+                .allowsHitTesting(false)
+            stats
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private var map: some View {
+        Map(position: $camera, interactionModes: []) {
             if let route = workout.route {
-                MapPolyline(coordinates: route.coordinates)
-                    .stroke(WatchTheme.teal.opacity(0.7), lineWidth: 6)
+                let (done, ahead) = split(route)
+                if done.count > 1 {
+                    MapPolyline(coordinates: done)
+                        .stroke(WatchTheme.teal.opacity(0.35), lineWidth: 5)
+                }
+                if ahead.count > 1 {
+                    MapPolyline(coordinates: ahead)
+                        .stroke(WatchTheme.teal, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                }
             }
             if workout.trail.count > 1 {
                 MapPolyline(coordinates: workout.trail)
-                    .stroke(WatchTheme.blue, lineWidth: 4)
+                    .stroke(WatchTheme.blue.opacity(0.9), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             }
             if WorkoutManager.isDemo, let last = workout.trail.last {
                 Annotation("", coordinate: last) {
-                    Circle().fill(WatchTheme.blue).frame(width: 12, height: 12).overlay(Circle().stroke(.white, lineWidth: 2))
+                    Circle().fill(WatchTheme.blue).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
                 }
             } else {
                 UserAnnotation()
             }
         }
+        .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+    }
+
+    private var stats: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            VStack(spacing: 0) {
+                Text(RunFormat.duration(workout.elapsed))
+                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(workout.phase == .paused ? Color.orange : Color.yellow)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    figure(RunFormat.kilometers(workout.distanceMeters), "KM", .white)
+                    figure(RunFormat.pace(currentPace), "/KM", WatchTheme.teal)
+                }
+                Spacer(minLength: 0)
+                if let status = workout.guidance {
+                    turnChip(status)
+                }
+                HStack(spacing: 3) {
+                    Text(workout.heartRate > 0 ? String(Int(workout.heartRate.rounded())) : "––")
+                        .font(.system(size: 20, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                    Image(systemName: "heart.fill")
+                        .font(.caption2)
+                        .foregroundStyle(WatchTheme.heart)
+                }
+                .padding(.top, 2)
+            }
+            .shadow(color: .black.opacity(0.6), radius: 2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.bottom, 6)
+        }
+    }
+
+    private var currentPace: Pace? {
+        if let guide = workout.sessionGuide, guide.current?.pace != nil {
+            return guide.stepPace(elapsed: workout.elapsed, meters: workout.distanceMeters)
+        }
+        return workout.pace
+    }
+
+    private func figure(_ value: String, _ unit: LocalizedStringKey, _ color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(value)
+                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(unit)
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .opacity(0.8)
+        }
+        .foregroundStyle(color)
+    }
+
+    private func turnChip(_ status: GuidanceStatus) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: status.symbolName)
+                .font(.system(size: 16, weight: .bold))
+            if let meters = status.metersToNextTurn, !status.isOffRoute, !status.isApproaching, !status.isFinished {
+                Text(meters >= 1000 ? String(format: "%.1f km", locale: Locale.current, meters / 1000) : "\(GuidanceCue.rounded(meters)) m")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+            } else {
+                Text(status.headline)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(status.isOffRoute ? Color.orange.opacity(0.85) : WatchTheme.teal.opacity(0.85), in: Capsule())
+    }
+
+    /// The route up to where the runner is, and from there to the finish.
+    private func split(_ route: Route) -> (done: [CLLocationCoordinate2D], ahead: [CLLocationCoordinate2D]) {
+        let coordinates = route.coordinates
+        guard let progress = workout.guidance?.progressMeters, progress > 0, !(workout.guidance?.isApproaching ?? true) else {
+            return ([], coordinates)
+        }
+        let index = route.cumulativeDistances.firstIndex { $0 >= progress } ?? coordinates.count - 1
+        return (Array(coordinates[...index]), Array(coordinates[index...]))
     }
 }
 
