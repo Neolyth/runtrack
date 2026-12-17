@@ -36,6 +36,7 @@ extension PlanGenerator {
                     var replacement = PlanGenerator.easy(paces: plan.paces, km: shorter, date: easy.date,
                                                          slowDown: plan.assessment.has(.easyEffort))
                     replacement.id = easy.id
+                    replacement.routeID = easy.routeID
                     plan.weeks[w].sessions[i] = replacement
                     notes.append(L10n.tr("%@ instead of %@: %@ easy run is now %@, so the week does not grow too fast.", "\(ranText)", "\(kmText(session.distanceKm))", "\(weekday(easy.date, calendar))", "\(kmText(shorter))"))
                 }
@@ -94,7 +95,7 @@ extension PlanGenerator {
     static func nextEasySession(in plan: TrainingPlan, after date: Date, calendar: Calendar) -> (Int, Int)? {
         let day = calendar.startOfDay(for: date)
         guard let w = plan.weeks.firstIndex(where: { calendar.dateInterval(of: .weekOfYear, for: $0.startDate)?.contains(date) ?? false }) else { return nil }
-        guard let i = plan.weeks[w].sessions.firstIndex(where: { ($0.kind == .easy || $0.kind == .strides) && $0.date > day }) else { return nil }
+        guard let i = plan.weeks[w].sessions.firstIndex(where: { ($0.kind == .easy || $0.kind == .strides) && $0.date > day && $0.isCustom != true }) else { return nil }
         return (w, i)
     }
 
