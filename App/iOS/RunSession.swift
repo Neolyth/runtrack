@@ -15,6 +15,12 @@ final class RunSession: ObservableObject {
     @Published var route: Route?
     /// Where the runner is on the route, while following one.
     @Published private(set) var guidance: GuidanceStatus?
+    /// The plan session being run, set before the run starts.
+    @Published var plannedSession: PlannedSession?
+    /// Follows the session's steps during the run.
+    @Published private(set) var sessionGuide: SessionGuide?
+    /// Set by a screen that wants the run screen opened (for example a session's Start button).
+    @Published var presentRequested = false
     @Published var voiceOn = RouteVoice.isEnabled {
         didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
     }
@@ -24,6 +30,7 @@ final class RunSession: ObservableObject {
     private var timer: Timer?
     private var guide: RouteGuide?
     private let voice = RouteVoice()
+    private var coach: LiveCoach?
 
     init() {
         locationDenied = Self.isDenied(location.authorizationStatus)
@@ -54,13 +61,34 @@ final class RunSession: ObservableObject {
         if let route {
             guide = RouteGuide(route: route)
             guidance = guide?.status
-            voice.prepare()
         } else {
             guide = nil
             guidance = nil
         }
+        sessionGuide = plannedSession.map { SessionGuide(steps: $0.steps) }
+        var coach = LiveCoach(session: plannedSession, maxHeartRate: CoachVoice.maxHeartRate, options: CoachVoice.options)
+        voice.prepare()
+        for line in coach.start(guide: sessionGuide) { voice.coach(line) }
+        self.coach = coach
         location.start()
         startTimer()
+    }
+
+    /// Starts a plan session, with its route when one is attached.
+    func prepare(_ planned: PlannedSession, route: Route?) {
+        guard state == .idle || state == .finished else { return }
+        if state == .finished { reset() }
+        plannedSession = planned
+        self.route = route
+        presentRequested = true
+    }
+
+    /// Ends the current step of a guided session early.
+    func skipStep() {
+        guard var steps = sessionGuide else { return }
+        steps.advance(elapsed: elapsed, meters: tracker.distanceMeters)
+        sessionGuide = steps
+        if let line = steps.isFinished ? LiveCoach.completeText : steps.current.map(LiveCoach.announcement) { voice.coach(line) }
     }
 
     func pause() {
@@ -130,6 +158,9 @@ final class RunSession: ObservableObject {
         route = nil
         guide = nil
         guidance = nil
+        plannedSession = nil
+        sessionGuide = nil
+        coach = nil
         coordinates = []
         locations = []
     }
@@ -144,7 +175,11 @@ final class RunSession: ObservableObject {
                 let cues = current.update(with: fix.trackPoint)
                 guide = current
                 guidance = current.status
-                for cue in cues { voice.announce(cue) }
+                // The coach says each kilometer itself, with the split.
+                for cue in cues {
+                    if case .kilometer = cue, coach?.options.splits == true { continue }
+                    voice.announce(cue)
+                }
             }
         }
     }
@@ -152,8 +187,23 @@ final class RunSession: ObservableObject {
     private func startTimer() {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.now = Date() }
+            Task { @MainActor in self?.tick() }
         }
+    }
+
+    /// Once a second: the clock, the session's steps and what the coach has to say.
+    private func tick() {
+        now = Date()
+        guard tracker.state == .running, var coach else { return }
+        var changed = false
+        if var steps = sessionGuide {
+            changed = steps.update(elapsed: elapsed, meters: tracker.distanceMeters)
+            sessionGuide = steps
+        }
+        for line in coach.update(elapsed: elapsed, meters: tracker.distanceMeters, heartRate: nil, guide: sessionGuide, stepChanged: changed) {
+            voice.coach(line)
+        }
+        self.coach = coach
     }
 
     private static func isDenied(_ status: CLAuthorizationStatus) -> Bool {

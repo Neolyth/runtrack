@@ -39,6 +39,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var ticker: Timer?
     private var lastPaceAlert = Date.distantPast
     private let voice = RouteVoice()
+    private var coach: LiveCoach?
 
     /// Demo mode (launch argument `-demo YES`) shows a run in progress for screenshots.
     static let isDemo = UserDefaults.standard.bool(forKey: "demo")
@@ -118,10 +119,12 @@ final class WorkoutManager: NSObject, ObservableObject {
         store.requestAuthorization(toShare: share, read: read) { _, _ in }
     }
 
-    func start(_ planned: PlannedSession? = nil) {
+    /// Starts recording. With a plan session, its steps are guided and the coach talks the runner through them.
+    func start(_ planned: PlannedSession? = nil, maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil) {
         guard phase == .idle || phase == .finished else { return }
         plannedSession = planned
         sessionGuide = planned.map { SessionGuide(steps: $0.steps) }
+        coach = LiveCoach(session: planned, maxHeartRate: maxHeartRate, options: voiceOptions ?? LiveCoach.Options())
         lastPaceAlert = .distantPast
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .running
@@ -140,10 +143,10 @@ final class WorkoutManager: NSObject, ObservableObject {
             distanceMeters = 0
             heartRate = 0
             trail = []
+            voice.prepare()
             if let route {
                 guide = RouteGuide(route: route)
                 guidance = guide?.status
-                voice.prepare()
             } else {
                 guide = nil
                 guidance = nil
@@ -157,7 +160,11 @@ final class WorkoutManager: NSObject, ObservableObject {
             builder.beginCollection(withStart: startDate) { _, _ in }
             locationManager.startUpdatingLocation()
             phase = .running
-            if sessionGuide != nil { startTicker() }
+            if var coach {
+                for line in coach.start(guide: sessionGuide) { voice.coach(line) }
+                self.coach = coach
+            }
+            startTicker()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -177,6 +184,9 @@ final class WorkoutManager: NSObject, ObservableObject {
         steps.advance(elapsed: elapsed, meters: distanceMeters)
         sessionGuide = steps
         WKInterfaceDevice.current().play(steps.isFinished ? .success : .click)
+        if coach?.options.steps ?? true, let line = steps.isFinished ? LiveCoach.completeText : steps.current.map(LiveCoach.announcement) {
+            voice.speak(line)
+        }
     }
 
     private func startTicker() {
@@ -186,28 +196,39 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
     }
 
-    /// Once a second: move to the next step when this one is done, and tap the wrist
-    /// when the pace is well off target.
+    /// Once a second: move to the next step when this one is done, tap the wrist when the
+    /// pace is well off target, and let the coach speak.
     private func tick() {
-        guard phase == .running, var steps = sessionGuide else { return }
-        let changed = steps.update(elapsed: elapsed, meters: distanceMeters)
-        if changed {
-            WKInterfaceDevice.current().play(steps.isFinished ? .success : .notification)
-            lastPaceAlert = Date()
-        } else if steps.current?.kind == .run, distanceMeters - steps.stepStartMeters >= 200,
-                  Date().timeIntervalSince(lastPaceAlert) > 45 {
-            switch steps.feedback(elapsed: elapsed, meters: distanceMeters) {
-            case .tooFast:
-                WKInterfaceDevice.current().play(.directionDown)
+        guard phase == .running else { return }
+        var changed = false
+        if var steps = sessionGuide {
+            changed = steps.update(elapsed: elapsed, meters: distanceMeters)
+            if changed {
+                WKInterfaceDevice.current().play(steps.isFinished ? .success : .notification)
                 lastPaceAlert = Date()
-            case .tooSlow:
-                WKInterfaceDevice.current().play(.directionUp)
-                lastPaceAlert = Date()
-            default:
-                break
+            } else if steps.current?.kind == .run, distanceMeters - steps.stepStartMeters >= 200,
+                      Date().timeIntervalSince(lastPaceAlert) > 45 {
+                switch steps.feedback(elapsed: elapsed, meters: distanceMeters) {
+                case .tooFast:
+                    WKInterfaceDevice.current().play(.directionDown)
+                    lastPaceAlert = Date()
+                case .tooSlow:
+                    WKInterfaceDevice.current().play(.directionUp)
+                    lastPaceAlert = Date()
+                default:
+                    break
+                }
             }
+            sessionGuide = steps
         }
-        sessionGuide = steps
+        if var coach {
+            // The step change already tapped the wrist, so the coach only speaks.
+            for line in coach.update(elapsed: elapsed, meters: distanceMeters, heartRate: heartRate > 0 ? heartRate : nil,
+                                     guide: sessionGuide, stepChanged: changed) {
+                voice.speak(line)
+            }
+            self.coach = coach
+        }
     }
 
     func end() {
@@ -230,6 +251,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         trail = []
         plannedSession = nil
         sessionGuide = nil
+        coach = nil
     }
 
     private func finishSaving(at date: Date) {
@@ -314,7 +336,11 @@ extension WorkoutManager: CLLocationManagerDelegate {
         for fix in fixes {
             let point = TrackPoint(timestamp: fix.timestamp, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
                                    altitude: fix.altitude, horizontalAccuracy: fix.horizontalAccuracy)
-            for cue in current.update(with: point) { voice.announce(cue) }
+            for cue in current.update(with: point) {
+                // The coach says each kilometer itself, with the split.
+                if case .kilometer = cue, coach?.options.splits == true { continue }
+                voice.announce(cue)
+            }
         }
         guide = current
         guidance = current.status

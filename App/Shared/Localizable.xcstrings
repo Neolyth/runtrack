@@ -131,6 +131,26 @@
         }
       }
     },
+    "%@ km · %lld runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ km · %2$lld Läufe"
+          }
+        }
+      }
+    },
+    "%@ km, %lld runs. See your month and your coach's review.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ km, %2$lld Läufe. Sieh dir deinen Monat und die Bilanz deines Coaches an."
+          }
+        }
+      }
+    },
     "%@ of %@ km": {
       "localizations": {
         "de": {
@@ -173,34 +193,6 @@
     },
     "%@ · %@ · run %lld times": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@ · run %#@times@"
-          },
-          "substitutions": {
-            "times": {
-              "argNum": 3,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg time"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg times"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -222,6 +214,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg Mal"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@ · run %#@times@"
+          },
+          "substitutions": {
+            "times": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg time"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg times"
                     }
                   }
                 }
@@ -267,6 +287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld bpm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm"
           }
         }
       }
@@ -401,6 +431,16 @@
         }
       }
     },
+    "%lld of %lld planned sessions done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld geplanten Trainings geschafft"
+          }
+        }
+      }
+    },
     "%lld of %lld · %@": {
       "localizations": {
         "de": {
@@ -411,36 +451,28 @@
         }
       }
     },
-    "%lld personal records this year": {
+    "%lld percent less than the month before": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%#@records@ this year"
-          },
-          "substitutions": {
-            "records": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg personal record"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg personal records"
-                    }
-                  }
-                }
-              }
-            }
+            "value": "%lld Prozent weniger als im Vormonat"
           }
-        },
+        }
+      }
+    },
+    "%lld percent more than the month before": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Prozent mehr als im Vormonat"
+          }
+        }
+      }
+    },
+    "%lld personal records this year": {
+      "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -462,6 +494,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg persönliche Bestzeiten"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@records@ this year"
+          },
+          "substitutions": {
+            "records": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg personal record"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg personal records"
                     }
                   }
                 }
@@ -537,6 +597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läufe in Apple Health: %lld"
+          }
+        }
+      }
+    },
+    "%lld runs on %lld days": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Läufe an %2$lld Tagen"
           }
         }
       }
@@ -673,6 +743,34 @@
     },
     "%lld stretches": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@stretches@"
+          },
+          "substitutions": {
+            "stretches": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Abschnitt"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Abschnitte"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -700,33 +798,15 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "%lld times": {
+      "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%#@stretches@"
-          },
-          "substitutions": {
-            "stretches": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Abschnitt"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Abschnitte"
-                    }
-                  }
-                }
-              }
-            }
+            "value": "%lld-mal"
           }
         }
       }
@@ -833,6 +913,16 @@
         }
       }
     },
+    "%lld · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld · %2$@"
+          }
+        }
+      }
+    },
     "/KM": {
       "localizations": {
         "de": {
@@ -869,6 +959,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "10 km"
+          }
+        }
+      }
+    },
+    "10K: silver": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 km: Silber"
           }
         }
       }
@@ -913,6 +1013,16 @@
         }
       }
     },
+    "5K record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5-km-Rekord"
+          }
+        }
+      }
+    },
     "6 months": {
       "localizations": {
         "de": {
@@ -953,6 +1063,16 @@
         }
       }
     },
+    "A strong, steady month: 13 runs, almost every planned session done, and your weekly distance grew without big jumps. Your new 5K best shows the faster sessions are working, and your easy runs finally stayed easy, about 10 beats lower than in October. This month, keep the long run growing by a kilometer every second week and protect the easy days, especially after the Tuesday intervals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein starker, gleichmäßiger Monat: 13 Läufe, fast jedes geplante Training geschafft, und deine Wochenstrecke ist ohne große Sprünge gewachsen. Deine neue 5-km-Bestzeit zeigt, dass die schnellen Einheiten wirken, und deine lockeren Läufe waren endlich locker, etwa 10 Schläge tiefer als im Oktober. Diesen Monat: den langen Lauf alle zwei Wochen um einen Kilometer verlängern und die lockeren Tage schützen, besonders nach den Intervallen am Dienstag."
+          }
+        }
+      }
+    },
     "ABCD-EFGH": {
       "localizations": {
         "de": {
@@ -969,6 +1089,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "KI-Coach"
+          }
+        }
+      }
+    },
+    "About %@ km": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %@ km"
+          }
+        }
+      }
+    },
+    "About %@ km in %lld steps. The weekly update keeps your changes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %1$@ km in %2$lld Abschnitten. Die wöchentliche Anpassung behält deine Änderungen."
           }
         }
       }
@@ -993,12 +1133,52 @@
         }
       }
     },
+    "Add a single step": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einzelnen Abschnitt hinzufügen"
+          }
+        }
+      }
+    },
+    "Add a step here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitt hinzufügen"
+          }
+        }
+      }
+    },
+    "Add an Anthropic API key in Settings to talk to the coach. You can still edit the steps yourself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge in den Einstellungen einen Anthropic-API-Schlüssel hinzu, um mit dem Coach zu sprechen. Die Abschnitte kannst du auch selbst ändern."
+          }
+        }
+      }
+    },
     "Add friends": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Freunde hinzufügen"
+          }
+        }
+      }
+    },
+    "Add repeats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholungen hinzufügen"
           }
         }
       }
@@ -1103,6 +1283,16 @@
         }
       }
     },
+    "Average heart rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durchschnittspuls"
+          }
+        }
+      }
+    },
     "Average pace": {
       "localizations": {
         "de": {
@@ -1183,6 +1373,16 @@
         }
       }
     },
+    "Change with your coach": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Coach ändern"
+          }
+        }
+      }
+    },
     "Choose on the map": {
       "localizations": {
         "de": {
@@ -1253,6 +1453,16 @@
         }
       }
     },
+    "Climbed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhenmeter"
+          }
+        }
+      }
+    },
     "Climbs in your runs and your saved routes become segments by themselves. To time yourself on any other stretch, open a run and tap “Make a segment”.": {
       "localizations": {
         "de": {
@@ -1299,6 +1509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coach ist bereit (Schlüssel in der App enthalten)"
+          }
+        }
+      }
+    },
+    "Coach voice during runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme des Coaches beim Laufen"
           }
         }
       }
@@ -1503,6 +1723,16 @@
         }
       }
     },
+    "Each step of a session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden Abschnitt eines Trainings"
+          }
+        }
+      }
+    },
     "Each week it checks what you actually ran and adjusts the next weeks.": {
       "localizations": {
         "de": {
@@ -1529,6 +1759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Locker traben oder gehen"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
           }
         }
       }
@@ -1623,6 +1863,16 @@
         }
       }
     },
+    "Fast": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnell"
+          }
+        }
+      }
+    },
     "Fastest pace over 5 km or more": {
       "localizations": {
         "de": {
@@ -1633,12 +1883,32 @@
         }
       }
     },
+    "Fastest run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellster Lauf"
+          }
+        }
+      }
+    },
     "Find a loop": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Runde finden"
+          }
+        }
+      }
+    },
+    "Find a route for this run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route für diesen Lauf finden"
           }
         }
       }
@@ -1669,6 +1939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suche Routen"
+          }
+        }
+      }
+    },
+    "Finding routes that fit…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passende Routen werden gesucht…"
           }
         }
       }
@@ -1799,6 +2079,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Folgen dir: %@"
+          }
+        }
+      }
+    },
+    "For example: 1 km fast, 60 s pause, 2.5 km steady, 3 times, then cool down": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beispiel: 1 km schnell, 60 s Pause, 2,5 km zügig, 3-mal, dann auslaufen"
           }
         }
       }
@@ -2123,6 +2413,16 @@
         }
       }
     },
+    "Heart rate too high": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puls zu hoch"
+          }
+        }
+      }
+    },
     "Heavy legs two days after your longest run in weeks is normal, and a good sign the long run did its job.\n\nDo today's run, but make it truly easy: start at 6:30 /km or slower and only speed up if the legs loosen. If they still feel heavy after 15 minutes, cut it to 4 km and call it a win.\n\nReal warning signs are different: sharp or one-sided pain, or pain that gets worse as you run. If that happens, stop and rest.": {
       "localizations": {
         "de": {
@@ -2133,12 +2433,32 @@
         }
       }
     },
+    "Height": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe"
+          }
+        }
+      }
+    },
     "Hide start and finish": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Start und Ziel verbergen"
+          }
+        }
+      }
+    },
+    "Highlights": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhepunkte"
           }
         }
       }
@@ -2209,6 +2529,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ich bin kürzlich einen Wettkampf gelaufen"
+          }
+        }
+      }
+    },
+    "In %@ you ran": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im %@ bist du gelaufen:"
           }
         }
       }
@@ -2323,6 +2653,16 @@
         }
       }
     },
+    "Length by": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge nach"
+          }
+        }
+      }
+    },
     "Less": {
       "localizations": {
         "de": {
@@ -2339,6 +2679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lass einen Freund das mit der iPhone-Kamera scannen, oder schick den Code."
+          }
+        }
+      }
+    },
+    "Let's go": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los geht's"
           }
         }
       }
@@ -2399,6 +2749,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sieht sich deine Läufe und deinen Plan an …"
+          }
+        }
+      }
+    },
+    "Looking for about %@ km, %@ terrain, to suit %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesucht: etwa %1$@ km, Gelände %2$@, passend zu %3$@."
           }
         }
       }
@@ -2473,6 +2833,16 @@
         }
       }
     },
+    "Max heart rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximaler Puls"
+          }
+        }
+      }
+    },
     "Minute": {
       "localizations": {
         "de": {
@@ -2499,6 +2869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verpasst. Kein Problem: Der Plan berücksichtigt das nächste Woche."
+          }
+        }
+      }
+    },
+    "Monthly reviews": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatsbilanzen"
           }
         }
       }
@@ -2563,6 +2943,16 @@
         }
       }
     },
+    "New bests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Bestwerte"
+          }
+        }
+      }
+    },
     "New goal": {
       "localizations": {
         "de": {
@@ -2593,6 +2983,16 @@
         }
       }
     },
+    "New routes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Routen"
+          }
+        }
+      }
+    },
     "New segment": {
       "localizations": {
         "de": {
@@ -2619,6 +3019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Nächstes fragt dein iPhone, ob RunTrack Health und deinen Standort nutzen darf."
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach: %@"
           }
         }
       }
@@ -2773,6 +3183,16 @@
         }
       }
     },
+    "Once": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einmal"
+          }
+        }
+      }
+    },
     "Once connected, each run has an Upload to Strava button on its page.": {
       "localizations": {
         "de": {
@@ -2789,6 +3209,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur nötig, wenn Strava dein Konto ablehnt. Lege unter strava.com/settings/api eine Anwendung mit der Callback-Domain localhost an und trage hier ihre Client-ID und ihr Client-Secret ein. Eine Änderung trennt die Verbindung zu Strava."
+          }
+        }
+      }
+    },
+    "Or start it on your Apple Watch: it shows each step and its pace, follows the route, and the coach talks you through it in your earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder starte es auf der Apple Watch: Sie zeigt jeden Abschnitt mit Tempo, folgt der Route, und der Coach begleitet dich über die Kopfhörer."
           }
         }
       }
@@ -2819,6 +3249,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pace"
+          }
+        }
+      }
+    },
+    "Pace after each kilometer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo nach jedem Kilometer"
+          }
+        }
+      }
+    },
+    "Part": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teil"
           }
         }
       }
@@ -2879,6 +3329,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle einen Wettkampf und ein Datum. RunTrack sieht sich deine Läufe in Apple Health an, erkennt Stärken und Baustellen und baut einen Plan Woche für Woche bis zum Wettkampftag."
+          }
+        }
+      }
+    },
+    "Pick a route for this run and get turn-by-turn directions in your earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Route für diesen Lauf und hör jede Abzweigung in deinen Kopfhörern."
+          }
+        }
+      }
+    },
+    "Picked for this run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Lauf gewählt"
           }
         }
       }
@@ -3043,6 +3513,26 @@
         }
       }
     },
+    "Recovery": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erholung"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "Remove key": {
       "localizations": {
         "de": {
@@ -3089,6 +3579,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wdh. %lld von 3"
+          }
+        }
+      }
+    },
+    "Repeat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholung"
           }
         }
       }
@@ -3149,6 +3649,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route"
+          }
+        }
+      }
+    },
+    "Route for this run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route für diesen Lauf"
           }
         }
       }
@@ -3243,6 +3753,16 @@
         }
       }
     },
+    "Run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufen"
+          }
+        }
+      }
+    },
     "Run it": {
       "localizations": {
         "de": {
@@ -3289,6 +3809,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Route laufen"
+          }
+        }
+      }
+    },
+    "Run without the session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne das Training laufen"
           }
         }
       }
@@ -3473,6 +4003,16 @@
         }
       }
     },
+    "Session complete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training geschafft"
+          }
+        }
+      }
+    },
     "Session done": {
       "localizations": {
         "de": {
@@ -3643,6 +4183,16 @@
         }
       }
     },
+    "Start on iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem iPhone starten"
+          }
+        }
+      }
+    },
     "Start run": {
       "localizations": {
         "de": {
@@ -3679,6 +4229,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beginnt dort, wo du stehst"
+          }
+        }
+      }
+    },
+    "Step type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art des Abschnitts"
           }
         }
       }
@@ -3879,6 +4439,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf den neuen Start"
+          }
+        }
+      }
+    },
+    "Target %@ /km": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel %@ /km"
           }
         }
       }
@@ -4113,6 +4683,16 @@
         }
       }
     },
+    "Too fast or too slow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu schnell oder zu langsam"
+          }
+        }
+      }
+    },
     "Track every run": {
       "localizations": {
         "de": {
@@ -4173,6 +4753,16 @@
         }
       }
     },
+    "Unknown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannt"
+          }
+        }
+      }
+    },
     "Updated %@": {
       "localizations": {
         "de": {
@@ -4203,12 +4793,42 @@
         }
       }
     },
+    "Use estimate: %lld bpm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schätzung nehmen: %lld bpm"
+          }
+        }
+      }
+    },
+    "Use for this run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diesen Lauf nehmen"
+          }
+        }
+      }
+    },
     "Use these": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Diese verwenden"
+          }
+        }
+      }
+    },
+    "Use this session": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Training übernehmen"
           }
         }
       }
@@ -4283,6 +4903,16 @@
         }
       }
     },
+    "Week by week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woche für Woche"
+          }
+        }
+      }
+    },
     "Weekly distance": {
       "localizations": {
         "de": {
@@ -4349,6 +4979,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was Freunde sehen"
+          }
+        }
+      }
+    },
+    "What should change?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was soll sich ändern?"
           }
         }
       }
@@ -4473,6 +5113,26 @@
         }
       }
     },
+    "Your %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein %@"
+          }
+        }
+      }
+    },
+    "Your Watch and iPhone guide you along it with spoken turns when you start this session.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du dieses Training startest, führen dich Watch und iPhone mit gesprochenen Abbiegehinweisen."
+          }
+        }
+      }
+    },
     "Your coach": {
       "localizations": {
         "de": {
@@ -4503,12 +5163,62 @@
         }
       }
     },
+    "Your coach is working on it…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach arbeitet daran…"
+          }
+        }
+      }
+    },
+    "Your coach suggests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach schlägt vor"
+          }
+        }
+      }
+    },
+    "Your coach talks to you through your earbuds on the iPhone and the Watch. Heart rate cues keep easy runs below four fifths of your max heart rate; they need the Watch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach spricht über die Kopfhörer zu dir, auf dem iPhone und der Watch. Pulshinweise halten lockere Läufe unter vier Fünfteln deines maximalen Pulses; dafür braucht es die Watch."
+          }
+        }
+      }
+    },
     "Your data stays with you": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Deine Daten bleiben bei dir"
+          }
+        }
+      }
+    },
+    "Your favorite running day: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein liebster Lauftag: %@"
+          }
+        }
+      }
+    },
+    "Your first monthly review appears when this month is over.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine erste Monatsbilanz erscheint, wenn dieser Monat vorbei ist."
           }
         }
       }
@@ -4549,6 +5259,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Standort ist nicht verfügbar. Prüfe in den Einstellungen, ob RunTrack ihn nutzen darf."
+          }
+        }
+      }
+    },
+    "Your month in numbers, with your coach's review": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Monat in Zahlen, mit der Bilanz deines Coaches"
           }
         }
       }
@@ -4633,6 +5353,16 @@
         }
       }
     },
+    "Your saved routes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine gespeicherten Routen"
+          }
+        }
+      }
+    },
     "Your week": {
       "localizations": {
         "de": {
@@ -4689,6 +5419,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tag noch"
+          }
+        }
+      }
+    },
+    "days in a row": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tage am Stück"
           }
         }
       }
@@ -4893,6 +5633,16 @@
         }
       }
     },
+    "running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gelaufen"
+          }
+        }
+      }
+    },
     "terrain": {
       "localizations": {
         "de": {
@@ -4929,6 +5679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wochen"
+          }
+        }
+      }
+    },
+    "· now %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· jetzt %@"
           }
         }
       }

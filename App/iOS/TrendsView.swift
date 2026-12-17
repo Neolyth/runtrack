@@ -11,6 +11,7 @@ struct TrendsView: View {
     @State private var path = NavigationPath()
 
     private struct AllRuns: Hashable {}
+    private struct Reviews: Hashable {}
 
     enum Span: Int, CaseIterable, Identifiable {
         case quarter = 12, half = 26, year = 52
@@ -48,6 +49,29 @@ struct TrendsView: View {
                                 Text("All runs")
                                     .font(.headline)
                                 Text("\(health.runs.count) runs in Apple Health")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .card(padding: 12)
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink(value: Reviews()) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "sparkles.rectangle.stack.fill")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(width: 36, height: 36)
+                                .background(Theme.climb.gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Monthly reviews")
+                                    .font(.headline)
+                                Text("Your month in numbers, with your coach's review")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -139,6 +163,9 @@ struct TrendsView: View {
             }
             .navigationDestination(for: SegmentLink.self) { link in
                 SegmentDetailView(id: link.id)
+            }
+            .navigationDestination(for: Reviews.self) { _ in
+                MonthReviewList()
             }
             .navigationDestination(for: AllRuns.self) { _ in
                 HistoryView(embedded: true)
