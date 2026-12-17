@@ -11,8 +11,9 @@ xcrun simctl bootstatus "$IPHONE_UDID" -b
 xcrun simctl status_bar "$IPHONE_UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$IPHONE_UDID" "$APP" || exit 1
 
+LANG_ARGS=()  # set to (-AppleLanguages "(de)" -AppleLocale de_DE) for German screens
 shot() { # name, seconds to settle, screen
-  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" >/dev/null || return 1
+  xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" ${LANG_ARGS[@]+"${LANG_ARGS[@]}"} >/dev/null || return 1
   sleep "$2"
   xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
   # A busy simulator can take a while to draw the first frame. An almost empty
@@ -44,6 +45,18 @@ xcrun simctl ui "$IPHONE_UDID" appearance dark || true
 shot 8-home-dark 5 home
 shot 9-detail-dark 10 detail
 shot 19-plan-dark 8 plan
+xcrun simctl ui "$IPHONE_UDID" appearance light || true
+# A few screens in German.
+LANG_ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE)
+shot de-1-welcome 6 welcome
+shot de-2-home 8 home
+shot de-3-run-route 12 run-route
+shot de-4-detail 12 detail
+shot de-5-plan 8 plan
+shot de-6-session 8 session
+shot de-7-coach 6 coach
+shot de-8-goal 8 goal
+LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
 # The Watch app. Best effort: a failure here should not fail the build.
@@ -55,6 +68,11 @@ if [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-$screen.png" >/dev/null 2>&1 || true
+    done
+    for screen in start guided nav; do
+      xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" -AppleLanguages "(de)" -AppleLocale de_DE >/dev/null || true
+      sleep 6
+      xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-de-$screen.png" >/dev/null 2>&1 || true
     done
   fi
   xcrun simctl shutdown "$WATCH_UDID" || true
@@ -69,6 +87,6 @@ for report in ~/Library/Logs/DiagnosticReports/RunTrack*.ips; do
 done
 
 # Keep the iPhone files small enough to review quickly.
-for f in shots/[0-9]*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
+for f in shots/[0-9]*.png shots/de-*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
 ls -la shots
 [ -f shots/2-home.png ]
