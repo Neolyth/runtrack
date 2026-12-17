@@ -142,6 +142,28 @@ def check_app_record():
         fail(f"No app in App Store Connect uses bundle ID {BUNDLES[0][0]} yet. "
              "Create it under Apps > + > New App (see 'TestFlight' in README.md).")
     print(f"OK  App Store Connect app \"{apps[0]['attributes']['name']}\"")
+    return apps[0]["id"]
+
+
+def report_builds(app_id):
+    """Prints the latest builds and the TestFlight groups, to see why a build is not offered."""
+    res = call("GET", "/builds", query={"filter[app]": app_id, "sort": "-uploadedDate", "limit": "5",
+                                        "include": "buildBetaDetail,betaGroups"})
+    details = {i["id"]: i["attributes"] for i in res.get("included", []) if i["type"] == "buildBetaDetails"}
+    groups = {i["id"]: i["attributes"].get("name") for i in res.get("included", []) if i["type"] == "betaGroups"}
+    print("Latest builds:")
+    for b in res.get("data", []):
+        a = b["attributes"]
+        rel = b.get("relationships", {})
+        detail = details.get((rel.get("buildBetaDetail", {}).get("data") or {}).get("id"), {})
+        in_groups = [groups.get(g["id"], g["id"]) for g in (rel.get("betaGroups", {}).get("data") or [])]
+        print(f"  build {a.get('version')}: uploaded {a.get('uploadedDate')}, processing {a.get('processingState')}, "
+              f"expired {a.get('expired')}, encryption answer {a.get('usesNonExemptEncryption')}, "
+              f"internal {detail.get('internalBuildState')}, external {detail.get('externalBuildState')}, groups {in_groups}")
+    res = call("GET", f"/apps/{app_id}/betaGroups")
+    for g in res.get("data", []):
+        a = g["attributes"]
+        print(f"  group \"{a.get('name')}\": internal {a.get('isInternalGroup')}, all builds {a.get('hasAccessToAllBuilds')}")
 
 
 def create_certificate():
@@ -193,7 +215,11 @@ def team_id_from_profile(content):
 
 def cmd_check():
     ensure_bundles()
-    check_app_record()
+    app_id = check_app_record()
+    try:
+        report_builds(app_id)
+    except ApiError as e:
+        print(f"::warning::Could not list builds: {e}")
 
 
 def cmd_sign(out):
