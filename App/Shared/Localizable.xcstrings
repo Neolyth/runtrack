@@ -1,6 +1,66 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "\"A bit fast: 4 minutes 35 per kilometer. Ease off to about 4 minutes 55.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Etwas zu schnell: 4 Minuten 35 pro Kilometer. Geh runter auf etwa 4 Minuten 55.“"
+          }
+        }
+      }
+    },
+    "\"Consistent: you ran in 11 of the last 12 weeks.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Beständig: du bist in 11 der letzten 12 Wochen gelaufen.“"
+          }
+        }
+      }
+    },
+    "\"Easy runs too hard: your slow runs have almost the same heart rate as your fast ones.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Lockere Läufe zu hart: deine langsamen Läufe haben fast denselben Puls wie die schnellen.“"
+          }
+        }
+      }
+    },
+    "\"Heart rate 158, above your easy limit of 150. Slow down a little.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Puls 158, über deiner lockeren Grenze von 150. Etwas langsamer.“"
+          }
+        }
+      }
+    },
+    "\"Kilometer 3: 5 minutes 42. Average 5 minutes 45. 5 kilometers to go.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Kilometer 3: 5 Minuten 42. Schnitt 5 Minuten 45. Noch 5 Kilometer.“"
+          }
+        }
+      }
+    },
+    "\"Rep 2 of 3, 1 kilometer. Target pace about 4 minutes 55.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Wdh. 2 von 3, 1 Kilometer. Zieltempo etwa 4 Minuten 55.“"
+          }
+        }
+      }
+    },
     "%@ (from %@)": {
       "localizations": {
         "de": {
@@ -1013,6 +1073,16 @@
         }
       }
     },
+    "5 × 1 km at about your 5K pace, 2 min jog between.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 × 1 km etwa in deinem 5-km-Tempo, 2 min Trabpause."
+          }
+        }
+      }
+    },
     "5K record": {
       "localizations": {
         "de": {
@@ -1029,6 +1099,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "6 Monate"
+          }
+        }
+      }
+    },
+    "6 × 20 s quick, 60 s walk or jog between.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 × 20 s flott, dazwischen 60 s gehen oder traben."
+          }
+        }
+      }
+    },
+    "8 km: 4 easy, 2 steady, 2 strong.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 km: 4 locker, 2 zügig, 2 kräftig."
+          }
+        }
+      }
+    },
+    "85 and up: great fit. 70 to 84: good. 50 to 69: fair. Open the map to see the whole route, and tap places to make it pass them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab 85: passt sehr gut. 70 bis 84: gut. 50 bis 69: einigermaßen. Öffne die Karte, um die ganze Route zu sehen, und tippe Orte an, durch die sie führen soll."
           }
         }
       }
@@ -1099,6 +1199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "KI-Coach"
+          }
+        }
+      }
+    },
+    "About %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über %@"
           }
         }
       }
@@ -1233,6 +1343,16 @@
         }
       }
     },
+    "An easy run with a few 20-second fast, smooth bursts at the end. Not a sprint, just quick and relaxed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein lockerer Lauf mit ein paar schnellen, runden 20-Sekunden-Abschnitten am Ende. Kein Sprint, einfach flott und locker."
+          }
+        }
+      }
+    },
     "Anthropic API key": {
       "localizations": {
         "de": {
@@ -1309,6 +1429,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ø Pace"
+          }
+        }
+      }
+    },
+    "Before building your plan, the app and your coach look at your runs in Apple Health from the last 12 weeks. Runs saved twice by different apps count once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevor dein Plan entsteht, schauen sich die App und dein Coach deine Läufe der letzten 12 Wochen in Apple Health an. Läufe, die mehrere Apps gespeichert haben, zählen einmal."
           }
         }
       }
@@ -1493,6 +1623,16 @@
         }
       }
     },
+    "Close to the session's distance is best. A loop of half the length can be run twice.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am besten nah an der Strecke des Trainings. Eine Runde mit halber Länge kannst du zweimal laufen."
+          }
+        }
+      }
+    },
     "Coach": {
       "localizations": {
         "de": {
@@ -1523,12 +1663,42 @@
         }
       }
     },
+    "Coach voice": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme des Coaches"
+          }
+        }
+      }
+    },
     "Coach voice during runs": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Stimme des Coaches beim Laufen"
+          }
+        }
+      }
+    },
+    "Comfortably hard, about one hour's race effort.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angenehm hart, etwa die Anstrengung eines einstündigen Rennens."
+          }
+        }
+      }
+    },
+    "Comfortably hard: the fastest pace you could hold for about an hour. It raises the speed you can sustain.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angenehm hart: das schnellste Tempo, das du etwa eine Stunde halten könntest. Es hebt das Tempo, das du durchhältst."
           }
         }
       }
@@ -1703,6 +1873,16 @@
         }
       }
     },
+    "Distance keeps growing and one or two faster sessions come in, such as tempo runs and intervals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Strecke wächst weiter, und ein oder zwei schnellere Einheiten kommen dazu, etwa Tempoläufe und Intervalle."
+          }
+        }
+      }
+    },
     "Distance, pace and route on your iPhone or straight from your Apple Watch.": {
       "localizations": {
         "de": {
@@ -1729,6 +1909,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bergab hat dir %lld s pro km geschenkt. Im Flachen wäre dieselbe Anstrengung diese Pace gewesen."
+          }
+        }
+      }
+    },
+    "During a run your coach talks to you through your earbuds, on the iPhone and the Watch. Music gets quieter while it speaks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Laufen spricht dein Coach über die Kopfhörer zu dir, auf dem iPhone und der Watch. Die Musik wird dabei leiser."
+          }
+        }
+      }
+    },
+    "Each bar is one week of your plan. Its height shows the planned distance, its color the phase. The dot marks this week; faded bars are behind you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Balken ist eine Woche deines Plans. Die Höhe zeigt die geplante Strecke, die Farbe die Phase. Der Punkt markiert diese Woche; blasse Balken liegen hinter dir."
+          }
+        }
+      }
+    },
+    "Each kilometer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Kilometer"
+          }
+        }
+      }
+    },
+    "Each new step, its length and target pace, and a countdown before it ends.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder neue Abschnitt mit Länge und Zieltempo, und ein Countdown vor dem Ende."
+          }
+        }
+      }
+    },
+    "Each run in your plan has a job. Running it at the right effort matters more than the exact pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Lauf in deinem Plan hat eine Aufgabe. Die richtige Anstrengung zählt mehr als das genaue Tempo."
           }
         }
       }
@@ -1763,12 +1993,32 @@
         }
       }
     },
+    "Easy and long": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locker und lang"
+          }
+        }
+      }
+    },
     "Easy jog or walk": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Locker traben oder gehen"
+          }
+        }
+      }
+    },
+    "Easy run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockerer Lauf"
           }
         }
       }
@@ -1823,6 +2073,16 @@
         }
       }
     },
+    "Ending where you started is handy, especially when you run without your phone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Start anzukommen ist praktisch, besonders wenn du ohne Handy läufst."
+          }
+        }
+      }
+    },
     "Energy": {
       "localizations": {
         "de": {
@@ -1839,6 +2099,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gib den Freundescode ein oder füge die Nachricht ein, die du bekommen hast."
+          }
+        }
+      }
+    },
+    "Every fourth week is easier (\"recovery week\"): about a quarter less distance, so the work of the weeks before can sink in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede vierte Woche ist leichter („Erholungswoche“): etwa ein Viertel weniger Strecke, damit die Arbeit der Wochen davor wirken kann."
           }
         }
       }
@@ -1863,6 +2133,46 @@
         }
       }
     },
+    "Example week: 3 easy runs and a long run, all at a pace where you can talk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispielwoche: 3 lockere Läufe und ein langer Lauf, alle in einem Tempo, bei dem du dich unterhalten kannst."
+          }
+        }
+      }
+    },
+    "Example: 2 km warm up, 3 × 1.6 km at threshold pace, 1:30 jog between, cool down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiel: 2 km einlaufen, 3 × 1,6 km im Schwellentempo, 1:30 Trabpause, auslaufen."
+          }
+        }
+      }
+    },
+    "Example: a long run with the last 5 km at race pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiel: ein langer Lauf mit den letzten 5 km im Renntempo."
+          }
+        }
+      }
+    },
+    "Example: the long run drops from 18 to 12 km, with a few short fast stretches.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beispiel: der lange Lauf sinkt von 18 auf 12 km, mit ein paar kurzen schnellen Abschnitten."
+          }
+        }
+      }
+    },
     "Extra run": {
       "localizations": {
         "de": {
@@ -1879,6 +2189,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schnell"
+          }
+        }
+      }
+    },
+    "Fast repeat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Wiederholung"
+          }
+        }
+      }
+    },
+    "Fast sessions want flat ground to hold the pace. Long runs like gentle hills. Easy runs don't mind.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Einheiten brauchen flaches Gelände, um das Tempo zu halten. Lange Läufe mögen sanfte Hügel. Lockeren Läufen ist es egal."
           }
         }
       }
@@ -2003,6 +2333,16 @@
         }
       }
     },
+    "Focus areas": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerpunkte"
+          }
+        }
+      }
+    },
     "Follow": {
       "localizations": {
         "de": {
@@ -2109,6 +2449,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zum Beispiel: Anstieg zur Burg"
+          }
+        }
+      }
+    },
+    "For repeats, a long stretch without turns helps. Fewer turns are easier to follow.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Wiederholungen hilft ein langes Stück ohne Abzweigung. Weniger Abzweigungen sind leichter zu folgen."
           }
         }
       }
@@ -2413,6 +2763,26 @@
         }
       }
     },
+    "Hard repeats with easy jogs between. They make you faster and stronger at high effort.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harte Wiederholungen mit lockeren Trabpausen. Sie machen dich schneller und stärker bei hoher Belastung."
+          }
+        }
+      }
+    },
+    "Hard, about 5K race effort, in repeats of 2 to 5 minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hart, etwa 5-km-Wettkampfanstrengung, in Wiederholungen von 2 bis 5 Minuten."
+          }
+        }
+      }
+    },
     "Heart rate": {
       "localizations": {
         "de": {
@@ -2429,6 +2799,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puls zu hoch"
+          }
+        }
+      }
+    },
+    "Heat, hills, wind and tired legs make the same effort slower. On those days run by feel and heart rate, not by the watch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitze, Hügel, Wind und müde Beine machen dieselbe Anstrengung langsamer. An solchen Tagen nach Gefühl und Puls laufen, nicht nach der Uhr."
           }
         }
       }
@@ -2523,6 +2903,16 @@
         }
       }
     },
+    "How well a route fits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie gut eine Route passt"
+          }
+        }
+      }
+    },
     "I feel tired. Should I still run today?": {
       "localizations": {
         "de": {
@@ -2549,6 +2939,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Im %@ bist du gelaufen:"
+          }
+        }
+      }
+    },
+    "Interval": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervall"
+          }
+        }
+      }
+    },
+    "Intervals": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalle"
           }
         }
       }
@@ -2599,6 +3009,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kilometer"
+          }
+        }
+      }
+    },
+    "Kinds of runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arten von Läufen"
           }
         }
       }
@@ -2683,6 +3103,16 @@
         }
       }
     },
+    "Less distance, a little speed kept. Your body recovers and you arrive fresh.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger Strecke, etwas Tempo bleibt. Dein Körper erholt sich, und du gehst frisch an den Start."
+          }
+        }
+      }
+    },
     "Let a friend scan this with their iPhone camera, or send the code.": {
       "localizations": {
         "de": {
@@ -2719,6 +3149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Standortzugriff ist aus. Schalte ihn in den Einstellungen für RunTrack ein, um deine Strecke aufzuzeichnen."
+          }
+        }
+      }
+    },
+    "Long run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langer Lauf"
           }
         }
       }
@@ -2803,6 +3243,16 @@
         }
       }
     },
+    "Loop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runde"
+          }
+        }
+      }
+    },
     "Loop from here": {
       "localizations": {
         "de": {
@@ -2833,6 +3283,16 @@
         }
       }
     },
+    "Map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte"
+          }
+        }
+      }
+    },
     "Map changes also update the runs you shared in the last 30 days. Hide start and finish leaves out the first and last 300 m, so the map does not show where you live.": {
       "localizations": {
         "de": {
@@ -2853,12 +3313,32 @@
         }
       }
     },
+    "Marathon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marathon"
+          }
+        }
+      }
+    },
     "Max heart rate": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Maximaler Puls"
+          }
+        }
+      }
+    },
+    "Max heart rate: the highest your heart reaches in an all-out effort. The app estimates it from your age (208 − 0.7 × age) or your hardest runs. If you know yours from a test or a race, set it here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximaler Puls: der höchste Wert, den dein Herz bei voller Belastung erreicht. Die App schätzt ihn aus deinem Alter (208 − 0,7 × Alter) oder deinen härtesten Läufen. Kennst du deinen aus einem Test oder Wettkampf, stell ihn hier ein."
           }
         }
       }
@@ -2919,6 +3399,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meiste Höhenmeter in einem Lauf"
+          }
+        }
+      }
+    },
+    "Most of your running. A range on purpose: slower is fine.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Großteil deines Laufens. Bewusst ein Bereich: langsamer ist in Ordnung."
+          }
+        }
+      }
+    },
+    "Mostly easy running, a little more each week, with strides to stay quick on your feet. This builds the engine everything else depends on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor allem lockeres Laufen, jede Woche etwas mehr, dazu Steigerungsläufe für flinke Füße. So entsteht der Motor, auf dem alles andere aufbaut."
           }
         }
       }
@@ -3193,6 +3693,16 @@
         }
       }
     },
+    "On easy runs, when your heart rate stays above four fifths of your max for a while. Needs the Watch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei lockeren Läufen, wenn dein Puls eine Weile über vier Fünfteln deines Maximums bleibt. Braucht die Watch."
+          }
+        }
+      }
+    },
     "On your wrist": {
       "localizations": {
         "de": {
@@ -3403,6 +3913,16 @@
         }
       }
     },
+    "Plan through these places": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durch diese Orte planen"
+          }
+        }
+      }
+    },
     "Planned %@ with %@": {
       "localizations": {
         "de": {
@@ -3419,6 +3939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fortschritt"
+          }
+        }
+      }
+    },
+    "Quick and relaxed, for short repeats and strides.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flott und locker, für kurze Wiederholungen und Steigerungen."
           }
         }
       }
@@ -3459,6 +3989,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name des Wettkampfs (optional)"
+          }
+        }
+      }
+    },
+    "Race pace and progression": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renntempo und Steigerungslauf"
+          }
+        }
+      }
+    },
+    "Race time today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wettkampfzeit heute"
           }
         }
       }
@@ -3539,6 +4089,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erholung"
+          }
+        }
+      }
+    },
+    "Relaxed, conversational running. Most of your week. It builds endurance and helps you recover.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entspanntes Laufen, bei dem du plaudern kannst. Der größte Teil deiner Woche. Baut Ausdauer auf und hilft bei der Erholung."
           }
         }
       }
@@ -3629,6 +4189,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meinen Plan ersetzen"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
           }
         }
       }
@@ -3849,6 +4419,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "RunTrack braucht die Berechtigung, Aktivitäten hochzuladen. Verbinde dich erneut und lass das Häkchen gesetzt."
+          }
+        }
+      }
+    },
+    "Running at your goal pace, or getting faster through the run, so the race feels familiar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufen im Zieltempo oder im Verlauf schneller werden, damit sich der Wettkampf vertraut anfühlt."
           }
         }
       }
@@ -4113,6 +4693,16 @@
         }
       }
     },
+    "Short, easy runs and a shakeout the day before. Then race day.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurze, lockere Läufe und ein Auflockerungslauf am Vortag. Dann ist Wettkampftag."
+          }
+        }
+      }
+    },
     "Sign in to iCloud in the Settings app to share runs with friends.": {
       "localizations": {
         "de": {
@@ -4249,6 +4839,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beginnt dort, wo du stehst"
+          }
+        }
+      }
+    },
+    "Steady, for long stretches in long runs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zügig, für lange Abschnitte in langen Läufen."
           }
         }
       }
@@ -4393,6 +4993,26 @@
         }
       }
     },
+    "Strengths": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stärken"
+          }
+        }
+      }
+    },
+    "Strides": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steigerungen"
+          }
+        }
+      }
+    },
     "Sunday long run": {
       "localizations": {
         "de": {
@@ -4423,6 +5043,26 @@
         }
       }
     },
+    "Take water or a gel when it lasts over 75 minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm Wasser oder ein Gel mit, wenn er länger als 75 Minuten dauert."
+          }
+        }
+      }
+    },
+    "Tap a numbered pin to remove it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine nummerierte Nadel, um sie zu entfernen."
+          }
+        }
+      }
+    },
     "Tap again to move the pin.": {
       "localizations": {
         "de": {
@@ -4439,6 +5079,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf die Karte für Zwischenziele"
+          }
+        }
+      }
+    },
+    "Tap the map to add up to 3 places the route must pass, for example to take a path you like or avoid a busy road.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf die Karte, um bis zu 3 Orte festzulegen, durch die die Route führen soll, etwa einen Weg, den du magst, oder um eine laute Straße zu meiden."
           }
         }
       }
@@ -4479,6 +5129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zielzeit"
+          }
+        }
+      }
+    },
+    "Tempo and threshold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo und Schwelle"
           }
         }
       }
@@ -4543,6 +5203,16 @@
         }
       }
     },
+    "The hardest weeks: the longest long runs and sessions at race pace, so race day feels familiar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die härtesten Wochen: die längsten langen Läufe und Einheiten im Renntempo, damit sich der Wettkampf vertraut anfühlt."
+          }
+        }
+      }
+    },
     "The hills cost you %lld s per km. On flat ground the same effort would have been this fast.": {
       "localizations": {
         "de": {
@@ -4553,12 +5223,52 @@
         }
       }
     },
+    "The kilometer's time, your average pace, and how far is left. Quiet during fast repeats.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zeit des Kilometers, dein Durchschnittstempo und wie weit es noch ist. Still während schneller Wiederholungen."
+          }
+        }
+      }
+    },
+    "The longest run of the week at an easy pace. It teaches your body to keep going.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der längste Lauf der Woche, in lockerem Tempo. Er bringt deinem Körper bei, durchzuhalten."
+          }
+        }
+      }
+    },
+    "The plan checks itself every week and after every run, and adjusts the weeks ahead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan prüft sich jede Woche und nach jedem Lauf und passt die kommenden Wochen an."
+          }
+        }
+      }
+    },
     "The ring on the home screen fills up as you get closer to this distance each week.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Der Ring auf der Übersicht füllt sich jede Woche, je näher du dieser Distanz kommst."
+          }
+        }
+      }
+    },
+    "The score out of 100 compares the route with the session you picked it for.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Punktzahl bis 100 vergleicht die Route mit dem Training, für das du sie wählst."
           }
         }
       }
@@ -4619,6 +5329,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Woche"
+          }
+        }
+      }
+    },
+    "Threshold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwelle"
           }
         }
       }
@@ -4729,6 +5449,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Für einen Wettkampf trainieren"
+          }
+        }
+      }
+    },
+    "Training phases": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsphasen"
           }
         }
       }
@@ -4893,6 +5623,16 @@
         }
       }
     },
+    "Warm up and cool down are easy jogging. You can change any session's steps with Edit, or ask your coach.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einlaufen und Auslaufen sind lockeres Traben. Die Abschnitte jedes Trainings kannst du mit Bearbeiten ändern oder deinen Coach fragen."
+          }
+        }
+      }
+    },
     "Week": {
       "localizations": {
         "de": {
@@ -4993,6 +5733,16 @@
         }
       }
     },
+    "What already works, so the plan builds on it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was schon gut läuft, damit der Plan darauf aufbaut."
+          }
+        }
+      }
+    },
     "What friends see": {
       "localizations": {
         "de": {
@@ -5009,6 +5759,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was soll sich ändern?"
+          }
+        }
+      }
+    },
+    "What the plan works on, such as endurance, easy runs that are too fast, or a big jump in distance.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woran der Plan arbeitet, etwa Ausdauer, zu schnelle lockere Läufe oder ein großer Sprung in der Strecke."
+          }
+        }
+      }
+    },
+    "What your recent runs predict for the race distance now. Training should bring it down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was deine letzten Läufe heute für die Wettkampfstrecke vorhersagen. Das Training soll die Zeit senken."
+          }
+        }
+      }
+    },
+    "When you are clearly faster or slower than the step's target, and when you're back on pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du deutlich schneller oder langsamer als das Ziel des Abschnitts bist, und wenn du wieder im Tempo bist."
           }
         }
       }
@@ -5079,6 +5859,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Du"
+          }
+        }
+      }
+    },
+    "You can say a few words, but not chat.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein paar Worte gehen, plaudern nicht."
+          }
+        }
+      }
+    },
+    "You can speak full sentences. If not, slow down, even on hills.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst ganze Sätze sprechen. Wenn nicht, langsamer, auch bergauf."
           }
         }
       }
@@ -5309,6 +6109,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine eigene Strava-API-Anwendung"
+          }
+        }
+      }
+    },
+    "Your paces": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Tempos"
+          }
+        }
+      }
+    },
+    "Your paces come from your fitness score (VDOT, by the coach Jack Daniels), estimated from your best recent runs. When you get faster, the plan updates them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Tempos kommen von deinem Fitnesswert (VDOT, nach dem Trainer Jack Daniels), geschätzt aus deinen besten letzten Läufen. Wirst du schneller, passt der Plan sie an."
           }
         }
       }

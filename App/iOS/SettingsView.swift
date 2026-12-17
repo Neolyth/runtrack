@@ -173,7 +173,11 @@ struct SettingsView: View {
                         Button("Use estimate: \(Int(estimate)) bpm") { maxHeartRate = estimate }
                     }
                 } header: {
-                    Text("Coach voice during runs")
+                    HStack {
+                        Text("Coach voice during runs")
+                        Spacer()
+                        InfoButton(topic: .voice)
+                    }
                 } footer: {
                     Text("Your coach talks to you through your earbuds on the iPhone and the Watch. Heart rate cues keep easy runs below four fifths of your max heart rate; they need the Watch.")
                 }

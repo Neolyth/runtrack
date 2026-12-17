@@ -310,13 +310,22 @@ private struct PhaseStrip: View {
                         + Text(week.phase.name).foregroundStyle(week.phase.tint).bold()
                 }
                 Spacer()
+                InfoButton(topic: .phases)
+            }
+            .font(.caption)
+            // What the colors mean.
+            HStack(spacing: 12) {
                 ForEach([PlanPhase.base, .build, .peak, .taper], id: \.self) { phase in
                     if plan.weeks.contains(where: { $0.phase == phase }) {
-                        Circle().fill(phase.tint).frame(width: 7, height: 7)
+                        HStack(spacing: 4) {
+                            Circle().fill(phase.tint).frame(width: 7, height: 7)
+                            Text(phase.name).lineLimit(1)
+                        }
                     }
                 }
             }
-            .font(.caption)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
             if let current, let week = plan.weeks.first(where: { $0.number == current }) {
                 Text(week.phase.purpose)
                     .font(.footnote)
@@ -512,7 +521,11 @@ private struct AssessmentCard: View {
     var body: some View {
         let a = plan.assessment
         VStack(alignment: .leading, spacing: 14) {
-            Text("Where you're at").font(.headline)
+            HStack {
+                Text("Where you're at").font(.headline)
+                Spacer()
+                InfoButton(topic: .assessment)
+            }
             HStack(alignment: .top, spacing: 8) {
                 Metric(value: String(format: "%.0f", a.weeklyKmLast4), label: String(localized: "km / week"))
                 Metric(value: String(format: "%.1f", locale: Locale.current, a.longestRunKm), label: String(localized: "longest km"))
