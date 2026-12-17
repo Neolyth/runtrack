@@ -10,6 +10,8 @@ final class HealthService: ObservableObject {
     @Published private(set) var runs: [RunSummary] = []
     @Published private(set) var isLoading = false
     @Published private(set) var lastError: String?
+    /// The same run found more than once (Watch, Strava, Runna...), merged into one in `runs`.
+    @Published private(set) var duplicates: [DuplicateGroup] = []
 
     private let store = HKHealthStore()
     private var workoutsByID: [UUID: HKWorkout] = [:]
@@ -55,7 +57,9 @@ final class HealthService: ObservableObject {
         do {
             let workouts = try await descriptor.result(for: store)
             workoutsByID = Dictionary(workouts.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
-            runs = workouts.map(Self.summary)
+            let merged = RunStats.mergeDuplicates(workouts.map(Self.summary))
+            runs = merged.runs
+            duplicates = merged.duplicates
             lastError = nil
         } catch {
             lastError = error.localizedDescription

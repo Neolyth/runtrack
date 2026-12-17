@@ -9,9 +9,16 @@ final class PlanStore: ObservableObject {
     @Published private(set) var chat: [CoachMessage] = []
     @Published private(set) var isCoachThinking = false
     @Published private(set) var isReviewing = false
+    /// The coach is checking the runs before a new plan is built.
+    @Published private(set) var isPreparing = false
+    /// The coach is writing its follow-up on the latest run.
+    @Published private(set) var isFollowingUp = false
     @Published var coachError: String?
+    /// The plan was made by an earlier version, before runs were checked for double entries.
+    @Published private(set) var builtBeforeDataCheck = false
     @Published private(set) var hasCoachKey = CoachService.apiKey != nil
 
+    private static let dataCheckKey = "planBuiltWithDataCheck"
     private let planURL: URL
     private let chatURL: URL
 
@@ -30,28 +37,91 @@ final class PlanStore: ObservableObject {
         }
         plan = Self.load(TrainingPlan.self, from: planURL)
         chat = Self.load([CoachMessage].self, from: chatURL) ?? []
+        builtBeforeDataCheck = plan != nil && !UserDefaults.standard.bool(forKey: Self.dataCheckKey)
         syncWatch()
     }
 
     // MARK: Plan
 
-    func createPlan(goal: TrainingGoal, runs: [RunSummary]) {
-        plan = PlanGenerator.makePlan(goal: goal, runs: runs, now: Date())
+    /// Builds a new plan. With a coach key, the coach first checks the runs for problems
+    /// (copies the app missed, walks logged as runs, GPS errors) and sets the starting point.
+    func createPlan(goal: TrainingGoal, runs: [RunSummary], duplicates: [DuplicateGroup]) {
+        guard !isPreparing else { return }
         chat = []
-        save()
-        Task { await reviewPlan(runs: runs) }
+        Task { await buildPlan(goal: goal, runs: runs, duplicates: duplicates) }
     }
 
-    /// Weekly adaptation, run whenever new runs arrive from Health.
+    private func buildPlan(goal: TrainingGoal, runs: [RunSummary], duplicates: [DuplicateGroup]) async {
+        isPreparing = true
+        defer { isPreparing = false }
+        let now = Date()
+        let merged = duplicates.reduce(0) { $0 + $1.dropped.count }
+        var calibration: PlanCalibration?
+        if CoachService.apiKey != nil {
+            let raw = FitnessAssessor.assess(runs: runs, goal: goal, now: now, duplicatesMerged: merged)
+            let context = Coach.dataContext(runs: runs, duplicates: duplicates, goal: goal, assessment: raw, now: now)
+            do {
+                calibration = try await CoachService.calibrate(context: context)
+                coachError = nil
+            } catch {
+                coachError = String(localized: "The coach could not check your runs, so the plan uses the app's own numbers. (\(error.localizedDescription))")
+            }
+        }
+        plan = PlanGenerator.makePlan(goal: goal, runs: runs, now: now, duplicatesMerged: merged, calibration: calibration)
+        builtBeforeDataCheck = false
+        UserDefaults.standard.set(true, forKey: Self.dataCheckKey)
+        save()
+        await reviewPlan(runs: runs)
+    }
+
+    /// Runs whenever runs arrive from Health: the weekly check, a reaction to each new run,
+    /// moving a missed key session, and the coach's follow-up on the latest run.
     func refresh(runs: [RunSummary]) {
-        guard let plan, !AppMode.isDemo else { return }
-        let adapted = PlanGenerator.adapt(plan, runs: runs, now: Date())
-        if adapted != plan {
-            self.plan = adapted
+        guard var current = plan, !AppMode.isDemo, !isPreparing else { return }
+        let now = Date()
+        current = PlanGenerator.adapt(current, runs: runs, now: now)
+        var latest: (run: RunSummary, session: PlannedSession?, notes: [String])?
+        for run in PlanGenerator.unreviewedRuns(in: current, runs: runs, now: now) {
+            let statuses = current.statuses(runs: runs, now: now)
+            let session = current.allSessions.first { statuses[$0.id]?.run?.id == run.id }
+            let result = PlanGenerator.react(current, to: run, runs: runs, now: now)
+            current = result.plan
+            latest = (run, session, result.notes)
+        }
+        current = PlanGenerator.rescheduleMissed(current, runs: runs, now: now).plan
+        if current != plan {
+            plan = current
             save()
         } else {
             syncWatch()
         }
+        // Only follow up on a run from the last two days, not on a pile found after a long break.
+        if let latest, now.timeIntervalSince(latest.run.startDate) < 2 * 86_400 {
+            Task { await followUp(on: latest.run, session: latest.session, changes: latest.notes, runs: runs) }
+        }
+    }
+
+    /// The coach's words on a run that just came in, also added to the chat.
+    func followUp(on run: RunSummary, session: PlannedSession?, changes: [String], runs: [RunSummary]) async {
+        guard let current = plan else { return }
+        var text = changes.joined(separator: " ")
+        if CoachService.apiKey != nil {
+            isFollowingUp = true
+            defer { isFollowingUp = false }
+            do {
+                let context = Coach.context(plan: current, runs: runs, now: Date())
+                let request = Coach.runFeedbackRequest(run: run, session: session, changes: changes)
+                text = try await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: request)])
+            } catch {
+                coachError = error.localizedDescription
+            }
+        }
+        guard !text.isEmpty else { return }
+        plan?.lastRunFeedback = RunFeedback(runID: run.id, date: Date(), text: text)
+        let title = session?.title ?? String(localized: "Extra run")
+        chat.append(CoachMessage(role: .user, text: "\(title): \(RunFormat.kilometersShort(run.distanceMeters)) km, \(RunFormat.pace(run.pace)) /km"))
+        chat.append(CoachMessage(role: .assistant, text: text))
+        save()
     }
 
     func endPlan() {

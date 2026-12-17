@@ -290,4 +290,87 @@ final class TrainingPlanTests: XCTestCase {
         XCTAssertFalse(watch.sessions.isEmpty)
         XCTAssertTrue(watch.sessions.allSatisfy { $0.date < now.addingTimeInterval(15 * 86_400) })
     }
+
+    // MARK: Duplicates, calibration and reacting to each run
+
+    func testDuplicatesDoNotDoubleTheVolume() {
+        let now = date(2026, 12, 9)
+        let goal = TrainingGoal(distance: .half, raceDate: date(2027, 5, 16))
+        let runs = history(endingBefore: now)
+        let copies = runs.map { RunSummary(id: UUID(), startDate: $0.startDate.addingTimeInterval(20), duration: $0.duration, distanceMeters: $0.distanceMeters, sourceName: "Strava") }
+        let clean = FitnessAssessor.assess(runs: runs, goal: goal, now: now, calendar: calendar)
+        let doubled = FitnessAssessor.assess(runs: runs + copies, goal: goal, now: now, calendar: calendar, duplicatesMerged: copies.count)
+        XCTAssertEqual(doubled.weeklyKmLast4, clean.weeklyKmLast4, accuracy: 0.01)
+        XCTAssertTrue(doubled.has(.data))
+    }
+
+    func testCalibrationOverridesTheStartingPoint() {
+        let now = date(2026, 12, 9)
+        let goal = TrainingGoal(distance: .half, raceDate: date(2027, 5, 16), runsPerWeek: 4)
+        let calibration = PlanCalibration(weeklyKm: 13, longestRunKm: 6, vdot: 38, dataIssues: ["Two runs on 1 Dec were the same run."])
+        let plan = PlanGenerator.makePlan(goal: goal, runs: history(endingBefore: now), now: now, calendar: calendar, calibration: calibration)
+        XCTAssertEqual(plan.assessment.weeklyKmLast4, 13)
+        XCTAssertEqual(plan.assessment.vdot, 38)
+        XCTAssertEqual(plan.paces.vdot, 38)
+        XCTAssertTrue(plan.assessment.findings.first { $0.area == .data }?.detail.contains("same run") ?? false)
+        XCTAssertTrue(plan.assessment.has(.endurance)) // 6 km is short for a half
+        XCTAssertLessThan(plan.weeks[1].plannedKm, 20)
+    }
+
+    func testReactingToALongRunShortensTheNextEasyRun() {
+        let now = date(2026, 12, 7, hour: 6) // Monday
+        let goal = TrainingGoal(distance: .half, raceDate: date(2027, 5, 16), runsPerWeek: 4, longRunWeekday: 1)
+        let plan = PlanGenerator.makePlan(goal: goal, runs: history(endingBefore: now), now: now, calendar: calendar)
+        let week = plan.weeks[0].sessions // Tue, Wed, Fri, Sun
+        let tuesday = week[0]
+        let run = RunSummary(id: UUID(), startDate: tuesday.date.addingTimeInterval(18 * 3600), duration: (tuesday.distanceKm + 4) * 420, distanceMeters: (tuesday.distanceKm + 4) * 1000)
+        let later = tuesday.date.addingTimeInterval(20 * 3600)
+        XCTAssertEqual(PlanGenerator.unreviewedRuns(in: plan, runs: [run], now: later).map(\.id), [run.id])
+        let result = PlanGenerator.react(plan, to: run, runs: [run], now: later, calendar: calendar)
+        XCTAssertEqual(result.notes.count, 1, "\(result.notes)")
+        XCTAssertLessThan(result.plan.weeks[0].sessions[1].distanceKm, week[1].distanceKm)
+        XCTAssertEqual(result.plan.weeks[0].sessions[1].id, week[1].id)
+        XCTAssertTrue(PlanGenerator.unreviewedRuns(in: result.plan, runs: [run], now: later).isEmpty)
+    }
+
+    func testMissedKeySessionMovesToALaterEasyDay() {
+        let now = date(2026, 12, 7, hour: 6)
+        let goal = TrainingGoal(distance: .tenK, raceDate: date(2027, 1, 31), runsPerWeek: 4, longRunWeekday: 1)
+        let plan = PlanGenerator.makePlan(goal: goal, runs: history(endingBefore: now), now: now, calendar: calendar)
+        guard let w = plan.weeks.firstIndex(where: { $0.sessions.first?.kind.isQuality == true }) else { return XCTFail("no week starting with a quality session") }
+        let key = plan.weeks[w].sessions[0]
+        let wednesdayEvening = calendar.date(byAdding: .day, value: 1, to: key.date)!.addingTimeInterval(20 * 3600)
+        let result = PlanGenerator.rescheduleMissed(plan, runs: [], now: wednesdayEvening, calendar: calendar)
+        XCTAssertEqual(result.notes.count, 1, "\(plan.weeks[w].sessions.map(\.title))")
+        let moved = result.plan.weeks[w].sessions.first { $0.id == key.id }!
+        XCTAssertGreaterThan(moved.date, wednesdayEvening)
+        XCTAssertEqual(result.plan.weeks[w].sessions.count, plan.weeks[w].sessions.count - 1)
+        // Running it again changes nothing more.
+        XCTAssertTrue(PlanGenerator.rescheduleMissed(result.plan, runs: [], now: wednesdayEvening, calendar: calendar).notes.isEmpty)
+    }
+
+    func testStructuredRequestAndCalibrationParsing() throws {
+        let body = try Coach.requestBody(context: "facts", conversation: [CoachMessage(role: .user, text: "Check")],
+                                         replyLanguage: "German", schema: Coach.calibrationSchema)
+        let json = try JSONSerialization.jsonObject(with: body) as! [String: Any]
+        let config = json["output_config"] as! [String: Any]
+        XCTAssertEqual((config["format"] as? [String: Any])?["type"] as? String, "json_schema")
+        let content = (json["messages"] as! [[String: Any]])[0]["content"] as! String
+        XCTAssertTrue(content.hasSuffix("(Please answer in German.)"))
+        let parsed = try Coach.parseCalibration(#"{"weeklyKm": 21.5, "longestRunKm": 12, "vdot": 0, "dataIssues": ["Strava and Runna copies."]}"#)
+        XCTAssertEqual(parsed, PlanCalibration(weeklyKm: 21.5, longestRunKm: 12, vdot: 0, dataIssues: ["Strava and Runna copies."]))
+        // Old saved plans without the new fields still load.
+        let now = date(2026, 12, 9)
+        var plan = PlanGenerator.makePlan(goal: TrainingGoal(distance: .fiveK, raceDate: date(2027, 3, 1)), runs: [], now: now, calendar: calendar)
+        plan.reviewedRunIDs = nil
+        plan.calibration = nil
+        let data = try JSONEncoder().encode(plan)
+        var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        var assessment = object["assessment"] as! [String: Any]
+        assessment.removeValue(forKey: "duplicatesMerged")
+        assessment.removeValue(forKey: "calibrated")
+        object["assessment"] = assessment
+        let old = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertNoThrow(try JSONDecoder().decode(TrainingPlan.self, from: old))
+    }
 }

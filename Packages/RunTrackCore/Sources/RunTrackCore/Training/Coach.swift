@@ -129,18 +129,28 @@ public enum Coach {
     """
 
     /// The body of a Messages API request.
-    public static func requestBody(context: String, conversation: [CoachMessage], maxTokens: Int = 4000) throws -> Data {
+    /// `replyLanguage` is the language name the runner reads, such as "German"; `schema`
+    /// asks for JSON matching it instead of prose.
+    public static func requestBody(context: String, conversation: [CoachMessage], maxTokens: Int = 4000,
+                                   replyLanguage: String? = nil, schema: [String: Any]? = nil) throws -> Data {
         var messages: [[String: Any]] = []
         for (index, message) in conversation.enumerated() {
             // The facts go in front of the first question, so the system prompt stays the same for caching.
-            let text = index == 0 ? "Here is my training data.\n\n\(context)\n\n\(message.text)" : message.text
+            var text = index == 0 ? "Here is my training data.\n\n\(context)\n\n\(message.text)" : message.text
+            if index == conversation.count - 1, message.role == .user, let language = replyLanguage, !language.hasPrefix("English") {
+                text += "\n\n(Please answer in \(language).)"
+            }
             messages.append(["role": message.role.rawValue, "content": text])
+        }
+        var outputConfig: [String: Any] = ["effort": "medium"]
+        if let schema {
+            outputConfig["format"] = ["type": "json_schema", "schema": schema]
         }
         let body: [String: Any] = [
             "model": model,
             "max_tokens": maxTokens,
             "system": systemPrompt,
-            "output_config": ["effort": "medium"],
+            "output_config": outputConfig,
             "fallbacks": "default",
             "messages": messages,
         ]
@@ -172,6 +182,92 @@ public enum Coach {
         let text = blocks.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined()
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw ResponseError.empty }
+        return text
+    }
+
+    // MARK: Checking the data before a plan
+
+    /// Every run of the last 12 weeks with its app and times, and the copies already merged,
+    /// so the coach can spot what the numbers alone hide.
+    public static func dataContext(runs: [RunSummary], duplicates: [DuplicateGroup], goal: TrainingGoal,
+                                   assessment: FitnessAssessment, now: Date, calendar: Calendar = .current) -> String {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "EEE d MMM HH:mm"
+        let recent = runs.filter { now.timeIntervalSince($0.startDate) < 84 * 86_400 && $0.startDate <= now }.sorted { $0.startDate < $1.startDate }
+        var lines: [String] = []
+        lines.append("Goal: \(goal.distance.name) on \(f.string(from: goal.raceDate))" + (goal.targetTime.map { ", target \(RunFormat.duration($0))" } ?? "") + ", \(goal.runsPerWeek) runs a week.")
+        if let meters = goal.recentRaceMeters, let seconds = goal.recentRaceSeconds {
+            lines.append("Runner's recent race: \(RunFormat.kilometersShort(meters)) km in \(RunFormat.duration(seconds)).")
+        }
+        lines.append("App's numbers: \(f1(assessment.weeklyKmLast4)) km/week (last 4 weeks), longest run \(f1(assessment.longestRunKm)) km (last 8 weeks), VDOT \(assessment.vdot.map(f1) ?? "unknown").")
+        lines.append("")
+        lines.append("Runs in Apple Health, last 12 weeks, after merging duplicates (start, km, moving time, pace, avg HR, app):")
+        for run in recent {
+            lines.append("- \(f.string(from: run.startDate)): \(RunFormat.kilometersShort(run.distanceMeters)) km, \(RunFormat.duration(run.duration)), \(RunFormat.pace(run.pace)) /km, " +
+                         "\(run.averageHeartRate.map { "\(Int($0)) bpm" } ?? "no HR"), \(run.sourceName.isEmpty ? "unknown app" : run.sourceName)")
+        }
+        if !duplicates.isEmpty {
+            lines.append("")
+            lines.append("Already merged by the app (same run from several apps, one copy kept):")
+            for group in duplicates.prefix(30) {
+                lines.append("- \(f.string(from: group.kept.startDate)) \(RunFormat.kilometersShort(group.kept.distanceMeters)) km kept from \(group.kept.sourceName); dropped " +
+                             group.dropped.map { "\($0.sourceName) \(RunFormat.kilometersShort($0.distanceMeters)) km" }.joined(separator: ", "))
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    public static let calibrationRequest = """
+    Before the app builds my plan, check my running data. Apple Health often holds the same run more than once \
+    (from the Watch, Strava, Runna and others). The app already merged the copies it found, listed above. Look for \
+    remaining problems: the same run counted twice (overlapping times, similar distance), walks, hikes or rides \
+    logged as runs, GPS errors (impossible paces or distances), treadmill runs with wrong distances, and long gaps.
+    Then give the starting point the plan should use, based only on the runs you trust:
+    - weeklyKm: my real average weekly distance over the last 4 weeks
+    - longestRunKm: my longest trustworthy run of the last 8 weeks
+    - vdot: a Jack Daniels VDOT estimate from my best trustworthy effort (treat training runs as slightly below \
+    race effort), or 0 to keep the app's value
+    - dataIssues: what you found, as short sentences written to me (empty list if the data looks right)
+    """
+
+    public static let calibrationSchema: [String: Any] = [
+        "type": "object",
+        "properties": [
+            "weeklyKm": ["type": "number", "description": "Average weekly km over the last 4 weeks, trusted runs only"],
+            "longestRunKm": ["type": "number", "description": "Longest trusted run of the last 8 weeks, km"],
+            "vdot": ["type": "number", "description": "VDOT estimate, or 0 to keep the app's"],
+            "dataIssues": ["type": "array", "items": ["type": "string"], "description": "Problems found, short sentences to the runner"],
+        ],
+        "required": ["weeklyKm", "longestRunKm", "vdot", "dataIssues"],
+        "additionalProperties": false,
+    ]
+
+    public static func parseCalibration(_ text: String) throws -> PlanCalibration {
+        // Tolerate a stray code fence around the JSON.
+        var json = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let start = json.firstIndex(of: "{"), let end = json.lastIndex(of: "}") { json = String(json[start...end]) }
+        return try JSONDecoder().decode(PlanCalibration.self, from: Data(json.utf8))
+    }
+
+    // MARK: After a run
+
+    /// Asks for the coach's follow-up on a run that just came in.
+    public static func runFeedbackRequest(run: RunSummary, session: PlannedSession?, changes: [String]) -> String {
+        var text = "I just finished a run: \(RunFormat.kilometersShort(run.distanceMeters)) km in \(RunFormat.duration(run.duration)) (\(RunFormat.pace(run.pace)) /km"
+        if let hr = run.averageHeartRate { text += ", average heart rate \(Int(hr))" }
+        text += "). "
+        if let session {
+            text += "It was planned as: \(session.title), \(session.summary). "
+        } else {
+            text += "It was not in the plan. "
+        }
+        if !changes.isEmpty {
+            text += "The app made these changes after it: " + changes.joined(separator: " ") + " "
+        }
+        text += "Give me your follow-up in about 80 words: how it went against the plan, what it means for my next sessions, and one tip."
         return text
     }
 

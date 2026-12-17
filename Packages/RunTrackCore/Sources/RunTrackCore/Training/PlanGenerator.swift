@@ -6,8 +6,10 @@ public enum PlanGenerator {
     /// Longest plan built. A race further away gets a longer base phase up to this.
     static let maxWeeks = 30
 
-    public static func makePlan(goal: TrainingGoal, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> TrainingPlan {
-        let assessment = FitnessAssessor.assess(runs: runs, goal: goal, now: now, calendar: calendar)
+    public static func makePlan(goal: TrainingGoal, runs: [RunSummary], now: Date, calendar: Calendar = .current,
+                                duplicatesMerged: Int = 0, calibration: PlanCalibration? = nil) -> TrainingPlan {
+        let assessment = FitnessAssessor.assess(runs: runs, goal: goal, now: now, calendar: calendar,
+                                                duplicatesMerged: duplicatesMerged, calibration: calibration)
         let paces = TrainingPaces(vdot: assessment.planningVDOT, raceMeters: goal.distance.meters, targetTime: goal.targetTime)
         let starts = weekStarts(from: now, to: goal.raceDate, calendar: calendar)
         let layout = phases(weeks: starts.count, distance: goal.distance)
@@ -18,7 +20,8 @@ public enum PlanGenerator {
             peakSoFarKm: baseline.km, peakSoFarLong: baseline.long, earliest: now, calendar: calendar
         )
         return TrainingPlan(id: UUID(), goal: goal, createdAt: now, assessment: assessment, paces: paces,
-                            weeks: weeks, adjustments: [], lastAdaptedWeek: starts.first, coachNote: nil)
+                            weeks: weeks, adjustments: [], lastAdaptedWeek: starts.first, coachNote: nil,
+                            calibration: calibration, reviewedRunIDs: runs.map(\.id), lastRunFeedback: nil)
     }
 
     // MARK: Layout

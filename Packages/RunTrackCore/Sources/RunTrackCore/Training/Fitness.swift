@@ -96,7 +96,7 @@ public struct TrainingPaces: Codable, Equatable, Sendable {
 /// Something the assessment noticed: a strength to keep, or an area to work on.
 public struct Finding: Codable, Equatable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable { case strength, focus }
-    public enum Area: String, Codable, Sendable { case volume, endurance, consistency, speed, easyEffort, trend, goal, start }
+    public enum Area: String, Codable, Sendable { case volume, endurance, consistency, speed, easyEffort, trend, goal, start, data }
 
     public var kind: Kind
     public var area: Area
@@ -104,6 +104,26 @@ public struct Finding: Codable, Equatable, Sendable, Identifiable {
     public var detail: String
 
     public var id: String { kind.rawValue + area.rawValue }
+}
+
+/// The coach's check of the data before a plan is built: problems it found in the runs
+/// (duplicates, GPS glitches, walks logged as runs) and the starting point it recommends.
+public struct PlanCalibration: Codable, Equatable, Sendable {
+    /// Weekly distance the plan should start from, in km.
+    public var weeklyKm: Double
+    /// The longest run the runner can be counted on for today, in km.
+    public var longestRunKm: Double
+    /// Fitness estimate, or 0 when the coach sees no reason to change the app's.
+    public var vdot: Double
+    /// Problems found in the data, one sentence each. Empty when the data looks right.
+    public var dataIssues: [String]
+
+    public init(weeklyKm: Double, longestRunKm: Double, vdot: Double, dataIssues: [String]) {
+        self.weeklyKm = weeklyKm
+        self.longestRunKm = longestRunKm
+        self.vdot = vdot
+        self.dataIssues = dataIssues
+    }
 }
 
 /// Where the runner is at today, worked out from their runs in Apple Health.
@@ -128,6 +148,11 @@ public struct FitnessAssessment: Codable, Equatable, Sendable {
     /// Predicted time for the goal race at today's fitness, in seconds.
     public var predictedTime: Double?
     public var findings: [Finding]
+    /// Copies of the same run from several apps that were merged before assessing.
+    /// Optional so plans saved by older versions still load.
+    public var duplicatesMerged: Int?
+    /// Set when the coach checked the data and corrected the starting point.
+    public var calibrated: Bool?
 
     public var strengths: [Finding] { findings.filter { $0.kind == .strength } }
     public var focusAreas: [Finding] { findings.filter { $0.kind == .focus } }
@@ -145,7 +170,11 @@ public enum FitnessAssessor {
     static let trainingEffortAllowance = 1.04
 
     /// Looks at the last 12 weeks of runs before `now` and judges them against the goal.
-    public static func assess(runs: [RunSummary], goal: TrainingGoal, now: Date, calendar: Calendar = .current) -> FitnessAssessment {
+    /// `duplicatesMerged` is how many extra copies of runs were removed before (shown to the
+    /// runner and the coach). A coach calibration replaces the numbers it covers.
+    public static func assess(runs: [RunSummary], goal: TrainingGoal, now: Date, calendar: Calendar = .current,
+                              duplicatesMerged: Int = 0, calibration: PlanCalibration? = nil) -> FitnessAssessment {
+        let runs = RunStats.mergeDuplicates(runs).runs
         let day = 86_400.0
         let real = runs.filter { $0.distanceMeters >= 1000 && $0.duration >= 300 && $0.startDate <= now }
         let last4 = real.filter { now.timeIntervalSince($0.startDate) < 28 * day }
@@ -189,7 +218,29 @@ public enum FitnessAssessor {
             predictedTime: bestVDOT.map { VDOT.raceTime(meters: goal.distance.meters, vdot: $0) },
             findings: []
         )
+        assessment.duplicatesMerged = duplicatesMerged
+        if let calibration {
+            assessment.calibrated = true
+            if calibration.weeklyKm > 0 {
+                assessment.weeklyKmLast4 = calibration.weeklyKm
+                assessment.weeklyKmLast12 = min(assessment.weeklyKmLast12, calibration.weeklyKm * 1.2)
+            }
+            if calibration.longestRunKm > 0 { assessment.longestRunKm = calibration.longestRunKm }
+            if calibration.vdot >= 20 && calibration.vdot <= 85 {
+                assessment.vdot = (calibration.vdot * 10).rounded() / 10
+                assessment.predictedTime = VDOT.raceTime(meters: goal.distance.meters, vdot: calibration.vdot)
+                assessment.bestEffortDescription = "your coach's check of your runs"
+            }
+        }
         assessment.findings = findings(for: assessment, runs: last8, olderRuns: last12.filter { !last4.contains($0) }, recentRuns: last4, goal: goal, now: now)
+        var dataNotes: [String] = []
+        if duplicatesMerged > 0 {
+            dataNotes.append("\(duplicatesMerged) \(duplicatesMerged == 1 ? "run was" : "runs were") in Apple Health more than once (for example from Strava and Runna as well as the Watch) and counted once.")
+        }
+        dataNotes += calibration?.dataIssues ?? []
+        if !dataNotes.isEmpty {
+            assessment.findings.insert(Finding(kind: .focus, area: .data, title: "Data checked", detail: dataNotes.joined(separator: " ")), at: 0)
+        }
         return assessment
     }
 
