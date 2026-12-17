@@ -11,6 +11,8 @@ struct RoutesView: View {
     @AppStorage("plannerKilometers") private var kilometers = 8.0
     @AppStorage("plannerTerrain") private var terrainRaw = Terrain.any.rawValue
     @State private var path = NavigationPath()
+    @State private var startPlace = StartPlaces.chosen
+    @State private var choosingStart = AppMode.isDemo && AppMode.screen == "route-start"
 
     private var terrain: Terrain { Terrain(rawValue: terrainRaw) ?? .any }
 
@@ -21,7 +23,7 @@ struct RoutesView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Routes")
                             .font(.largeTitle.bold())
-                        Text("Get a route from where you are, then follow it with spoken directions on your iPhone or Watch.")
+                        Text("Get a route from where you are, or from any place you choose, then follow it with spoken directions on your iPhone or Watch.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -57,11 +59,11 @@ struct RoutesView: View {
                 RouteDetailView(route: route, runRoute: runRoute)
             }
             .navigationDestination(for: PlanRequest.self) { request in
-                RoutePlannerView(kilometers: request.kilometers, terrain: request.terrain, runRoute: runRoute)
+                RoutePlannerView(kilometers: request.kilometers, terrain: request.terrain, initialStart: request.start, runRoute: runRoute)
             }
             .onAppear {
                 if AppMode.isDemo, AppMode.screen == "route-plan", path.isEmpty {
-                    path.append(PlanRequest(kilometers: 5.5, terrain: .rolling))
+                    path.append(PlanRequest(kilometers: 5.5, terrain: .rolling, start: nil))
                 } else if AppMode.isDemo, AppMode.screen == "route-detail", path.isEmpty, let first = store.routes.first {
                     path.append(first)
                 }
@@ -76,9 +78,45 @@ struct RoutesView: View {
                     .font(.headline)
                     .foregroundStyle(Theme.teal)
                 Spacer()
-                Text("loop from here")
+                Text("loop")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            }
+
+            Button {
+                choosingStart = true
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: startPlace == nil ? "location.fill" : "mappin.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(startPlace == nil ? Theme.blue : Theme.flame)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Start from")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        if let startPlace {
+                            Text(verbatim: startPlace.name)
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                        } else {
+                            Text("Current location")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                    Spacer()
+                    Text("Change")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.blue)
+                }
+                .padding(12)
+                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $choosingStart) {
+                StartPickerView(current: startPlace) { place in
+                    startPlace = place
+                    StartPlaces.chosen = place
+                }
             }
 
             HStack(alignment: .center) {
@@ -123,7 +161,7 @@ struct RoutesView: View {
             }
 
             Button {
-                path.append(PlanRequest(kilometers: kilometers, terrain: terrain))
+                path.append(PlanRequest(kilometers: kilometers, terrain: terrain, start: startPlace?.point))
             } label: {
                 Label("Find routes", systemImage: "sparkle.magnifyingglass")
                     .font(.title3.weight(.bold))
@@ -153,6 +191,8 @@ struct RoutesView: View {
 struct PlanRequest: Hashable {
     let kilometers: Double
     let terrain: Terrain
+    /// Nil starts where the runner is.
+    let start: GeoPoint?
 }
 
 extension Route: Hashable {

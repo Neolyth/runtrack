@@ -753,6 +753,16 @@
         }
       }
     },
+    "Address or place, e.g. your home": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse oder Ort, z. B. dein Zuhause"
+          }
+        }
+      }
+    },
     "After your run": {
       "localizations": {
         "de": {
@@ -859,6 +869,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern"
+          }
+        }
+      }
+    },
+    "Choose on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte wählen"
           }
         }
       }
@@ -1039,6 +1069,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schwellenintervalle"
+          }
+        }
+      }
+    },
+    "Current location": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Standort"
           }
         }
       }
@@ -1593,12 +1633,12 @@
         }
       }
     },
-    "Get a route from where you are, then follow it with spoken directions on your iPhone or Watch.": {
+    "Get a route from where you are, or from any place you choose, then follow it with spoken directions on your iPhone or Watch.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lass dir eine Route ab deinem Standort planen und folge ihr mit Sprachansagen auf iPhone oder Watch."
+            "value": "Lass dir eine Route ab deinem Standort oder einem beliebigen Ort planen und folge ihr mit Sprachansagen auf iPhone oder Watch."
           }
         }
       }
@@ -2013,6 +2053,16 @@
         }
       }
     },
+    "Move start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start verschieben"
+          }
+        }
+      }
+    },
     "My legs feel heavy after Sunday's long run. Should I still do today's run?": {
       "localizations": {
         "de": {
@@ -2303,6 +2353,16 @@
         }
       }
     },
+    "Pin on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stecknadel auf der Karte"
+          }
+        }
+      }
+    },
     "Plan": {
       "localizations": {
         "de": {
@@ -2429,6 +2489,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan neu erstellen"
+          }
+        }
+      }
+    },
+    "Recent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt verwendet"
           }
         }
       }
@@ -2993,6 +3063,26 @@
         }
       }
     },
+    "Start from": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start bei"
+          }
+        }
+      }
+    },
+    "Start here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier starten"
+          }
+        }
+      }
+    },
     "Start run": {
       "localizations": {
         "de": {
@@ -3193,12 +3283,42 @@
         }
       }
     },
+    "Tap again to move the pin.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe erneut, um die Stecknadel zu versetzen."
+          }
+        }
+      }
+    },
     "Tap the map to add stops": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Tippe auf die Karte für Zwischenziele"
+          }
+        }
+      }
+    },
+    "Tap the map where your runs should start.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf der Karte dorthin, wo deine Läufe starten sollen."
+          }
+        }
+      }
+    },
+    "Tap the new start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf den neuen Start"
           }
         }
       }
@@ -4073,12 +4193,12 @@
         }
       }
     },
-    "loop from here": {
+    "loop": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runde ab hier"
+            "value": "Runde"
           }
         }
       }
