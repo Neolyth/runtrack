@@ -26,10 +26,9 @@ enum CoachService {
         Keychain.setString(key.isEmpty ? nil : key, for: keychainKey)
     }
 
-    /// The language the runner reads, as an English name ("German"), for the coach to answer in.
+    /// The language the app shows, as an English name ("German"), for the coach to answer in.
     static var replyLanguage: String? {
-        guard let code = Locale.current.language.languageCode?.identifier else { return nil }
-        return Locale(identifier: "en").localizedString(forLanguageCode: code)
+        Locale(identifier: "en").localizedString(forLanguageCode: AppLanguage.current.rawValue)
     }
 
     /// Asks the coach to check the runs before a plan is built.

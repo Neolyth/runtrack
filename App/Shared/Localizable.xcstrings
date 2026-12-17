@@ -111,12 +111,42 @@
         }
       }
     },
+    "%@ of %@ km": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ von %2$@ km"
+          }
+        }
+      }
+    },
     "%@ onto %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ auf %2$@"
+          }
+        }
+      }
+    },
+    "%@ today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heute"
+          }
+        }
+      }
+    },
+    "%@ · easier": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · leichter"
           }
         }
       }
@@ -137,16 +167,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld"
-          }
-        }
-      }
-    },
-    "%lld %@ · %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld %2$@ · %3$@"
           }
         }
       }
@@ -305,6 +325,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "%#@runs@ a week"
+          },
+          "substitutions": {
+            "runs": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg run"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg runs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld runs · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@runs@ · %2$@"
+          },
+          "substitutions": {
+            "runs": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Lauf"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Läufe"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@runs@ · %2$@"
           },
           "substitutions": {
             "runs": {
@@ -563,6 +643,26 @@
         }
       }
     },
+    "A coach to ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Coach für deine Fragen"
+          }
+        }
+      }
+    },
+    "A plan that adapts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Plan, der sich anpasst"
+          }
+        }
+      }
+    },
     "A race or time trial from the last couple of months sets your training paces more precisely than everyday runs.": {
       "localizations": {
         "de": {
@@ -589,6 +689,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zwischenziele"
+          }
+        }
+      }
+    },
+    "After your run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach deinem Lauf"
           }
         }
       }
@@ -689,6 +799,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stadt-Halbmarathon"
+          }
+        }
+      }
+    },
+    "Claude explains the plan and answers your questions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude erklärt den Plan und beantwortet deine Fragen."
           }
         }
       }
@@ -913,6 +1033,16 @@
         }
       }
     },
+    "Each week it checks what you actually ran and adjusts the next weeks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Woche prüft er, was du tatsächlich gelaufen bist, und passt die nächsten Wochen an."
+          }
+        }
+      }
+    },
     "Easier week: lower distance so your body absorbs the work.": {
       "localizations": {
         "de": {
@@ -979,6 +1109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Energie"
+          }
+        }
+      }
+    },
+    "Extra run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusätzlicher Lauf"
           }
         }
       }
@@ -1083,12 +1223,12 @@
         }
       }
     },
-    "From %lld runs in the last 4 weeks, %@ km a week. The plan adapts each week to what you actually run.": {
+    "From %lld runs in the last 4 weeks, %@ km a week. Before building the plan, your coach checks these runs for problems such as double entries. The plan adapts after every run.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus %#@runs@ in den letzten 4 Wochen, %2$@ km pro Woche. Der Plan passt sich jede Woche an das an, was du tatsächlich läufst."
+            "value": "Aus %#@runs@ in den letzten 4 Wochen, %2$@ km pro Woche. Bevor der Plan entsteht, prüft dein Coach diese Läufe auf Probleme wie doppelte Einträge. Der Plan passt sich nach jedem Lauf an."
           },
           "substitutions": {
             "runs": {
@@ -1116,7 +1256,67 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From %#@runs@ in the last 4 weeks, %2$@ km a week. The plan adapts each week to what you actually run."
+            "value": "From %#@runs@ in the last 4 weeks, %2$@ km a week. Before building the plan, your coach checks these runs for problems such as double entries. The plan adapts after every run."
+          },
+          "substitutions": {
+            "runs": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg run"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg runs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "From %lld runs in the last 4 weeks, %@ km a week. The plan adapts after every run.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus %#@runs@ in den letzten 4 Wochen, %2$@ km pro Woche. Der Plan passt sich nach jedem Lauf an."
+          },
+          "substitutions": {
+            "runs": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Lauf"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Läufen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %#@runs@ in the last 4 weeks, %2$@ km a week. The plan adapts after every run."
           },
           "substitutions": {
             "runs": {
@@ -1149,6 +1349,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vom iPhone"
+          }
+        }
+      }
+    },
+    "From your runs in Apple Health over the last 12 weeks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinen Läufen in Apple Health der letzten 12 Wochen."
+          }
+        }
+      }
+    },
+    "From your runs in Apple Health over the last 12 weeks; fitness estimated from %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinen Läufen in Apple Health der letzten 12 Wochen; Fitness geschätzt aus %@."
           }
         }
       }
@@ -1218,7 +1438,17 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Herzfrequenz"
+            "value": "Puls"
+          }
+        }
+      }
+    },
+    "Heavy legs two days after your longest run in weeks is normal, and a good sign the long run did its job.\n\nDo today's run, but make it truly easy: start at 6:30 /km or slower and only speed up if the legs loosen. If they still feel heavy after 15 minutes, cut it to 4 km and call it a win.\n\nReal warning signs are different: sharp or one-sided pain, or pain that gets worse as you run. If that happens, stop and rest.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwere Beine zwei Tage nach deinem längsten Lauf seit Wochen sind normal und ein gutes Zeichen, dass der lange Lauf gewirkt hat.\n\nLauf heute, aber wirklich locker: Starte mit 6:30 /km oder langsamer und werde nur schneller, wenn sich die Beine lockern. Wenn sie sich nach 15 Minuten noch schwer anfühlen, kürze auf 4 km und verbuch es als Erfolg.\n\nEchte Warnzeichen sind etwas anderes: stechender oder einseitiger Schmerz oder Schmerz, der beim Laufen stärker wird. Dann hör auf und ruh dich aus."
           }
         }
       }
@@ -1253,12 +1483,42 @@
         }
       }
     },
+    "How did my last week go?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie lief meine letzte Woche?"
+          }
+        }
+      }
+    },
+    "I feel tired. Should I still run today?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich bin müde. Soll ich heute trotzdem laufen?"
+          }
+        }
+      }
+    },
     "I raced recently": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ich bin kürzlich einen Wettkampf gelaufen"
+          }
+        }
+      }
+    },
+    "Is my target time realistic?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist meine Zielzeit realistisch?"
           }
         }
       }
@@ -1299,6 +1559,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kilometer"
+          }
+        }
+      }
+    },
+    "Last run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Lauf"
           }
         }
       }
@@ -1373,6 +1643,16 @@
         }
       }
     },
+    "Looking for runs saved twice by different apps, walks logged as runs and GPS errors, so the plan starts from where you really are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sucht nach Läufen, die verschiedene Apps doppelt gespeichert haben, nach Spaziergängen, die als Lauf erfasst wurden, und nach GPS-Fehlern, damit der Plan dort beginnt, wo du wirklich stehst."
+          }
+        }
+      }
+    },
     "Looking for your location…": {
       "localizations": {
         "de": {
@@ -1443,6 +1723,16 @@
         }
       }
     },
+    "My legs feel heavy after Sunday's long run. Should I still do today's run?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Beine sind nach dem langen Lauf am Sonntag schwer. Soll ich den heutigen Lauf trotzdem machen?"
+          }
+        }
+      }
+    },
     "New goal": {
       "localizations": {
         "de": {
@@ -1479,6 +1769,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Als Nächstes fragt dein iPhone, ob RunTrack Health und deinen Standort nutzen darf."
+          }
+        }
+      }
+    },
+    "Nice and controlled: your heart rate stayed in the easy zone the whole way, which is exactly what this week is for. You ran 1.5 km more than planned, so Thursday's easy run is now 5 km instead of 6.5 km.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schön kontrolliert: Deine Herzfrequenz blieb die ganze Zeit im lockeren Bereich, genau dafür ist diese Woche da. Du bist 1,5 km mehr gelaufen als geplant, daher ist der lockere Lauf am Donnerstag jetzt 5 km statt 6,5 km lang."
           }
         }
       }
@@ -1569,6 +1869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Noch keine gespeicherten Routen"
+          }
+        }
+      }
+    },
+    "On your wrist": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An deinem Handgelenk"
           }
         }
       }
@@ -1759,6 +2069,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bereit, wenn du es bist"
+          }
+        }
+      }
+    },
+    "Rebuild with the same goal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit gleichem Ziel neu erstellen"
+          }
+        }
+      }
+    },
+    "Rebuild your plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan neu erstellen"
           }
         }
       }
@@ -2243,6 +2573,26 @@
         }
       }
     },
+    "Starts where you are": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginnt dort, wo du stehst"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitte"
+          }
+        }
+      }
+    },
     "Strava": {
       "localizations": {
         "de": {
@@ -2373,6 +2723,26 @@
         }
       }
     },
+    "The 3 km on a Saturday at 11:40 per km looks like a walk, so it does not count as training.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die 3 km an einem Samstag mit 11:40 pro km sehen nach einem Spaziergang aus und zählen daher nicht als Training."
+          }
+        }
+      }
+    },
+    "The coach could not check your runs, so the plan uses the app's own numbers. (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Coach konnte deine Läufe nicht prüfen, daher nutzt der Plan die Zahlen der App. (%@)"
+          }
+        }
+      }
+    },
     "The coach needs an Anthropic API key. Add one in Settings.": {
       "localizations": {
         "de": {
@@ -2423,6 +2793,16 @@
         }
       }
     },
+    "This plan was made before the app merged runs saved twice (for example by Strava and Runna). Rebuild it so your coach checks your runs and starts from your real distance. Your goal stays the same.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Plan entstand, bevor die App doppelt gespeicherte Läufe (zum Beispiel von Strava und Runna) zusammengeführt hat. Erstelle ihn neu, damit dein Coach deine Läufe prüft und von deinen echten Kilometern ausgeht. Dein Ziel bleibt gleich."
+          }
+        }
+      }
+    },
     "This run has no GPS route, so there is nothing to upload.": {
       "localizations": {
         "de": {
@@ -2469,6 +2849,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeit"
+          }
+        }
+      }
+    },
+    "Today's session shows on your Apple Watch, with each step and pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die heutige Einheit erscheint auf deiner Apple Watch, mit jedem Abschnitt und seiner Pace."
+          }
+        }
+      }
+    },
+    "Today, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute, %@"
           }
         }
       }
@@ -2613,6 +3013,16 @@
         }
       }
     },
+    "Weekly distance, long runs, pace and heart rate from your history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wochenkilometer, lange Läufe, Pace und Herzfrequenz aus deinem Verlauf."
+          }
+        }
+      }
+    },
     "Weekly goal": {
       "localizations": {
         "de": {
@@ -2629,6 +3039,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wochenziele, Serien, Kilometerzeiten und persönliche Bestleistungen."
+          }
+        }
+      }
+    },
+    "Weeks ahead": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommende Wochen"
           }
         }
       }
@@ -2663,6 +3083,16 @@
         }
       }
     },
+    "Why is this week's key session important?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warum ist die wichtigste Einheit dieser Woche wichtig?"
+          }
+        }
+      }
+    },
     "Why this session": {
       "localizations": {
         "de": {
@@ -2683,6 +3113,16 @@
         }
       }
     },
+    "Yesterday, %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestern, %@"
+          }
+        }
+      }
+    },
     "You'll hear each turn through your earbuds. Wait a moment for a good GPS signal, then go.": {
       "localizations": {
         "de": {
@@ -2693,12 +3133,42 @@
         }
       }
     },
+    "You're in a good place for this: 22 weeks out, running three times a week, about 23 km, and very consistent. Your recent 8 km runs point to roughly 2:00 for a half today, so 1:55 is a fair, honest stretch.\n\nWhat to build on: your long runs are already over 11 km, and you haven't missed a week in months.\n\nWhat we'll work on: your easy runs sit at almost the same heart rate as your faster ones. The first weeks keep most runs genuinely easy, add a fourth short run, and introduce strides, so the faster sessions in the build phase have something to stand on.\n\nThis week: let Tuesday's easy run feel almost too slow. If you can't chat, slow down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast eine gute Ausgangslage: 22 Wochen vorher, drei Läufe pro Woche, etwa 23 km und sehr regelmäßig. Deine letzten 8-km-Läufe deuten heute auf rund 2:00 für einen Halbmarathon hin, also ist 1:55 ein faires, ehrliches Ziel.\n\nDarauf baust du auf: Deine langen Läufe sind schon über 11 km, und du hast seit Monaten keine Woche ausgelassen.\n\nDaran arbeiten wir: Deine lockeren Läufe haben fast dieselbe Herzfrequenz wie deine schnelleren. Die ersten Wochen halten die meisten Läufe wirklich locker, fügen einen vierten kurzen Lauf hinzu und führen Steigerungen ein, damit die schnelleren Einheiten in der Aufbauphase eine Grundlage haben.\n\nDiese Woche: Lass den lockeren Lauf am Dienstag fast zu langsam wirken. Wenn du dich nicht unterhalten kannst, lauf langsamer."
+          }
+        }
+      }
+    },
     "Your coach": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dein Coach"
+          }
+        }
+      }
+    },
+    "Your coach is checking your runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach prüft deine Läufe"
+          }
+        }
+      }
+    },
+    "Your coach is looking at your latest run…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach sieht sich deinen letzten Lauf an …"
           }
         }
       }
@@ -2803,6 +3273,16 @@
         }
       }
     },
+    "about": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etwa"
+          }
+        }
+      }
+    },
     "at %@ km": {
       "localizations": {
         "de": {
@@ -2883,6 +3363,16 @@
         }
       }
     },
+    "km / week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "km / Woche"
+          }
+        }
+      }
+    },
     "km left": {
       "localizations": {
         "de": {
@@ -2899,6 +3389,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "letzter km"
+          }
+        }
+      }
+    },
+    "longest km": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "längster km"
           }
         }
       }

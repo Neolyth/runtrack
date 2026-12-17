@@ -53,10 +53,10 @@ public struct SessionGuide: Equatable, Sendable {
         guard let step = current else { return "" }
         if let target = step.meters {
             let left = max(0, target - (meters - stepStartMeters))
-            return left >= 1000 ? String(format: "%.2f km left", left / 1000) : "\(Int(left.rounded())) m left"
+            return left >= 1000 ? L10n.tr("%@ km left", String(format: "%.2f", locale: Locale.current, left / 1000)) : L10n.tr("%@ m left", "\(Int(left.rounded()))")
         }
         if let target = step.seconds {
-            return "\(RunFormat.duration(max(0, target - (elapsed - stepStartSeconds)))) left"
+            return L10n.tr("%@ left", "\(RunFormat.duration(max(0, target - (elapsed - stepStartSeconds))))")
         }
         return ""
     }

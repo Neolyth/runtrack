@@ -27,4 +27,11 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(RouteRanking.name(for: route, language: .german), "Strecke, 0,8 km")
         XCTAssertEqual(RouteRanking.name(for: route, language: .english), "0.8 km route")
     }
+
+    func testFillingPlaceholders() {
+        XCTAssertEqual(L10n.fill("%@ of %@ km", ["3", "5"]), "3 of 5 km")
+        XCTAssertEqual(L10n.fill("%2$@ statt %1$@, etwa 80 %%", ["6 km", "8 km"]), "8 km statt 6 km, etwa 80 %")
+        XCTAssertEqual(L10n.tr("Week %@: %@. On track, so the plan builds as intended.", "2", "20 of 22 km"),
+                       "Week 2: 20 of 22 km. On track, so the plan builds as intended.")
+    }
 }

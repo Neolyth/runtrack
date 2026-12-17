@@ -197,12 +197,12 @@ public enum FitnessAssessor {
             guard let v = VDOT.from(meters: run.distanceMeters, seconds: run.duration), v > 20, v < 85 else { continue }
             if v > (bestVDOT ?? 0) { bestVDOT = v; bestRun = run }
         }
-        var effortText = bestRun.map { "your \(RunFormat.kilometersShort($0.distanceMeters)) km in \(RunFormat.duration($0.duration))" }
+        var effortText = bestRun.map { L10n.tr("your %@ km in %@", RunFormat.kilometersShort($0.distanceMeters), RunFormat.duration($0.duration)) }
         bestVDOT = bestVDOT.map { $0 * trainingEffortAllowance }
         if let meters = goal.recentRaceMeters, let seconds = goal.recentRaceSeconds,
            let race = VDOT.from(meters: meters, seconds: seconds), race > 20, race < 85 {
             bestVDOT = race
-            effortText = "your recent \(RunFormat.kilometersShort(meters)) km race in \(RunFormat.duration(seconds))"
+            effortText = L10n.tr("your recent %@ km race in %@", "\(RunFormat.kilometersShort(meters))", "\(RunFormat.duration(seconds))")
         }
 
         var assessment = FitnessAssessment(
@@ -229,17 +229,19 @@ public enum FitnessAssessor {
             if calibration.vdot >= 20 && calibration.vdot <= 85 {
                 assessment.vdot = (calibration.vdot * 10).rounded() / 10
                 assessment.predictedTime = VDOT.raceTime(meters: goal.distance.meters, vdot: calibration.vdot)
-                assessment.bestEffortDescription = "your coach's check of your runs"
+                assessment.bestEffortDescription = L10n.tr("your coach's check of your runs")
             }
         }
         assessment.findings = findings(for: assessment, runs: last8, olderRuns: last12.filter { !last4.contains($0) }, recentRuns: last4, goal: goal, now: now)
         var dataNotes: [String] = []
         if duplicatesMerged > 0 {
-            dataNotes.append("\(duplicatesMerged) \(duplicatesMerged == 1 ? "run was" : "runs were") in Apple Health more than once (for example from Strava and Runna as well as the Watch) and counted once.")
+            dataNotes.append(duplicatesMerged == 1
+                ? L10n.tr("1 run was in Apple Health more than once (for example from Strava and Runna as well as the Watch) and counted once.")
+                : L10n.tr("%@ runs were in Apple Health more than once (for example from Strava and Runna as well as the Watch) and counted once.", "\(duplicatesMerged)"))
         }
         dataNotes += calibration?.dataIssues ?? []
         if !dataNotes.isEmpty {
-            assessment.findings.insert(Finding(kind: .focus, area: .data, title: "Data checked", detail: dataNotes.joined(separator: " ")), at: 0)
+            assessment.findings.insert(Finding(kind: .focus, area: .data, title: L10n.tr("Data checked"), detail: dataNotes.joined(separator: " ")), at: 0)
         }
         return assessment
     }
@@ -250,37 +252,37 @@ public enum FitnessAssessor {
         let km = { (v: Double) in String(format: "%.0f", v) }
 
         if last8.count < 3 {
-            list.append(Finding(kind: .focus, area: .start, title: "Starting fresh",
-                                detail: "There are only \(last8.count) runs in the last 8 weeks, so the plan starts gently and builds the habit first. Paces will sharpen as your runs come in."))
+            list.append(Finding(kind: .focus, area: .start, title: L10n.tr("Starting fresh"),
+                                detail: L10n.tr("There are only %@ runs in the last 8 weeks, so the plan starts gently and builds the habit first. Paces will sharpen as your runs come in.", "\(last8.count)")))
             return list
         }
 
         // Volume against what the race asks for.
         if a.weeklyKmLast4 >= distance.baseWeeklyKm * 1.2 {
-            list.append(Finding(kind: .strength, area: .volume, title: "Solid weekly volume",
-                                detail: "You average \(km(a.weeklyKmLast4)) km a week, more than a \(distance.name) build needs to start. That base lets the plan add quality early."))
+            list.append(Finding(kind: .strength, area: .volume, title: L10n.tr("Solid weekly volume"),
+                                detail: L10n.tr("You average %@ km a week, more than a %@ build needs to start. That base lets the plan add quality early.", "\(km(a.weeklyKmLast4))", "\(distance.name)")))
         } else if a.weeklyKmLast4 < distance.baseWeeklyKm * 0.7 {
-            list.append(Finding(kind: .focus, area: .volume, title: "Build weekly distance",
-                                detail: "You average \(km(a.weeklyKmLast4)) km a week; around \(km(distance.baseWeeklyKm)) km is a comfortable base for a \(distance.name). The plan adds distance by small steps, with an easier week every fourth."))
+            list.append(Finding(kind: .focus, area: .volume, title: L10n.tr("Build weekly distance"),
+                                detail: L10n.tr("You average %@ km a week; around %@ km is a comfortable base for a %@. The plan adds distance by small steps, with an easier week every fourth.", "\(km(a.weeklyKmLast4))", "\(km(distance.baseWeeklyKm))", "\(distance.name)")))
         }
 
         // Long run against the plan's peak long run.
         let longReady = distance.peakLongRunKm * 0.6
         if a.longestRunKm >= longReady {
-            list.append(Finding(kind: .strength, area: .endurance, title: "Long runs are there",
-                                detail: "Your longest recent run is \(String(format: "%.1f", a.longestRunKm)) km. The endurance for a \(distance.name) is already taking shape."))
+            list.append(Finding(kind: .strength, area: .endurance, title: L10n.tr("Long runs are there"),
+                                detail: L10n.tr("Your longest recent run is %@ km. The endurance for a %@ is already taking shape.", String(format: "%.1f", locale: Locale.current, a.longestRunKm), distance.name)))
         } else if a.longestRunKm < distance.peakLongRunKm * 0.45 {
-            list.append(Finding(kind: .focus, area: .endurance, title: "Endurance",
-                                detail: "Your longest recent run is \(String(format: "%.1f", a.longestRunKm)) km; the plan works up to \(km(distance.peakLongRunKm)) km. The long run grows a little each week and is the session not to skip."))
+            list.append(Finding(kind: .focus, area: .endurance, title: L10n.tr("Endurance"),
+                                detail: L10n.tr("Your longest recent run is %@ km; the plan works up to %@ km. The long run grows a little each week and is the session not to skip.", String(format: "%.1f", locale: Locale.current, a.longestRunKm), km(distance.peakLongRunKm))))
         }
 
         // Consistency.
         if a.consistency >= 0.75 {
-            list.append(Finding(kind: .strength, area: .consistency, title: "Very consistent",
-                                detail: "You ran at least twice in \(Int((a.consistency * 8).rounded())) of the last 8 weeks. Consistency is what makes a plan work."))
+            list.append(Finding(kind: .strength, area: .consistency, title: L10n.tr("Very consistent"),
+                                detail: L10n.tr("You ran at least twice in %@ of the last 8 weeks. Consistency is what makes a plan work.", "\(Int((a.consistency * 8).rounded()))")))
         } else if a.consistency < 0.5 {
-            list.append(Finding(kind: .focus, area: .consistency, title: "Run more regularly",
-                                detail: "Only \(Int((a.consistency * 8).rounded())) of the last 8 weeks had two or more runs. Regular, shorter runs beat occasional big ones, so the plan spreads the work over \(goal.runsPerWeek) runs a week."))
+            list.append(Finding(kind: .focus, area: .consistency, title: L10n.tr("Run more regularly"),
+                                detail: L10n.tr("Only %@ of the last 8 weeks had two or more runs. Regular, shorter runs beat occasional big ones, so the plan spreads the work over %@ runs a week.", "\(Int((a.consistency * 8).rounded()))", "\(goal.runsPerWeek)")))
         }
 
         // Pace variety: everything at the same speed is a common plateau.
@@ -289,8 +291,8 @@ public enum FitnessAssessor {
             let mean = paces.reduce(0, +) / Double(paces.count)
             let spread = (paces.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(paces.count)).squareRoot() / mean
             if spread < 0.035 {
-                list.append(Finding(kind: .focus, area: .speed, title: "Same pace every run",
-                                    detail: "Your runs are all within a few seconds per km of each other. Mixing truly easy days with a few faster sessions is the quickest way to get fitter, and the plan does exactly that."))
+                list.append(Finding(kind: .focus, area: .speed, title: L10n.tr("Same pace every run"),
+                                    detail: L10n.tr("Your runs are all within a few seconds per km of each other. Mixing truly easy days with a few faster sessions is the quickest way to get fitter, and the plan does exactly that.")))
             }
         }
 
@@ -302,11 +304,11 @@ public enum FitnessAssessor {
             let fastHR = withHR.prefix(third).compactMap(\.averageHeartRate).reduce(0, +) / Double(third)
             let slowHR = withHR.suffix(third).compactMap(\.averageHeartRate).reduce(0, +) / Double(third)
             if slowHR >= fastHR - 4 {
-                list.append(Finding(kind: .focus, area: .easyEffort, title: "Easy runs aren't easy",
-                                    detail: "Your slower runs have almost the same heart rate (\(Int(slowHR)) bpm) as your faster ones (\(Int(fastHR)) bpm). Easy days should feel chatty; that is where endurance is built and what leaves energy for the hard days."))
+                list.append(Finding(kind: .focus, area: .easyEffort, title: L10n.tr("Easy runs aren't easy"),
+                                    detail: L10n.tr("Your slower runs have almost the same heart rate (%@ bpm) as your faster ones (%@ bpm). Easy days should feel chatty; that is where endurance is built and what leaves energy for the hard days.", "\(Int(slowHR))", "\(Int(fastHR))")))
             } else if fastHR - slowHR >= 10 {
-                list.append(Finding(kind: .strength, area: .easyEffort, title: "Good easy-hard balance",
-                                    detail: "Your easy runs stay well below the heart rate of your faster ones (\(Int(slowHR)) vs \(Int(fastHR)) bpm). Keep that up."))
+                list.append(Finding(kind: .strength, area: .easyEffort, title: L10n.tr("Good easy-hard balance"),
+                                    detail: L10n.tr("Your easy runs stay well below the heart rate of your faster ones (%@ vs %@ bpm). Keep that up.", "\(Int(slowHR))", "\(Int(fastHR))")))
             }
         }
 
@@ -315,8 +317,8 @@ public enum FitnessAssessor {
             list.filter { $0.distanceMeters >= 3000 }.compactMap { VDOT.from(meters: $0.distanceMeters, seconds: $0.duration) }.max()
         }
         if let recent = bestOf(recentRuns), let older = bestOf(olderRuns), recent - older >= 1 {
-            list.append(Finding(kind: .strength, area: .trend, title: "Getting faster",
-                                detail: "Your best runs of the last 4 weeks are quicker than those before. Fitness is moving the right way."))
+            list.append(Finding(kind: .strength, area: .trend, title: L10n.tr("Getting faster"),
+                                detail: L10n.tr("Your best runs of the last 4 weeks are quicker than those before. Fitness is moving the right way.")))
         }
 
         // Is the target realistic in the time available?
@@ -326,11 +328,11 @@ public enum FitnessAssessor {
             // Roughly one VDOT point every three weeks of good training, less once fit.
             let possible = weeks / 3 * (vdot > 50 ? 0.6 : 1)
             if needed - vdot > possible + 1 {
-                list.append(Finding(kind: .focus, area: .goal, title: "Ambitious target",
-                                    detail: "\(RunFormat.duration(target)) asks for more than the weeks available usually give. The plan trains toward it, and adjusts the race pace as your runs show what is realistic."))
+                list.append(Finding(kind: .focus, area: .goal, title: L10n.tr("Ambitious target"),
+                                    detail: L10n.tr("%@ asks for more than the weeks available usually give. The plan trains toward it, and adjusts the race pace as your runs show what is realistic.", "\(RunFormat.duration(target))")))
             } else if needed <= vdot {
-                list.append(Finding(kind: .strength, area: .goal, title: "Target within reach",
-                                    detail: "Your recent runs already point to \(RunFormat.duration(VDOT.raceTime(meters: distance.meters, vdot: vdot))) or better. You could aim higher."))
+                list.append(Finding(kind: .strength, area: .goal, title: L10n.tr("Target within reach"),
+                                    detail: L10n.tr("Your recent runs already point to %@ or better. You could aim higher.", "\(RunFormat.duration(VDOT.raceTime(meters: distance.meters, vdot: vdot)))")))
             }
         }
         return list

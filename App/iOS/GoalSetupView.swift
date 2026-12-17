@@ -112,7 +112,7 @@ struct GoalSetupView: View {
                 } header: {
                     Text("Where you're at")
                 } footer: {
-                    Text("From \(assessment.runsLast4Weeks) runs in the last 4 weeks, \(String(format: "%.0f", assessment.weeklyKmLast4)) km a week." + (store.hasCoachKey ? " Before building the plan, your coach checks these runs for problems such as double entries." : "") + " The plan adapts after every run.")
+                    Text(store.hasCoachKey ? String(localized: "From \(assessment.runsLast4Weeks) runs in the last 4 weeks, \(String(format: "%.0f", assessment.weeklyKmLast4)) km a week. Before building the plan, your coach checks these runs for problems such as double entries. The plan adapts after every run.") : String(localized: "From \(assessment.runsLast4Weeks) runs in the last 4 weeks, \(String(format: "%.0f", assessment.weeklyKmLast4)) km a week. The plan adapts after every run."))
                 }
             }
             .navigationTitle("Your goal")
@@ -127,7 +127,7 @@ struct GoalSetupView: View {
                     store.createPlan(goal: goal, runs: health.runs, duplicates: health.duplicates)
                     dismiss()
                 } label: {
-                    Text(store.plan == nil ? "Create my plan" : "Replace my plan")
+                    (store.plan == nil ? Text("Create my plan") : Text("Replace my plan"))
                         .font(.headline)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -141,7 +141,7 @@ struct GoalSetupView: View {
             }
             .onAppear {
                 if AppMode.isDemo {
-                    raceName = "City Half Marathon"
+                    raceName = String(localized: "City Half Marathon")
                     hasTarget = true
                 }
             }

@@ -9,10 +9,10 @@ struct CoachChatView: View {
     @FocusState private var focused: Bool
 
     private let suggestions = [
-        "How did my last week go?",
-        "Why is this week's key session important?",
-        "I feel tired. Should I still run today?",
-        "Is my target time realistic?",
+        String(localized: "How did my last week go?"),
+        String(localized: "Why is this week's key session important?"),
+        String(localized: "I feel tired. Should I still run today?"),
+        String(localized: "Is my target time realistic?"),
     ]
 
     var body: some View {

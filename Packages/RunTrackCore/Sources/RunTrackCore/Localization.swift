@@ -11,9 +11,39 @@ enum L10n {
         NSLocalizedString(key, tableName: nil, bundle: .module, value: key, comment: "")
     }
 
-    /// The translated text with `%@` / `%d` style values filled in.
-    static func tr(_ key: String, _ args: CVarArg...) -> String {
-        String(format: tr(key), locale: Locale.current, arguments: args)
+    /// The translated text with its `%@` (or `%1$@`) placeholders filled in, in order.
+    /// Values are passed as text, so numbers are formatted by the caller. `%%` is a percent sign.
+    static func tr(_ key: String, _ args: String...) -> String {
+        fill(tr(key), args)
+    }
+
+    static func fill(_ format: String, _ args: [String]) -> String {
+        var result = ""
+        var next = 0
+        var i = format.startIndex
+        while i < format.endIndex {
+            let c = format[i]
+            guard c == "%", let j = format.index(i, offsetBy: 1, limitedBy: format.endIndex), j < format.endIndex else {
+                result.append(c); i = format.index(after: i); continue
+            }
+            if format[j] == "%" { result.append("%"); i = format.index(after: j); continue }
+            if format[j] == "@" {
+                if next < args.count { result += args[next] }
+                next += 1
+                i = format.index(after: j); continue
+            }
+            // Positional: %2$@
+            var k = j, digits = ""
+            while k < format.endIndex, format[k].isNumber { digits.append(format[k]); k = format.index(after: k) }
+            if !digits.isEmpty, k < format.endIndex, format[k] == "$",
+               let at = format.index(k, offsetBy: 1, limitedBy: format.endIndex), at < format.endIndex, format[at] == "@",
+               let n = Int(digits), n >= 1 {
+                if n <= args.count { result += args[n - 1] }
+                i = format.index(after: at); continue
+            }
+            result.append(c); i = format.index(after: i)
+        }
+        return result
     }
 }
 

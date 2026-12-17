@@ -112,7 +112,7 @@ struct HomeView: View {
     @ViewBuilder
     private var lastRun: some View {
         if let run = health.runs.first {
-            SectionTitle(text: "Last run")
+            SectionTitle(text: String(localized: "Last run"))
             NavigationLink(value: run.id) {
                 RunCard(run: run)
             }
@@ -145,7 +145,7 @@ struct TodayCard: View {
             NavigationLink(value: SessionLink(id: session.id)) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text(today == nil ? "REST DAY · NEXT UP" : (statuses[session.id]?.run != nil ? "TODAY · DONE" : "TODAY"))
+                        Text(today == nil ? String(localized: "REST DAY · NEXT UP") : (statuses[session.id]?.run != nil ? String(localized: "TODAY · DONE") : String(localized: "TODAY")))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.white.opacity(0.85))
                         Spacer()
@@ -160,7 +160,7 @@ struct TodayCard: View {
                             .frame(width: 48, height: 48)
                             .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(today == nil ? "\(session.date.formatted(.dateTime.weekday(.wide))): \(session.title)" : session.title)
+                            Text(today == nil ? "\(session.date.formatted(.dateTime.weekday(.wide))): \(session.title)" as String : session.title)
                                 .font(.title3.bold())
                             Text(session.summary)
                                 .font(.subheadline)
@@ -227,7 +227,7 @@ struct WeekCard: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    Label("\(week?.runCount ?? 0) \((week?.runCount ?? 0) == 1 ? "run" : "runs") · \(RunFormat.hoursMinutes(week?.duration ?? 0))", systemImage: "figure.run")
+                    Label("\(week?.runCount ?? 0) runs · \(RunFormat.hoursMinutes(week?.duration ?? 0))", systemImage: "figure.run")
                         .font(.subheadline)
                     if streak > 1 {
                         Label("\(streak) week streak", systemImage: "flame.fill")
@@ -280,8 +280,8 @@ struct RunCard: View {
     private var dateText: String {
         let calendar = Calendar.current
         let time = run.startDate.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(run.startDate) { return "Today, \(time)" }
-        if calendar.isDateInYesterday(run.startDate) { return "Yesterday, \(time)" }
+        if calendar.isDateInToday(run.startDate) { return String(localized: "Today, \(time)") }
+        if calendar.isDateInYesterday(run.startDate) { return String(localized: "Yesterday, \(time)") }
         return run.startDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + ", \(time)"
     }
 
@@ -313,7 +313,7 @@ struct RunCard: View {
             }
             HStack(alignment: .top, spacing: 8) {
                 Metric(value: RunFormat.kilometers(run.distanceMeters), label: "km")
-                Metric(value: RunFormat.duration(run.duration), label: "time")
+                Metric(value: RunFormat.duration(run.duration), label: String(localized: "time"))
                 Metric(value: RunFormat.pace(run.pace), label: "min/km")
                 if let heartRate = run.averageHeartRate {
                     Metric(value: String(Int(heartRate.rounded())), label: "bpm")

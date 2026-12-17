@@ -19,6 +19,8 @@ struct WelcomeView: View {
                         .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                     Text("Welcome to RunTrack")
                         .font(.largeTitle.bold())
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                     Text("Your runs, your progress, no subscription.")
                         .font(.title3)
                         .opacity(0.9)

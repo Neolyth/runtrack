@@ -212,27 +212,27 @@ public enum PlanGenerator {
     static func round(_ km: Double) -> Double { (km * 2).rounded() / 2 }
 
     static func kmText(_ km: Double) -> String {
-        km == km.rounded() ? String(format: "%.0f km", km) : String(format: "%.1f km", km)
+        km == km.rounded() ? String(format: "%.0f km", km) : String(format: "%.1f km", locale: Locale.current, km)
     }
 
     static func easy(paces: TrainingPaces, km: Double, date: Date, slowDown: Bool = false) -> PlannedSession {
         let purpose = slowDown
-            ? "Truly easy: slow enough to talk in full sentences. Your easy runs have been too hard, so let this one feel almost too slow."
-            : "Easy running builds the engine: more blood vessels, stronger legs, with little fatigue."
-        return PlannedSession(date: date, kind: .easy, title: "Easy run",
-                              summary: "\(kmText(km)) easy · \(paces.easy.formatted) /km", purpose: purpose, distanceKm: km,
-                              steps: [WorkoutStep(id: 0, kind: .run, label: "Easy", meters: km * 1000, pace: paces.easy)])
+            ? L10n.tr("Truly easy: slow enough to talk in full sentences. Your easy runs have been too hard, so let this one feel almost too slow.")
+            : L10n.tr("Easy running builds the engine: more blood vessels, stronger legs, with little fatigue.")
+        return PlannedSession(date: date, kind: .easy, title: L10n.tr("Easy run"),
+                              summary: L10n.tr("%@ easy · %@ /km", "\(kmText(km))", "\(paces.easy.formatted)"), purpose: purpose, distanceKm: km,
+                              steps: [WorkoutStep(id: 0, kind: .run, label: L10n.tr("Easy"), meters: km * 1000, pace: paces.easy)])
     }
 
     static func strides(paces: TrainingPaces, km: Double, date: Date) -> PlannedSession {
-        var steps = [WorkoutStep(id: 0, kind: .run, label: "Easy", meters: max(1, km - 1) * 1000, pace: paces.easy)]
+        var steps = [WorkoutStep(id: 0, kind: .run, label: L10n.tr("Easy"), meters: max(1, km - 1) * 1000, pace: paces.easy)]
         for rep in 1...6 {
-            steps.append(WorkoutStep(id: steps.count, kind: .run, label: "Stride \(rep) of 6", seconds: 20, pace: paces.repetition))
-            steps.append(WorkoutStep(id: steps.count, kind: .recover, label: "Walk or jog", seconds: 60))
+            steps.append(WorkoutStep(id: steps.count, kind: .run, label: L10n.tr("Stride %@ of 6", "\(rep)"), seconds: 20, pace: paces.repetition))
+            steps.append(WorkoutStep(id: steps.count, kind: .recover, label: L10n.tr("Walk or jog"), seconds: 60))
         }
-        return PlannedSession(date: date, kind: .strides, title: "Easy run + strides",
-                              summary: "\(kmText(km)) easy, then 6 × 20 s quick and relaxed",
-                              purpose: "Strides are short, fast, relaxed bursts. They teach good form and speed without tiring you out.",
+        return PlannedSession(date: date, kind: .strides, title: L10n.tr("Easy run + strides"),
+                              summary: L10n.tr("%@ easy, then 6 × 20 s quick and relaxed", "\(kmText(km))"),
+                              purpose: L10n.tr("Strides are short, fast, relaxed bursts. They teach good form and speed without tiring you out."),
                               distanceKm: km, steps: steps)
     }
 
@@ -242,18 +242,18 @@ public enum PlanGenerator {
         if phase == .peak, !recovery, goal.distance == .half || goal.distance == .marathon {
             let fast = goal.distance == .marathon ? round(km * 0.3) : 3
             let steps = [
-                WorkoutStep(id: 0, kind: .run, label: "Steady", meters: (km - fast) * 1000, pace: paces.long),
-                WorkoutStep(id: 1, kind: .run, label: "Race pace", meters: fast * 1000, pace: paces.race),
+                WorkoutStep(id: 0, kind: .run, label: L10n.tr("Steady"), meters: (km - fast) * 1000, pace: paces.long),
+                WorkoutStep(id: 1, kind: .run, label: L10n.tr("Race pace"), meters: fast * 1000, pace: paces.race),
             ]
-            return PlannedSession(date: date, kind: .long, title: "Long run, fast finish",
-                                  summary: "\(kmText(km)), the last \(kmText(fast)) at race pace \(paces.race.formatted) /km",
-                                  purpose: "Running race pace on tired legs is the closest thing to race day. It teaches pacing and fuelling.",
+            return PlannedSession(date: date, kind: .long, title: L10n.tr("Long run, fast finish"),
+                                  summary: L10n.tr("%@, the last %@ at race pace %@ /km", "\(kmText(km))", "\(kmText(fast))", "\(paces.race.formatted)"),
+                                  purpose: L10n.tr("Running race pace on tired legs is the closest thing to race day. It teaches pacing and fuelling."),
                                   distanceKm: km, steps: steps)
         }
-        return PlannedSession(date: date, kind: .long, title: "Long run",
-                              summary: "\(kmText(km)) steady · \(paces.long.formatted) /km",
-                              purpose: "The long run builds endurance: the ability to keep going. Keep it relaxed; the distance does the work.",
-                              distanceKm: km, steps: [WorkoutStep(id: 0, kind: .run, label: "Steady", meters: km * 1000, pace: paces.long)])
+        return PlannedSession(date: date, kind: .long, title: L10n.tr("Long run"),
+                              summary: L10n.tr("%@ steady · %@ /km", "\(kmText(km))", "\(paces.long.formatted)"),
+                              purpose: L10n.tr("The long run builds endurance: the ability to keep going. Keep it relaxed; the distance does the work."),
+                              distanceKm: km, steps: [WorkoutStep(id: 0, kind: .run, label: L10n.tr("Steady"), meters: km * 1000, pace: paces.long)])
     }
 
     static func quality(goal: TrainingGoal, paces: TrainingPaces, phase: PlanPhase, slot: Int, number: Int, progress: Double, recovery: Bool, date: Date) -> PlannedSession {
@@ -261,38 +261,38 @@ public enum PlanGenerator {
         let grow = { (from: Double, to: Double) in from + (to - from) * (recovery ? 0 : progress) }
         switch phase {
         case .taper:
-            return reps(title: "Race-pace sharpener", kind: .racePace, count: short ? 4 : 3, meters: short ? 600 : 1000,
+            return reps(title: L10n.tr("Race-pace sharpener"), kind: .racePace, count: short ? 4 : 3, meters: short ? 600 : 1000,
                         pace: paces.race, recover: 90, paces: paces, date: date,
-                        purpose: "A short reminder of race pace while the body freshens up.")
+                        purpose: L10n.tr("A short reminder of race pace while the body freshens up."))
         case .peak where slot == 0:
             switch goal.distance {
             case .fiveK:
-                return reps(title: "5K intervals", kind: .intervals, count: Int(grow(4, 6).rounded()), meters: 1000, pace: paces.interval,
-                            recover: 150, paces: paces, date: date, purpose: "Kilometer repeats a little faster than 5K pace build the speed you will race at.")
+                return reps(title: L10n.tr("5K intervals"), kind: .intervals, count: Int(grow(4, 6).rounded()), meters: 1000, pace: paces.interval,
+                            recover: 150, paces: paces, date: date, purpose: L10n.tr("Kilometer repeats a little faster than 5K pace build the speed you will race at."))
             case .tenK:
-                return reps(title: "10K race-pace repeats", kind: .racePace, count: Int(grow(3, 4).rounded()), meters: 2000, pace: paces.race,
-                            recover: 120, paces: paces, date: date, purpose: "Long repeats at goal pace make 10K pace feel familiar.")
+                return reps(title: L10n.tr("10K race-pace repeats"), kind: .racePace, count: Int(grow(3, 4).rounded()), meters: 2000, pace: paces.race,
+                            recover: 120, paces: paces, date: date, purpose: L10n.tr("Long repeats at goal pace make 10K pace feel familiar."))
             case .half:
-                return reps(title: "Half-marathon pace", kind: .racePace, count: Int(grow(2, 3).rounded()), meters: grow(4000, 3000).rounded(), pace: paces.race,
-                            recover: 120, paces: paces, date: date, purpose: "Long stretches at goal pace, so race day feels like something you have done before.")
+                return reps(title: L10n.tr("Half-marathon pace"), kind: .racePace, count: Int(grow(2, 3).rounded()), meters: grow(4000, 3000).rounded(), pace: paces.race,
+                            recover: 120, paces: paces, date: date, purpose: L10n.tr("Long stretches at goal pace, so race day feels like something you have done before."))
             case .marathon:
-                return tempo(title: "Marathon-pace run", kind: .racePace, km: round(grow(8, 12)), pace: paces.marathon, paces: paces, date: date,
-                             purpose: "A long block at marathon pace trains pacing and the body's fuel economy.")
+                return tempo(title: L10n.tr("Marathon-pace run"), kind: .racePace, km: round(grow(8, 12)), pace: paces.marathon, paces: paces, date: date,
+                             purpose: L10n.tr("A long block at marathon pace trains pacing and the body's fuel economy."))
             }
         case .build where slot == 0 && number % 2 == 0, .peak:
-            return tempo(title: "Tempo run", kind: .tempo, km: round(grow(short ? 2 : 3, short ? 4 : 6)), pace: paces.threshold, paces: paces, date: date,
-                         purpose: "Tempo pace is \"comfortably hard\". It raises the speed you can hold for a long time, which is what most races are about.")
+            return tempo(title: L10n.tr("Tempo run"), kind: .tempo, km: round(grow(short ? 2 : 3, short ? 4 : 6)), pace: paces.threshold, paces: paces, date: date,
+                         purpose: L10n.tr("Tempo pace is \"comfortably hard\". It raises the speed you can hold for a long time, which is what most races are about."))
         case .build where slot == 0:
             if short {
-                return reps(title: "Intervals", kind: .intervals, count: Int(grow(5, 6).rounded()), meters: grow(800, 1000).rounded(), pace: paces.interval,
-                            recover: 120, paces: paces, date: date, purpose: "Hard repeats with jogs in between raise your top-end fitness (VO2max).")
+                return reps(title: L10n.tr("Intervals"), kind: .intervals, count: Int(grow(5, 6).rounded()), meters: grow(800, 1000).rounded(), pace: paces.interval,
+                            recover: 120, paces: paces, date: date, purpose: L10n.tr("Hard repeats with jogs in between raise your top-end fitness (VO2max)."))
             }
-            return reps(title: "Cruise intervals", kind: .threshold, count: Int(grow(3, 4).rounded()), meters: grow(1600, 2000).rounded(), pace: paces.threshold,
-                        recover: 90, paces: paces, date: date, purpose: "Threshold repeats with short rests: lots of time at a strong pace without a hard toll.")
+            return reps(title: L10n.tr("Cruise intervals"), kind: .threshold, count: Int(grow(3, 4).rounded()), meters: grow(1600, 2000).rounded(), pace: paces.threshold,
+                        recover: 90, paces: paces, date: date, purpose: L10n.tr("Threshold repeats with short rests: lots of time at a strong pace without a hard toll."))
         default:
             if short {
-                return reps(title: "Fast 400s", kind: .intervals, count: Int(grow(6, 10).rounded()), meters: 400, pace: paces.repetition,
-                            recover: 90, paces: paces, date: date, purpose: "Short, fast repeats improve running economy and leg speed.")
+                return reps(title: L10n.tr("Fast 400s"), kind: .intervals, count: Int(grow(6, 10).rounded()), meters: 400, pace: paces.repetition,
+                            recover: 90, paces: paces, date: date, purpose: L10n.tr("Short, fast repeats improve running economy and leg speed."))
             }
             return progression(paces: paces, km: round(grow(6, 10)), date: date)
         }
@@ -300,42 +300,42 @@ public enum PlanGenerator {
 
     static func reps(title: String, kind: SessionKind, count: Int, meters: Double, pace: PaceRange, recover: Double,
                      paces: TrainingPaces, date: Date, purpose: String) -> PlannedSession {
-        var steps = [WorkoutStep(id: 0, kind: .warmup, label: "Warm up", meters: 2000, pace: paces.easy)]
+        var steps = [WorkoutStep(id: 0, kind: .warmup, label: L10n.tr("Warm up"), meters: 2000, pace: paces.easy)]
         for rep in 1...max(1, count) {
-            steps.append(WorkoutStep(id: steps.count, kind: .run, label: "Rep \(rep) of \(count)", meters: meters, pace: pace))
+            steps.append(WorkoutStep(id: steps.count, kind: .run, label: L10n.tr("Rep %@ of %@", "\(rep)", "\(count)"), meters: meters, pace: pace))
             if rep < count {
-                steps.append(WorkoutStep(id: steps.count, kind: .recover, label: "Jog", seconds: recover))
+                steps.append(WorkoutStep(id: steps.count, kind: .recover, label: L10n.tr("Jog"), seconds: recover))
             }
         }
-        steps.append(WorkoutStep(id: steps.count, kind: .cooldown, label: "Cool down", meters: 1500, pace: paces.easy))
+        steps.append(WorkoutStep(id: steps.count, kind: .cooldown, label: L10n.tr("Cool down"), meters: 1500, pace: paces.easy))
         let jogKm = Double(count - 1) * recover / paces.easy.slow
         let km = round(3.5 + Double(count) * meters / 1000 + jogKm)
-        let repText = meters >= 1000 && meters.truncatingRemainder(dividingBy: 1000) == 0 ? "\(Int(meters / 1000)) km" : (meters >= 1000 ? String(format: "%.1f km", meters / 1000) : "\(Int(meters)) m")
+        let repText = meters >= 1000 && meters.truncatingRemainder(dividingBy: 1000) == 0 ? L10n.tr("%@ km", "\(Int(meters / 1000))") : (meters >= 1000 ? String(format: "%.1f km", locale: Locale.current, meters / 1000) : "\(Int(meters)) m")
         return PlannedSession(date: date, kind: kind, title: title,
-                              summary: "\(count) × \(repText) at \(pace.formatted) /km, \(RunFormat.duration(recover)) jog between",
+                              summary: L10n.tr("%@ × %@ at %@ /km, %@ jog between", "\(count)", "\(repText)", "\(pace.formatted)", "\(RunFormat.duration(recover))"),
                               purpose: purpose, distanceKm: km, steps: steps)
     }
 
     static func tempo(title: String, kind: SessionKind, km: Double, pace: PaceRange, paces: TrainingPaces, date: Date, purpose: String) -> PlannedSession {
         let steps = [
-            WorkoutStep(id: 0, kind: .warmup, label: "Warm up", meters: 2000, pace: paces.easy),
+            WorkoutStep(id: 0, kind: .warmup, label: L10n.tr("Warm up"), meters: 2000, pace: paces.easy),
             WorkoutStep(id: 1, kind: .run, label: title, meters: km * 1000, pace: pace),
-            WorkoutStep(id: 2, kind: .cooldown, label: "Cool down", meters: 1500, pace: paces.easy),
+            WorkoutStep(id: 2, kind: .cooldown, label: L10n.tr("Cool down"), meters: 1500, pace: paces.easy),
         ]
-        return PlannedSession(date: date, kind: kind, title: title, summary: "\(kmText(km)) at \(pace.formatted) /km, with warm up and cool down",
+        return PlannedSession(date: date, kind: kind, title: title, summary: L10n.tr("%@ at %@ /km, with warm up and cool down", "\(kmText(km))", "\(pace.formatted)"),
                               purpose: purpose, distanceKm: km + 3.5, steps: steps)
     }
 
     static func progression(paces: TrainingPaces, km: Double, date: Date) -> PlannedSession {
         let fast = max(2, round(km / 4))
         let steps = [
-            WorkoutStep(id: 0, kind: .run, label: "Easy", meters: (km - 2 * fast) * 1000, pace: paces.easy),
-            WorkoutStep(id: 1, kind: .run, label: "Steady", meters: fast * 1000, pace: paces.marathon),
-            WorkoutStep(id: 2, kind: .run, label: "Strong", meters: fast * 1000, pace: paces.threshold),
+            WorkoutStep(id: 0, kind: .run, label: L10n.tr("Easy"), meters: (km - 2 * fast) * 1000, pace: paces.easy),
+            WorkoutStep(id: 1, kind: .run, label: L10n.tr("Steady"), meters: fast * 1000, pace: paces.marathon),
+            WorkoutStep(id: 2, kind: .run, label: L10n.tr("Strong"), meters: fast * 1000, pace: paces.threshold),
         ]
-        return PlannedSession(date: date, kind: .progression, title: "Progression run",
-                              summary: "\(kmText(km)), getting faster: easy, then \(kmText(fast)) steady, \(kmText(fast)) strong",
-                              purpose: "Finishing faster than you start teaches pacing and builds strength for the end of a race.",
+        return PlannedSession(date: date, kind: .progression, title: L10n.tr("Progression run"),
+                              summary: L10n.tr("%@, getting faster: easy, then %@ steady, %@ strong", "\(kmText(km))", "\(kmText(fast))", "\(kmText(fast))"),
+                              purpose: L10n.tr("Finishing faster than you start teaches pacing and builds strength for the end of a race."),
                               distanceKm: km, steps: steps)
     }
 
@@ -343,9 +343,9 @@ public enum PlanGenerator {
         let raceDay = calendar.startOfDay(for: goal.raceDate)
         let raceSeconds = goal.targetTime ?? VDOT.raceTime(meters: goal.distance.meters, vdot: paces.vdot)
         var sessions = [PlannedSession(
-            date: raceDay, kind: .race, title: "Race day: \(goal.title)",
-            summary: "\(goal.distance.name) · aim for \(RunFormat.duration(raceSeconds)) (\(paces.race.formatted) /km)",
-            purpose: "Start a little slower than goal pace for the first kilometers, settle in, and finish strong. You are ready.",
+            date: raceDay, kind: .race, title: L10n.tr("Race day: %@", "\(goal.title)"),
+            summary: L10n.tr("%@ · aim for %@ (%@ /km)", "\(goal.distance.name)", "\(RunFormat.duration(raceSeconds))", "\(paces.race.formatted)"),
+            purpose: L10n.tr("Start a little slower than goal pace for the first kilometers, settle in, and finish strong. You are ready."),
             distanceKm: goal.distance.meters / 1000,
             steps: [WorkoutStep(id: 0, kind: .run, label: goal.distance.name, meters: goal.distance.meters, pace: paces.race)]
         )]
@@ -356,14 +356,14 @@ public enum PlanGenerator {
         for day in before {
             let gap = calendar.dateComponents([.day], from: day, to: raceDay).day ?? 0
             if gap <= 1 && goal.runsPerWeek >= 4 {
-                sessions.append(PlannedSession(date: dayBefore, kind: .shakeout, title: "Shakeout",
-                                               summary: "15 minutes very easy, with 3 short strides",
-                                               purpose: "Loosens the legs and calms the nerves. Keep it short.", distanceKm: 2.5,
-                                               steps: [WorkoutStep(id: 0, kind: .run, label: "Very easy", seconds: 900, pace: paces.easy)]))
+                sessions.append(PlannedSession(date: dayBefore, kind: .shakeout, title: L10n.tr("Shakeout"),
+                                               summary: L10n.tr("15 minutes very easy, with 3 short strides"),
+                                               purpose: L10n.tr("Loosens the legs and calms the nerves. Keep it short."), distanceKm: 2.5,
+                                               steps: [WorkoutStep(id: 0, kind: .run, label: L10n.tr("Very easy"), seconds: 900, pace: paces.easy)]))
             } else if gap >= 3 && !tuneUpPlaced {
                 tuneUpPlaced = true
-                sessions.append(reps(title: "Race tune-up", kind: .racePace, count: 2, meters: 1000, pace: paces.race, recover: 120,
-                                     paces: paces, date: day, purpose: "A small taste of race pace to stay sharp. Nothing more."))
+                sessions.append(reps(title: L10n.tr("Race tune-up"), kind: .racePace, count: 2, meters: 1000, pace: paces.race, recover: 120,
+                                     paces: paces, date: day, purpose: L10n.tr("A small taste of race pace to stay sharp. Nothing more.")))
             } else if gap >= 2 {
                 sessions.append(easy(paces: paces, km: round(max(3, min(6, km / 3))), date: day))
             }

@@ -5,21 +5,21 @@ public enum PlanPhase: String, Codable, Sendable {
 
     public var name: String {
         switch self {
-        case .base: return "Base"
-        case .build: return "Build"
-        case .peak: return "Peak"
-        case .taper: return "Taper"
-        case .race: return "Race week"
+        case .base: return L10n.tr("Base")
+        case .build: return L10n.tr("Build")
+        case .peak: return L10n.tr("Peak")
+        case .taper: return L10n.tr("Taper")
+        case .race: return L10n.tr("Race week")
         }
     }
 
     public var purpose: String {
         switch self {
-        case .base: return "Easy distance and the habit of running often."
-        case .build: return "More distance, and faster sessions to raise your pace."
-        case .peak: return "The hardest weeks: race-specific sessions and the longest runs."
-        case .taper: return "Less distance so you arrive fresh, keeping a little speed."
-        case .race: return "Short and sharp, then race day."
+        case .base: return L10n.tr("Easy distance and the habit of running often.")
+        case .build: return L10n.tr("More distance, and faster sessions to raise your pace.")
+        case .peak: return L10n.tr("The hardest weeks: race-specific sessions and the longest runs.")
+        case .taper: return L10n.tr("Less distance so you arrive fresh, keeping a little speed.")
+        case .race: return L10n.tr("Short and sharp, then race day.")
         }
     }
 }
@@ -73,9 +73,9 @@ public struct WorkoutStep: Codable, Equatable, Sendable, Identifiable {
     /// "800 m", "2 km" or "1:30".
     public var lengthText: String {
         if let meters {
-            return meters >= 1000 ? String(format: meters.truncatingRemainder(dividingBy: 1000) == 0 ? "%.0f km" : "%.1f km", meters / 1000) : "\(Int(meters)) m"
+            return meters >= 1000 ? String(format: meters.truncatingRemainder(dividingBy: 1000) == 0 ? "%.0f km" : "%.1f km", locale: Locale.current, meters / 1000) : "\(Int(meters)) m"
         }
-        if let seconds { return seconds >= 60 && seconds.truncatingRemainder(dividingBy: 60) == 0 ? "\(Int(seconds / 60)) min" : RunFormat.duration(seconds) }
+        if let seconds { return seconds >= 60 && seconds.truncatingRemainder(dividingBy: 60) == 0 ? L10n.tr("%@ min", "\(Int(seconds / 60))") : RunFormat.duration(seconds) }
         return ""
     }
 }
