@@ -8,6 +8,7 @@ import SwiftUI
 struct RunDetailView: View {
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var strava: StravaService
+    @EnvironmentObject private var records: RecordsStore
     let run: RunSummary
 
     @State private var route: [CLLocationCoordinate2D] = []
@@ -16,6 +17,8 @@ struct RunDetailView: View {
     @State private var heartRates: [HeartRateSample] = []
     @State private var climb: Double?
     @State private var loaded = false
+    @State private var profile: TrackProfile?
+    @State private var makingSegment = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -41,6 +44,12 @@ struct RunDetailView: View {
                     StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Climb"), value: climb.map { String(Int($0.rounded())) } ?? "–", unit: "m")
                 }
 
+                let achievements = records.book(for: health.runs).achievements(for: run.id)
+                if !achievements.isEmpty {
+                    SectionTitle(text: String(localized: "Achievements"))
+                    RunAchievementsCard(achievements: achievements)
+                }
+
                 if !splits.isEmpty {
                     SectionTitle(text: String(localized: "Splits"), detail: String(localized: "pace per km"))
                     SplitsCard(splits: splits)
@@ -49,6 +58,23 @@ struct RunDetailView: View {
                 if heartRates.count > 1 {
                     SectionTitle(text: String(localized: "Heart rate"), detail: run.averageHeartRate.map { String(localized: "avg \(Int($0.rounded())) bpm") })
                     HeartRateCard(samples: heartRates, start: run.startDate, average: run.averageHeartRate)
+                }
+
+                if let profile, !profile.isEmpty {
+                    SectionTitle(text: String(localized: "Hills"))
+                    HillsCard(profile: profile)
+                    if profile.distanceMeters >= 300 {
+                        Button {
+                            makingSegment = true
+                        } label: {
+                            Label("Make a segment", systemImage: "flag.checkered")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.roundedRectangle(radius: 14))
+                    }
                 }
 
                 if strava.isConnected && loaded {
@@ -68,12 +94,19 @@ struct RunDetailView: View {
         .background(Theme.background)
         .navigationTitle(run.startDate.formatted(date: .abbreviated, time: .omitted))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $makingSegment) {
+            if let profile { MakeSegmentSheet(profile: profile) }
+        }
         .task {
             let locations = await health.route(for: run.id)
             route = locations.map(\.coordinate)
             trackPoints = locations.map(\.trackPoint)
             splits = RunStats.splits(for: trackPoints)
             climb = trackPoints.isEmpty ? nil : RunStats.elevationGain(for: trackPoints)
+            let points = trackPoints, measured = run.distanceMeters
+            profile = await Task.detached { TrackProfile(track: points, measuredDistance: measured) }.value
+            // The same smoothed climb as the hills card, so the two numbers agree.
+            if let profile, !profile.isEmpty { climb = profile.gainMeters }
             heartRates = await health.heartRates(for: run.id)
             loaded = true
         }

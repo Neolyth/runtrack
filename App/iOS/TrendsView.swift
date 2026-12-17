@@ -5,6 +5,7 @@ import SwiftUI
 /// Weekly distance over time, totals, and personal records.
 struct TrendsView: View {
     @EnvironmentObject private var health: HealthService
+    @EnvironmentObject private var records: RecordsStore
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     @State private var range: Span = .quarter
     @State private var path = NavigationPath()
@@ -33,6 +34,7 @@ struct TrendsView: View {
                 let duration = weeks.reduce(0) { $0 + $1.duration }
                 let count = weeks.reduce(0) { $0 + $1.runCount }
                 let records = RunStats.records(for: health.runs)
+                let book = self.records.book(for: health.runs)
 
                 VStack(alignment: .leading, spacing: 16) {
                     NavigationLink(value: AllRuns()) {
@@ -107,8 +109,18 @@ struct TrendsView: View {
                                 Divider()
                                 RecordRow(icon: "calendar", tint: Theme.teal, title: String(localized: "Biggest week"), value: "\(RunFormat.kilometersShort(week.distanceMeters)) km", date: week.weekStart)
                             }
+                            if let run = book.mostClimb, run.gainMeters >= 10 {
+                                Divider()
+                                RecordRow(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Most climb in one run"), value: "\(Int(run.gainMeters.rounded())) m", date: run.date)
+                            }
+                            if let run = book.fastestFlatRun {
+                                Divider()
+                                RecordRow(icon: "speedometer", tint: Theme.energy, title: String(localized: "Best grade-adjusted pace over 5 km or more"), value: "\(RunFormat.pace(run.flatPace)) /km", date: run.date)
+                            }
                         }
                         .card(padding: 4)
+
+                        RecordsSection()
                     } else {
                         Text("Your records appear here after your first runs.")
                             .font(.subheadline)
@@ -122,6 +134,12 @@ struct TrendsView: View {
             .background(Theme.background)
             .navigationTitle("Progress")
             .refreshable { await health.reloadRuns() }
+            .navigationDestination(for: BestEffortLink.self) { link in
+                BestEffortsView(distance: link.distance)
+            }
+            .navigationDestination(for: SegmentLink.self) { link in
+                SegmentDetailView(id: link.id)
+            }
             .navigationDestination(for: AllRuns.self) { _ in
                 HistoryView(embedded: true)
             }
