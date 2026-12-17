@@ -1,0 +1,78 @@
+// iCloud (CloudKit) schema for following and sharing, in the app's public database.
+// Container: iCloud.com.neolyth.runtrack. Loaded into the Development environment by the
+// "iCloud schema" workflow; then "Deploy Schema Changes" in CloudKit Console puts it live.
+// Everyone can read, only the person who made a record can change it. Records are found
+// by friend code, so nobody can list all runners.
+DEFINE SCHEMA
+
+    RECORD TYPE Users (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        roles           LIST<INT64>,
+        GRANT WRITE TO "_creator",
+        GRANT READ TO "_world"
+    );
+
+    // One per runner. Record name: profile-<code>.
+    RECORD TYPE Profile (
+        "___createdBy"   REFERENCE QUERYABLE,
+        code             STRING QUERYABLE,
+        name             STRING,
+        weeklyKilometers LIST<DOUBLE>,
+        weekStart        TIMESTAMP,
+        streakWeeks      INT64,
+        goal             STRING,
+        updatedAt        TIMESTAMP,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    // A shared run. Record name: run-<Health workout id>.
+    RECORD TYPE Run (
+        owner            STRING QUERYABLE,
+        startDate        TIMESTAMP QUERYABLE SORTABLE,
+        duration         DOUBLE,
+        distance         DOUBLE,
+        heartRate        DOUBLE,
+        track            STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    // "follower follows followee". Record name: follow-<follower>-<followee>.
+    RECORD TYPE Follow (
+        follower         STRING QUERYABLE,
+        followerName     STRING,
+        followee         STRING QUERYABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    // A thumbs-up on a run. Record name: kudos-<run record name>-<giver code>.
+    RECORD TYPE Kudos (
+        run              STRING QUERYABLE,
+        giver            STRING QUERYABLE,
+        giverName        STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    // A planned route shared with followers. Record name: route-<route id>.
+    RECORD TYPE SharedRoute (
+        owner            STRING QUERYABLE,
+        name             STRING,
+        distance         DOUBLE,
+        sharedAt         TIMESTAMP SORTABLE,
+        data             BYTES,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );

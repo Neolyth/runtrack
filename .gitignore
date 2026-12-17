@@ -8,3 +8,5 @@ DerivedData/
 App/iOS/Info.plist
 App/Watch/Info.plist
 *.entitlements
+scripts/node_modules/
+scripts/package-lock.json
