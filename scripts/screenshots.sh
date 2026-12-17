@@ -70,7 +70,7 @@ if [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
   xcrun simctl boot "$WATCH_UDID" || true
   xcrun simctl bootstatus "$WATCH_UDID" -b || true
   if xcrun simctl install "$WATCH_UDID" "$WATCH_APP"; then
-    for screen in start guided live summary nav routes; do
+    for screen in start guided live summary nav map routes; do
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-$screen.png" >/dev/null 2>&1 || true

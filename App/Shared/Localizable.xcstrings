@@ -933,6 +933,16 @@
         }
       }
     },
+    "A first page during runs: your time, distance, pace and heart rate over the map, with the route ahead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine erste Seite beim Laufen: Zeit, Strecke, Tempo und Puls über der Karte, mit der Route vor dir."
+          }
+        }
+      }
+    },
     "A plan that adapts": {
       "localizations": {
         "de": {
@@ -2469,6 +2479,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kartenänderungen gelten auch für die Läufe, die du in den letzten 30 Tagen geteilt hast. Start und Ziel verbergen lässt die ersten und letzten 300 m weg, damit die Karte nicht zeigt, wo du wohnst."
+          }
+        }
+      }
+    },
+    "Map with stats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte mit Werten"
           }
         }
       }
