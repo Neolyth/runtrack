@@ -10,6 +10,7 @@ struct RunTrackApp: App {
     @StateObject private var routes = RouteStore(demo: AppMode.isDemo)
     @StateObject private var social = SocialService(demo: AppMode.isDemo)
     @StateObject private var records = RecordsStore()
+    @StateObject private var reviews = MonthReviewStore()
 
     var body: some Scene {
         WindowGroup {
@@ -21,6 +22,7 @@ struct RunTrackApp: App {
                 .environmentObject(routes)
                 .environmentObject(social)
                 .environmentObject(records)
+                .environmentObject(reviews)
         }
     }
 }
@@ -35,6 +37,7 @@ struct RootView: View {
     @EnvironmentObject private var plans: PlanStore
     @EnvironmentObject private var social: SocialService
     @EnvironmentObject private var records: RecordsStore
+    @EnvironmentObject private var reviews: MonthReviewStore
     @EnvironmentObject private var routes: RouteStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("onboarded") private var onboarded = false
@@ -114,8 +117,11 @@ struct RootView: View {
             }
             // And share them with friends.
             Task { await social.sync(runs: runs, goal: plans.plan?.goal.title, health: health) }
-            // And look for personal records in them.
-            Task { await records.update(runs: runs, routes: routes.routes, health: health) }
+            // And look for personal records in them, then write last month's review if it is due.
+            Task {
+                await records.update(runs: runs, routes: routes.routes, health: health)
+                await reviews.refresh(runs: runs, plan: plans.plan, book: records.book(for: runs), analyses: records.analyses)
+            }
         }
         .onChange(of: routes.routes.map(\.id)) { _, _ in
             // A newly saved route becomes a segment: time the runs along it.

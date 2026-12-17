@@ -367,7 +367,7 @@ private struct StepEditRow: View {
             HStack {
                 TextField("Name", text: $step.label)
                     .font(.subheadline.weight(.semibold))
-                Picker("", selection: $step.kind) {
+                Picker("Step type", selection: $step.kind) {
                     Text("Warm up").tag(WorkoutStep.Kind.warmup)
                     Text("Run").tag(WorkoutStep.Kind.run)
                     Text("Recovery").tag(WorkoutStep.Kind.recover)
@@ -376,11 +376,12 @@ private struct StepEditRow: View {
                 .labelsHidden()
             }
             HStack {
-                Picker("", selection: $byTime) {
+                Picker("Length by", selection: $byTime) {
                     Text("Distance").tag(false)
                     Text("Time").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(width: 150)
                 .onChange(of: byTime) { _, time in
                     if time {

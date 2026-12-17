@@ -254,3 +254,11 @@
 "30 km" = "30 km";
 "Marathon" = "Marathon";
 "Climb · %@ m at %@ %%" = "Anstieg · %1$@ m mit %2$@ %%";
+
+/* Monthly review */
+"%@: %@ runs and %@ km on %@ days." = "%1$@: %2$@ Läufe und %3$@ km an %4$@ Tagen.";
+"That is %@%% more than the month before. A big jump: keep easy runs truly easy so your body keeps up." = "Das sind %@ %% mehr als im Vormonat. Ein großer Sprung: halte lockere Läufe wirklich locker, damit dein Körper mitkommt.";
+"Up %@%% on the month before: steady growth." = "%@ %% mehr als im Vormonat: gleichmäßiger Aufbau.";
+"%@%% less than the month before. If that was planned rest, good; otherwise build back gently." = "%@ %% weniger als im Vormonat. War das geplante Erholung, gut; sonst langsam wieder aufbauen.";
+"New bests: %@." = "Neue Bestwerte: %@.";
+"You ran %@ of %@ planned sessions." = "Du hast %1$@ von %2$@ geplanten Trainings absolviert.";

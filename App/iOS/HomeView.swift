@@ -6,6 +6,8 @@ struct HomeView: View {
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var plans: PlanStore
     @EnvironmentObject private var records: RecordsStore
+    @EnvironmentObject private var reviews: MonthReviewStore
+    @State private var showRecap: MonthRecap? = AppMode.isDemo && AppMode.screen == "month" ? MonthReviewStore.demo() : nil
     @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     let startRun: () -> Void
     var openPlan: () -> Void = {}
@@ -16,6 +18,9 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                    if let recap = reviews.fresh {
+                        MonthRecapCard(recap: recap) { showRecap = recap }
+                    }
                     if let plan = plans.plan {
                         TodayCard(plan: plan, runs: health.runs)
                         if let feedback = plan.lastRunFeedback, Date().timeIntervalSince(feedback.date) < 86_400 {
@@ -89,6 +94,7 @@ struct HomeView: View {
             }
         }
         .padding(.top, 12)
+        .fullScreenCover(item: $showRecap) { MonthRecapView(recap: $0) }
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
