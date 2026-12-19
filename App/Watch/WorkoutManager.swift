@@ -30,6 +30,9 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var guidance: GuidanceStatus?
     /// The path run so far, for the map.
     @Published private(set) var trail: [CLLocationCoordinate2D] = []
+    /// The direction the runner is moving in, in compass degrees, smoothed so the map turns calmly.
+    @Published private(set) var runningCourse: Double?
+    private var courseAnchor: CLLocation?
     /// The plan session being run, if the runner started one.
     @Published private(set) var plannedSession: PlannedSession?
     /// Follows the session's steps during the run.
@@ -152,6 +155,8 @@ final class WorkoutManager: NSObject, ObservableObject {
             distanceMeters = 0
             heartRate = 0
             trail = []
+            runningCourse = nil
+            courseAnchor = nil
             voice.prepare()
             if let route {
                 let network = PathNetworkStore.shared.network(for: route)
@@ -266,6 +271,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         guide = nil
         guidance = nil
         trail = []
+        runningCourse = nil
+        courseAnchor = nil
         plannedSession = nil
         sessionGuide = nil
         coach = nil
@@ -349,6 +356,7 @@ extension WorkoutManager: CLLocationManagerDelegate {
     /// Moves along the planned route and speaks what comes next.
     private func follow(_ fixes: [CLLocation]) {
         trail += fixes.map(\.coordinate)
+        fixes.forEach(updateCourse)
         guard phase == .running, var current = guide else { return }
         for fix in fixes {
             let point = TrackPoint(timestamp: fix.timestamp, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
@@ -365,6 +373,26 @@ extension WorkoutManager: CLLocationManagerDelegate {
             guideRevision = current.revision
             route = current.route
         }
+    }
+
+    /// Moves the smoothed running direction a quarter of the way towards each new reading, so a
+    /// turn swings the map round over a few seconds and GPS jitter does not shake it. Standing
+    /// still keeps the last direction.
+    private func updateCourse(_ fix: CLLocation) {
+        var reading: Double?
+        if fix.course >= 0, fix.speed >= 1.2, fix.courseAccuracy >= 0, fix.courseAccuracy <= 45 {
+            reading = fix.course
+        } else if let anchor = courseAnchor, fix.distance(from: anchor) >= 12 {
+            reading = GeoPoint(anchor.coordinate).bearing(to: GeoPoint(fix.coordinate))
+        }
+        if courseAnchor.map({ fix.distance(from: $0) >= 12 }) ?? true { courseAnchor = fix }
+        guard let reading else { return }
+        guard let current = runningCourse else { runningCourse = reading; return }
+        let change = remainder(reading - current, 360)
+        var next = current + 0.25 * change
+        if next < 0 { next += 360 }
+        if next >= 360 { next -= 360 }
+        runningCourse = next
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
