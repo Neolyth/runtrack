@@ -387,6 +387,8 @@ private struct WatchNavigationView: View {
             VStack(spacing: 4) {
                 Image(systemName: status.symbolName)
                     .font(.system(size: 50, weight: .bold))
+                    .rotationEffect(.degrees(status.arrowRotation))
+                    .animation(.easeInOut(duration: 0.4), value: status.arrowRotation)
                     .foregroundStyle(status.isOffRoute ? Color.orange : WatchTheme.teal)
                     .frame(height: 60)
                 if let meters = status.metersToNextTurn, !status.isOffRoute, !status.isApproaching, !status.isFinished {
@@ -451,6 +453,11 @@ private struct WatchMapRunView: View {
                     MapPolyline(coordinates: ahead)
                         .stroke(WatchTheme.teal, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
                 }
+            }
+            // Straight to the route, while heading to it or off it.
+            if let line = workout.guidance?.lineToTarget(from: workout.trail.last.map(GeoPoint.init)) {
+                MapPolyline(coordinates: line.map(\.coordinate))
+                    .stroke(WatchTheme.teal, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [2, 7]))
             }
             if workout.trail.count > 1 {
                 MapPolyline(coordinates: workout.trail)
@@ -523,6 +530,7 @@ private struct WatchMapRunView: View {
         HStack(spacing: 6) {
             Image(systemName: status.symbolName)
                 .font(.system(size: 16, weight: .bold))
+                .rotationEffect(.degrees(status.arrowRotation))
             if let meters = status.metersToNextTurn, !status.isOffRoute, !status.isApproaching, !status.isFinished {
                 Text(meters >= 1000 ? String(format: "%.1f km", locale: Locale.current, meters / 1000) : "\(GuidanceCue.rounded(meters)) m")
                     .font(.system(size: 16, weight: .bold, design: .rounded))

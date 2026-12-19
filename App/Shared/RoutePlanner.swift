@@ -202,7 +202,7 @@ enum RoutePlanner {
         guard points.count > 1 else { throw PlanError.noRoute }
         maneuvers.append(RouteManeuver(kind: .arrive, pointIndex: points.count - 1))
         // Apple Maps says where to turn but its wording is not ours: work out each turn from the shape.
-        return Route(name: "", points: points, maneuvers: maneuvers, isLoop: isLoop, source: "Apple Maps").withClassifiedTurns()
+        return Route(name: "", points: points, maneuvers: maneuvers, isLoop: isLoop, source: "Apple Maps").withClassifiedTurns().withMissingTurnsAdded()
     }
 
     // MARK: Elevation

@@ -16,8 +16,16 @@ final class WorkoutManager: NSObject, ObservableObject {
     /// Moving time of the finished run, kept for the summary screen.
     @Published private(set) var finalElapsed: Double = 0
     @Published private(set) var errorMessage: String?
-    /// The planned route to follow, chosen before the run starts.
-    @Published var route: Route?
+    /// The planned route to follow, chosen before the run starts. During the run it is the route
+    /// being followed, which changes when guidance starts elsewhere or finds a new way.
+    @Published var route: Route? {
+        didSet {
+            // The iPhone usually sent the paths around the route already; if not, get them while online.
+            if phase == .idle || phase == .finished, let route, !Self.isDemo {
+                Task { await PathNetworkStore.shared.fetch(for: route) }
+            }
+        }
+    }
     /// Where the runner is on the route, while following one.
     @Published private(set) var guidance: GuidanceStatus?
     /// The path run so far, for the map.
@@ -36,6 +44,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var builder: HKLiveWorkoutBuilder?
     private var routeBuilder: HKWorkoutRouteBuilder?
     private var guide: RouteGuide?
+    private var guideRevision = 0
     private var ticker: Timer?
     private var lastPaceAlert = Date.distantPast
     private let voice = RouteVoice()
@@ -145,8 +154,16 @@ final class WorkoutManager: NSObject, ObservableObject {
             trail = []
             voice.prepare()
             if let route {
-                guide = RouteGuide(route: route)
+                let network = PathNetworkStore.shared.network(for: route)
+                guide = RouteGuide(route: route, network: network)
+                guideRevision = guide?.revision ?? 0
                 guidance = guide?.status
+                if network == nil {
+                    Task {
+                        guard let paths = await PathNetworkStore.shared.fetch(for: route) else { return }
+                        DispatchQueue.main.async { self.guide?.attach(paths) }
+                    }
+                }
             } else {
                 guide = nil
                 guidance = nil
@@ -344,6 +361,10 @@ extension WorkoutManager: CLLocationManagerDelegate {
         }
         guide = current
         guidance = current.status
+        if current.revision != guideRevision {
+            guideRevision = current.revision
+            route = current.route
+        }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
