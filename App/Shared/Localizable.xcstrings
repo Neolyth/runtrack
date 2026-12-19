@@ -1153,6 +1153,16 @@
         }
       }
     },
+    "A log is kept for each run from now on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab jetzt wird zu jedem Lauf ein Protokoll angelegt."
+          }
+        }
+      }
+    },
     "A plan that adapts": {
       "localizations": {
         "de": {
@@ -1169,6 +1179,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Wettkampf oder Testlauf aus den letzten Monaten bestimmt deine Trainings-Paces genauer als normale Läufe."
+          }
+        }
+      }
+    },
+    "A record of each run, to share when something went wrong.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Protokoll jedes Laufs, zum Teilen, wenn etwas schiefging."
           }
         }
       }
@@ -1959,6 +1979,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeder Lauf in deinem Plan hat eine Aufgabe. Die richtige Anstrengung zählt mehr als das genaue Tempo."
+          }
+        }
+      }
+    },
+    "Each run keeps a log of GPS positions, spoken directions, route changes and audio problems. Tap a run to share its log, for example in your chat with Claude, when guidance did something odd. Logs from the Watch arrive here after the run. The last 20 runs are kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu jedem Lauf werden GPS-Positionen, gesprochene Ansagen, Streckenänderungen und Audioprobleme protokolliert. Tippe auf einen Lauf, um sein Protokoll zu teilen, zum Beispiel im Chat mit Claude, wenn die Navigation etwas Seltsames getan hat. Protokolle von der Watch kommen nach dem Lauf hier an. Die letzten 20 Läufe werden aufbewahrt."
           }
         }
       }
@@ -3633,6 +3663,16 @@
         }
       }
     },
+    "No run logs yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Lauf-Protokolle"
+          }
+        }
+      }
+    },
     "No runner has the code %@. Check it and try again.": {
       "localizations": {
         "de": {
@@ -4359,6 +4399,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loslaufen"
+          }
+        }
+      }
+    },
+    "Run logs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauf-Protokolle"
           }
         }
       }

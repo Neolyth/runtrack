@@ -76,6 +76,12 @@ final class RouteSync: NSObject, WCSessionDelegate {
         }
     }
 
+    /// A run log from the Watch, kept to be shared from Settings.
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard file.metadata?["kind"] as? String == "runlog", let name = file.metadata?["name"] as? String else { return }
+        RunLog.receive(file.fileURL, name: name)
+    }
+
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
     #endif
@@ -101,6 +107,12 @@ final class RouteSync: NSObject, WCSessionDelegate {
     }
 
     #if os(watchOS)
+    /// Sends a finished run's log to the iPhone.
+    func sendRunLog(_ url: URL) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferFile(url, metadata: ["kind": "runlog", "name": url.lastPathComponent])
+    }
+
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         // The file is deleted when this returns, so read it now.
         if file.metadata?["kind"] as? String == "paths" {

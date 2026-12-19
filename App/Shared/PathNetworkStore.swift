@@ -73,11 +73,25 @@ final class PathNetworkStore: @unchecked Sendable {
             let network = try OverpassPaths.parse(data, for: route)
             guard !network.isEmpty else { throw OverpassPaths.Failure.badResponse("no paths") }
             save(try JSONEncoder().encode(network), for: id)
+            setLastResult("downloaded \(network.nodeCount) nodes", for: id)
             return network
         } catch {
             lock.withLock { lastFailure[id] = Date() }
+            setLastResult("failed: \(error)", for: id)
             return nil
         }
+    }
+
+    /// What happened at the last download for a route, for the run log.
+    func lastResult(for id: UUID) -> String? {
+        (UserDefaults.standard.dictionary(forKey: "pathsResults") as? [String: String])?[id.uuidString]
+    }
+
+    private func setLastResult(_ text: String, for id: UUID) {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        var all = (UserDefaults.standard.dictionary(forKey: "pathsResults") as? [String: String]) ?? [:]
+        all[id.uuidString] = "\(text) at \(stamp)"
+        UserDefaults.standard.set(all, forKey: "pathsResults")
     }
 
     /// Downloads, one after the other, the paths of routes that have none yet.

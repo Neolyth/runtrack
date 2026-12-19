@@ -72,15 +72,18 @@ final class RunSession: ObservableObject {
             guide = RouteGuide(route: route, network: network)
             guideRevision = guide?.revision ?? 0
             guidance = guide?.status
+            RunLog.shared.begin(route: guide?.plannedRoute, paths: network)
             if network == nil {
                 Task {
                     guard let paths = await PathNetworkStore.shared.fetch(for: route) else { return }
                     self.guide?.attach(paths)
+                    RunLog.shared.event("paths", ["attached": paths.nodeCount])
                 }
             }
         } else {
             guide = nil
             guidance = nil
+            RunLog.shared.begin(route: nil, paths: nil)
         }
         sessionGuide = plannedSession.map { SessionGuide(steps: $0.steps) }
         var coach = LiveCoach(session: plannedSession, maxHeartRate: CoachVoice.maxHeartRate, options: CoachVoice.options)
@@ -110,10 +113,12 @@ final class RunSession: ObservableObject {
 
     func pause() {
         tracker.pause(at: Date())
+        RunLog.shared.event("pause")
     }
 
     func resume() {
         tracker.resume(at: Date())
+        RunLog.shared.event("resume")
     }
 
     /// Stops recording and saves the run to Apple Health.
@@ -125,6 +130,7 @@ final class RunSession: ObservableObject {
         timer?.invalidate()
         timer = nil
         voice.stop()
+        RunLog.shared.end(["meters": Int(tracker.distanceMeters), "seconds": Int(tracker.elapsed(at: end))])
 
         guard let start = tracker.startDate, tracker.distanceMeters > 0 || tracker.elapsed(at: end) >= 60 else {
             // Nothing worth keeping, for example an accidental tap.
@@ -195,13 +201,16 @@ final class RunSession: ObservableObject {
                 if current.revision != guideRevision {
                     guideRevision = current.revision
                     route = current.route
+                    RunLog.shared.route(current.route, reason: "changed")
                 }
                 // The coach says each kilometer itself, with the split.
                 for cue in cues {
+                    RunLog.shared.event("cue", ["cue": "\(cue)"])
                     if case .kilometer = cue, coach?.options.splits == true { continue }
                     voice.announce(cue)
                 }
             }
+            if tracker.state == .running { RunLog.shared.fix(fix, guidance: guide?.status) }
         }
     }
 

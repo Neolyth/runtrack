@@ -163,15 +163,20 @@ final class WorkoutManager: NSObject, ObservableObject {
                 guide = RouteGuide(route: route, network: network)
                 guideRevision = guide?.revision ?? 0
                 guidance = guide?.status
+                RunLog.shared.begin(route: guide?.plannedRoute, paths: network)
                 if network == nil {
                     Task {
                         guard let paths = await PathNetworkStore.shared.fetch(for: route) else { return }
-                        DispatchQueue.main.async { self.guide?.attach(paths) }
+                        DispatchQueue.main.async {
+                            self.guide?.attach(paths)
+                            RunLog.shared.event("paths", ["attached": paths.nodeCount])
+                        }
                     }
                 }
             } else {
                 guide = nil
                 guidance = nil
+                RunLog.shared.begin(route: nil, paths: nil)
             }
             activeEnergyKilocalories = 0
             finalElapsed = 0
@@ -194,10 +199,12 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     func pause() {
         session?.pause()
+        RunLog.shared.event("pause")
     }
 
     func resume() {
         session?.resume()
+        RunLog.shared.event("resume")
     }
 
     /// Ends the current step of a guided session early.
@@ -261,6 +268,10 @@ final class WorkoutManager: NSObject, ObservableObject {
         phase = .saving
         locationManager.stopUpdatingLocation()
         voice.stop()
+        // The log goes to the iPhone, where it can be shared from Settings.
+        if let log = RunLog.shared.end(["meters": Int(distanceMeters), "seconds": Int(finalElapsed)]) {
+            RouteSync.shared.sendRunLog(log)
+        }
         session.end()
     }
 
@@ -357,21 +368,28 @@ extension WorkoutManager: CLLocationManagerDelegate {
     private func follow(_ fixes: [CLLocation]) {
         trail += fixes.map(\.coordinate)
         fixes.forEach(updateCourse)
-        guard phase == .running, var current = guide else { return }
+        guard phase == .running else { return }
+        guard var current = guide else {
+            for fix in fixes { RunLog.shared.fix(fix, guidance: nil) }
+            return
+        }
         for fix in fixes {
             let point = TrackPoint(timestamp: fix.timestamp, latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
                                    altitude: fix.altitude, horizontalAccuracy: fix.horizontalAccuracy)
             for cue in current.update(with: point) {
+                RunLog.shared.event("cue", ["cue": "\(cue)"])
                 // The coach says each kilometer itself, with the split.
                 if case .kilometer = cue, coach?.options.splits == true { continue }
                 voice.announce(cue)
             }
+            RunLog.shared.fix(fix, guidance: current.status)
         }
         guide = current
         guidance = current.status
         if current.revision != guideRevision {
             guideRevision = current.revision
             route = current.route
+            RunLog.shared.route(current.route, reason: "changed")
         }
     }
 

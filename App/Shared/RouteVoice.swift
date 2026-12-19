@@ -59,8 +59,14 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
             self.release?.cancel()
             self.release = nil
             if !self.isActive {
-                self.isActive = (try? AVAudioSession.sharedInstance().setActive(true)) != nil
+                do {
+                    try AVAudioSession.sharedInstance().setActive(true)
+                    self.isActive = true
+                } catch {
+                    RunLog.shared.event("audio", ["error": "activate: \(error.localizedDescription)"])
+                }
             }
+            RunLog.shared.event("say", ["text": text, "queued": self.pending])
             let utterance = AVSpeechUtterance(string: text)
             utterance.voice = Self.voice
             utterance.rate = AVSpeechUtteranceDefaultSpeechRate
@@ -104,7 +110,9 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
                 try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                 self.isActive = false
                 self.release = nil
+                RunLog.shared.event("audio", ["released": true, "attempt": attempt])
             } catch {
+                RunLog.shared.event("audio", ["error": "release: \(error.localizedDescription)", "attempt": attempt])
                 if attempt < 5 { self.scheduleRelease(after: 0.5, attempt: attempt + 1) }
             }
         }
