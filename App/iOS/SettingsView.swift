@@ -203,6 +203,16 @@ struct SettingsView: View {
                 } footer: {
                     Text("Routes are planned with Apple Maps walking paths. With a free openrouteservice key from account.heigit.org they come from OpenStreetMap instead, which knows more park and forest trails.")
                 }
+
+                Section {
+                    NavigationLink {
+                        RunLogsView()
+                    } label: {
+                        Label("Run logs", systemImage: "doc.text.magnifyingglass")
+                    }
+                } footer: {
+                    Text("A record of each run, to share when something went wrong.")
+                }
             }
             .safeAreaInset(edge: .bottom) {
                 Text(verbatim: "RunTrack \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
