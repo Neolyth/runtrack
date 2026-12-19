@@ -11,8 +11,16 @@ final class RunSession: ObservableObject {
     @Published private(set) var locationDenied = false
     @Published private(set) var isSaving = false
     @Published var saveError: String?
-    /// The planned route to follow, chosen before the run starts.
-    @Published var route: Route?
+    /// The planned route to follow, chosen before the run starts. During the run it is the route
+    /// being followed, which changes when guidance starts elsewhere or finds a new way.
+    @Published var route: Route? {
+        didSet {
+            // Paths for finding ways offline, downloaded while there is still a connection.
+            if tracker.state == .idle, let route, !AppMode.isDemo {
+                Task { await PathNetworkStore.shared.fetch(for: route) }
+            }
+        }
+    }
     /// Where the runner is on the route, while following one.
     @Published private(set) var guidance: GuidanceStatus?
     /// The plan session being run, set before the run starts.
@@ -29,6 +37,7 @@ final class RunSession: ObservableObject {
     private var locations: [CLLocation] = []
     private var timer: Timer?
     private var guide: RouteGuide?
+    private var guideRevision = 0
     private let voice = RouteVoice()
     private var coach: LiveCoach?
 
@@ -59,8 +68,16 @@ final class RunSession: ObservableObject {
         now = date
         tracker.start(at: date)
         if let route {
-            guide = RouteGuide(route: route)
+            let network = PathNetworkStore.shared.network(for: route)
+            guide = RouteGuide(route: route, network: network)
+            guideRevision = guide?.revision ?? 0
             guidance = guide?.status
+            if network == nil {
+                Task {
+                    guard let paths = await PathNetworkStore.shared.fetch(for: route) else { return }
+                    self.guide?.attach(paths)
+                }
+            }
         } else {
             guide = nil
             guidance = nil
@@ -175,6 +192,10 @@ final class RunSession: ObservableObject {
                 let cues = current.update(with: fix.trackPoint)
                 guide = current
                 guidance = current.status
+                if current.revision != guideRevision {
+                    guideRevision = current.revision
+                    route = current.route
+                }
                 // The coach says each kilometer itself, with the split.
                 for cue in cues {
                     if case .kilometer = cue, coach?.options.splits == true { continue }

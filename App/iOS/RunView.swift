@@ -27,6 +27,11 @@ struct RunView: View {
                         }
                     }
                 }
+                // Straight to the route, while heading to it or off it.
+                if let line = session.guidance?.lineToTarget(from: session.coordinates.last.map(GeoPoint.init)) {
+                    MapPolyline(coordinates: line.map(\.coordinate))
+                        .stroke(Theme.teal, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [2, 8]))
+                }
                 if session.coordinates.count > 1 {
                     MapPolyline(coordinates: session.coordinates)
                         .stroke(Theme.blue, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
@@ -289,6 +294,8 @@ struct NavigationBanner: View {
         HStack(spacing: 14) {
             Image(systemName: status.symbolName)
                 .font(.system(size: 34, weight: .bold))
+                .rotationEffect(.degrees(status.arrowRotation))
+                .animation(.easeInOut(duration: 0.4), value: status.arrowRotation)
                 .frame(width: 56, height: 56)
                 .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {

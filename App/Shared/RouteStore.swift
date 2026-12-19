@@ -25,6 +25,14 @@ final class RouteStore: ObservableObject {
             Task { @MainActor in self?.replaceAll(with: routes) }
         }
         RouteSync.shared.activate()
+        #if os(iOS)
+        // Paths for finding ways offline, for routes saved before there were any.
+        let saved = routes
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            for route in saved { RouteSync.shared.sendPaths(for: route) }
+            PathNetworkStore.shared.fetchMissing(for: saved) { RouteSync.shared.sendPaths(for: $0) }
+        }
+        #endif
     }
 
     func isSaved(_ route: Route) -> Bool { routes.contains { $0.id == route.id } }
@@ -36,11 +44,17 @@ final class RouteStore: ObservableObject {
             routes.insert(route, at: 0)
         }
         persist()
+        #if os(iOS)
+        PathNetworkStore.shared.fetchMissing(for: [route]) { RouteSync.shared.sendPaths(for: $0) }
+        #endif
     }
 
     func delete(_ route: Route) {
         routes.removeAll { $0.id == route.id }
         persist()
+        #if os(iOS)
+        PathNetworkStore.shared.keepOnly(routes)
+        #endif
     }
 
     func rename(_ route: Route, to name: String) {
@@ -52,6 +66,7 @@ final class RouteStore: ObservableObject {
     private func replaceAll(with newRoutes: [Route]) {
         routes = newRoutes
         persist(send: false)
+        PathNetworkStore.shared.keepOnly(newRoutes)
     }
 
     private func persist(send: Bool = true) {

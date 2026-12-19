@@ -44,6 +44,22 @@ final class RouteSync: NSObject, WCSessionDelegate {
         updateContext(["openRouteServiceKey": UserDefaults.standard.string(forKey: "openRouteServiceKey") ?? ""])
     }
 
+    /// Sends the paths around a route (for finding ways offline), once per download.
+    func sendPaths(for route: Route) {
+        guard WCSession.isSupported(), let file = PathNetworkStore.shared.fileURL(for: route) else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        let stamp = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+        let key = "\(route.id.uuidString)-\(Int(stamp))"
+        var sent = Set(UserDefaults.standard.stringArray(forKey: "sentPaths") ?? [])
+        guard !sent.contains(key) else { return }
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("paths-\(UUID().uuidString).json")
+        guard (try? FileManager.default.copyItem(at: file, to: copy)) != nil else { return }
+        session.transferFile(copy, metadata: ["kind": "paths", "routeID": route.id.uuidString])
+        sent.insert(key)
+        UserDefaults.standard.set(Array(sent), forKey: "sentPaths")
+    }
+
     /// Sets some keys of the application context and keeps the others.
     func updateContext(_ values: [String: Any]) {
         guard WCSession.isSupported() else { return }
@@ -87,6 +103,12 @@ final class RouteSync: NSObject, WCSessionDelegate {
     #if os(watchOS)
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         // The file is deleted when this returns, so read it now.
+        if file.metadata?["kind"] as? String == "paths" {
+            guard let id = (file.metadata?["routeID"] as? String).flatMap(UUID.init(uuidString:)),
+                  let data = try? Data(contentsOf: file.fileURL) else { return }
+            PathNetworkStore.shared.save(data, for: id)
+            return
+        }
         guard file.metadata?["kind"] as? String == "routes",
               let data = try? Data(contentsOf: file.fileURL),
               let routes = try? JSONDecoder().decode([Route].self, from: data) else { return }

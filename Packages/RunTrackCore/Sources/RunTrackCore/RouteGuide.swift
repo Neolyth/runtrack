@@ -12,6 +12,14 @@ public enum GuidanceCue: Equatable, Sendable {
     case offRoute(side: Side?)
     case backOnRoute
     case wrongWay
+    /// Guidance found a way along the paths from here to the route, `meters` long.
+    case approach(meters: Int)
+    /// Where the route is, for a runner heading to it with no paths to follow.
+    case routeDirection(side: Side, meters: Int)
+    /// The runner kept off the route, so a new way was found that rejoins it in `rejoinMeters`.
+    case rerouted(rejoinMeters: Int)
+    /// The runner kept off the route and no new way was found: guidance is quiet until they are back.
+    case freeRunning
     /// A whole kilometer of the route is done.
     case kilometer(done: Int, remainingMeters: Double)
     case finished
@@ -51,6 +59,21 @@ public enum GuidanceCue: Equatable, Sendable {
             return "Back on the route."
         case .wrongWay:
             return "Wrong way. Turn around."
+        case let .approach(meters):
+            return "I'll guide you to the route, \(Self.metersPhrase(meters)) from here."
+        case let .routeDirection(side, meters):
+            let place: String
+            switch side {
+            case .left: place = "to your left"
+            case .right: place = "to your right"
+            case .ahead: place = "ahead of you"
+            case .behind: place = "behind you"
+            }
+            return "The route is \(Self.metersPhrase(meters)) \(place)."
+        case let .rerouted(rejoinMeters):
+            return "New way. You rejoin the route in \(Self.metersPhrase(rejoinMeters))."
+        case .freeRunning:
+            return "OK, your own way. I'll guide you again when you're back on the route."
         case let .kilometer(done, remainingMeters):
             let doneText = done == 1 ? "1 kilometer done" : "\(done) kilometers done"
             return remainingMeters >= 100 ? "\(doneText). \(Self.kilometersPhrase(remainingMeters)) to go." : "\(doneText)."
@@ -79,8 +102,10 @@ public enum GuidanceCue: Equatable, Sendable {
     private static func thenPhrase(_ then: TurnKind?) -> String {
         guard let then, then.isTurn else { return "" }
         switch then {
-        case .left, .sharpLeft, .slightLeft, .keepLeft: return ", then left"
-        case .right, .sharpRight, .slightRight, .keepRight: return ", then right"
+        case .sharpLeft: return ", then sharp left"
+        case .sharpRight: return ", then sharp right"
+        case .left, .slightLeft, .keepLeft: return ", then left"
+        case .right, .slightRight, .keepRight: return ", then right"
         default: return ", then " + then.englishTitle.lowercased()
         }
     }
@@ -152,6 +177,21 @@ public enum GuidanceCue: Equatable, Sendable {
             return "Wieder auf der Strecke."
         case .wrongWay:
             return "Falsche Richtung. Bitte umdrehen."
+        case let .approach(meters):
+            return "Ich führe dich zur Strecke, \(G.germanMeters(meters, dative: false)) von hier."
+        case let .routeDirection(side, meters):
+            let place: String
+            switch side {
+            case .left: place = "links von dir"
+            case .right: place = "rechts von dir"
+            case .ahead: place = "vor dir"
+            case .behind: place = "hinter dir"
+            }
+            return "Die Strecke liegt \(G.germanMeters(meters, dative: false)) \(place)."
+        case let .rerouted(rejoinMeters):
+            return "Neuer Weg. In \(G.germanMeters(rejoinMeters, dative: true)) bist du wieder auf der Strecke."
+        case .freeRunning:
+            return "Okay, dein eigener Weg. Ich melde mich wieder, wenn du zurück auf der Strecke bist."
         case let .kilometer(done, remainingMeters):
             let doneText = done == 1 ? "1 Kilometer geschafft" : "\(done) Kilometer geschafft"
             return remainingMeters >= 100 ? "\(doneText). Noch \(G.germanKilometers(remainingMeters, dative: false))." : "\(doneText)."
@@ -185,8 +225,10 @@ public enum GuidanceCue: Equatable, Sendable {
     private static func germanThen(_ then: TurnKind?) -> String {
         guard let then, then.isTurn else { return "" }
         switch then {
-        case .left, .sharpLeft, .slightLeft, .keepLeft: return ", dann links"
-        case .right, .sharpRight, .slightRight, .keepRight: return ", dann rechts"
+        case .sharpLeft: return ", dann scharf links"
+        case .sharpRight: return ", dann scharf rechts"
+        case .left, .slightLeft, .keepLeft: return ", dann links"
+        case .right, .slightRight, .keepRight: return ", dann rechts"
         case .straight: return ", dann geradeaus"
         case .uTurn: return ", dann umdrehen"
         case .roundabout: return ", dann in den Kreisverkehr"
@@ -232,13 +274,34 @@ public struct GuidanceStatus: Equatable, Sendable {
     /// Before the runner has reached the route the first time.
     public var isApproaching: Bool
     public var isFinished: Bool
+    /// The runner chose their own way and guidance stays quiet until they are back on the route.
+    public var isFreeRunning = false
+    /// The point of the route to head for, while approaching it or off it.
+    public var target: GeoPoint?
+    /// Where that point is, in degrees from the way the runner is moving (positive to the right).
+    /// Nil until the runner has moved a little.
+    public var directionToTarget: Double?
 
     /// Big text for the navigation panel, like "Turn left".
     public var headline: String {
         if isFinished { return L10n.tr("Route complete") }
         if isApproaching { return L10n.tr("Head to the start") }
+        if isFreeRunning { return L10n.tr("Your own way") }
         if isOffRoute { return L10n.tr("Off route") }
         return nextTurn?.kind.title ?? L10n.tr("Follow the route")
+    }
+
+    /// How far to turn the arrow, in degrees clockwise, so it points at the route while the
+    /// runner is heading to it or off it.
+    public var arrowRotation: Double {
+        guard !isFinished, isOffRoute || isApproaching else { return 0 }
+        return directionToTarget ?? 0
+    }
+
+    /// The runner's last position and the point of the route to head for, for a line on the map.
+    public func lineToTarget(from here: GeoPoint?) -> [GeoPoint]? {
+        guard !isFinished, isOffRoute || isApproaching, let here, let target else { return nil }
+        return [here, target]
     }
 
     public var symbolName: String {
@@ -252,8 +315,20 @@ public struct GuidanceStatus: Equatable, Sendable {
 ///
 /// Feed it every GPS fix with `update(with:)`. Like `RunTracker` it owns no clock and no
 /// hardware, so it behaves the same in tests as on a device.
+///
+/// Guidance starts wherever the runner is: on the route it goes from there (a loop is turned
+/// so it starts and ends there), and away from it the runner is led to it, along the paths when
+/// a `PathNetwork` is known. A runner who stays off the route for a minute has chosen another
+/// way: they get a new way back to the route, or, without paths, quiet until they are back.
 public struct RouteGuide: Sendable {
-    public let route: Route
+    /// The route as planned.
+    public let plannedRoute: Route
+    /// The route being followed now: the planned one, possibly started elsewhere or with a new way back to it.
+    public private(set) var route: Route
+    /// Goes up each time `route` changes, so the map can redraw it.
+    public private(set) var revision = 0
+    /// The paths around the route, for ways to it without a network connection.
+    public private(set) var network: PathNetwork?
 
     /// Farther than this from the route counts as off route.
     public var offRouteMeters: Double = 35
@@ -265,62 +340,96 @@ public struct RouteGuide: Sendable {
     public var turnNowMeters: Double = 30
     /// Say each finished kilometer of the route.
     public var announcesKilometers = true
+    /// How long the runner may be off the route before guidance accepts their choice.
+    public var acceptOffRouteAfter: TimeInterval = 60
+    /// Or how far they may run off it.
+    public var acceptOffRouteMeters: Double = 250
 
     public private(set) var status: GuidanceStatus
-    private let xy: [LocalPlane.XY]
-    private let origin: GeoPoint
+    private var xy: [LocalPlane.XY] = []
+    private var origin = GeoPoint(latitude: 0, longitude: 0)
+    private var turns: [RouteManeuver] = []
     private var matched = false
     private var startedCueSent = false
+    private var approachTried = false
     private var farFixes = 0
-    private var lastOffRouteCue: Date?
     private var lastWrongWayCue: Date?
     private var backwardMeters = 0.0
     private var lastXY: LocalPlane.XY?
+    private var lastMatchTime: Date?
     private var announcedEarly: Set<Int> = []
     private var announcedNow: Set<Int> = []
     private var kilometersAnnounced = 0
-    private let turns: [RouteManeuver]
+    /// Meters of guidance before the current `route` began, so kilometers keep counting.
+    private var metersBefore = 0.0
+    // Heading, from a point some meters back.
+    private var headingAnchor: GeoPoint?
+    private var heading: Double?
+    // Off the route.
+    private var offRouteSince: Date?
+    private var offRouteDistance = 0.0
+    private var lastRerouteTry: Date?
+    private var reroutesInARow = 0
+    /// Where the last new way joins the current route, in meters along it.
+    private var lastJoin = -Double.infinity
+    // Heading to the route without paths.
+    private var lastDirectionCue: Date?
+    private var directionCues = 0
 
-    public init(route: Route) {
+    public init(route: Route, network: PathNetwork? = nil) {
+        let route = route.withMissingTurnsAdded()
+        plannedRoute = route
         self.route = route
-        origin = route.points.first?.geoPoint ?? GeoPoint(latitude: 0, longitude: 0)
-        xy = route.points.map { LocalPlane.project($0.geoPoint, origin: route.points.first?.geoPoint ?? GeoPoint(latitude: 0, longitude: 0)) }
-        turns = route.turns
-        status = GuidanceStatus(progressMeters: 0, remainingMeters: route.distanceMeters, nextTurn: route.turns.first,
-                                metersToNextTurn: route.turns.first.map { route.distance(of: $0) },
+        self.network = network.flatMap { $0.isEmpty ? nil : $0 }
+        status = GuidanceStatus(progressMeters: 0, remainingMeters: route.distanceMeters, nextTurn: nil, metersToNextTurn: nil,
                                 isOffRoute: false, metersFromRoute: 0, isApproaching: true, isFinished: false)
+        setRoute(route)
+        status.isApproaching = true
+    }
+
+    /// Adds the paths when they arrive after guidance has started.
+    public mutating func attach(_ network: PathNetwork) {
+        guard !network.isEmpty else { return }
+        self.network = network
+    }
+
+    private mutating func setRoute(_ new: Route) {
+        route = new
+        revision += 1
+        origin = new.points.first?.geoPoint ?? GeoPoint(latitude: 0, longitude: 0)
+        xy = new.points.map { LocalPlane.project($0.geoPoint, origin: origin) }
+        turns = new.turns
+        announcedEarly = []
+        announcedNow = []
+        lastXY = nil
+        backwardMeters = 0
+        setProgress(0)
+        status.isOffRoute = false
+        status.isFreeRunning = false
+        status.isApproaching = false
+        status.target = nil
+        status.directionToTarget = nil
     }
 
     /// Takes in a GPS fix and returns what to say, usually nothing.
     public mutating func update(with fix: TrackPoint) -> [GuidanceCue] {
         guard route.points.count > 1, !status.isFinished else { return [] }
         guard fix.horizontalAccuracy >= 0, fix.horizontalAccuracy <= 40 else { return [] }
-        let here = LocalPlane.project(fix.geoPoint, origin: origin)
-        var cues: [GuidanceCue] = []
-        let previousXY = lastXY
-        if previousXY.map({ hypot(here.x - $0.x, here.y - $0.y) >= 3 }) ?? true { lastXY = here }
-
-        if !matched {
-            // Not yet on the route: the runner may be walking to its start.
-            let nearest = closest(to: here, from: 0, to: route.distanceMeters, preferNear: 0)
-            if !startedCueSent {
-                startedCueSent = true
-                let toStart = fix.geoPoint.distance(to: route.points[0].geoPoint)
-                cues.append(.started(routeMeters: route.distanceMeters, metersToStart: nearest.distance > offRouteMeters ? toStart : nil))
-            }
-            status.metersFromRoute = nearest.distance
-            guard nearest.distance <= backOnRouteMeters + 5 else { return cues }
-            matched = true
-            status.isApproaching = false
-            setProgress(nearest.along)
-            kilometersAnnounced = Int(status.progressMeters / 1000)
-            return cues + turnCues()
+        let geo = fix.geoPoint
+        updateHeading(geo)
+        let here = LocalPlane.project(geo, origin: origin)
+        if lastXY.map({ hypot(here.x - $0.x, here.y - $0.y) >= 3 }) ?? true {
+            if status.isOffRoute, let last = lastXY { offRouteDistance += hypot(here.x - last.x, here.y - last.y) }
+            lastXY = here
         }
+        if !matched { return begin(at: fix) }
 
         let previous = status.progressMeters
-        // Normally search just behind and ahead of where the runner was, so a loop's finish
-        // is not mistaken for its start, and crossing paths do not make the runner jump.
-        var match = closest(to: here, from: previous - 60, to: previous + 250, preferNear: previous)
+        // Search just behind and a little ahead of where the runner was, no farther than they can
+        // have run since: a loop's finish is not mistaken for its start, and on a hairpin bend the
+        // runner does not jump to the far side and miss the turn.
+        let seconds = lastMatchTime.map { min(30, max(1, fix.timestamp.timeIntervalSince($0))) } ?? 5
+        var match = closest(to: here, from: previous - 60, to: previous + 40 + 8 * seconds, preferNear: previous)
         if status.isOffRoute {
             let anywhere = closest(to: here, from: 0, to: route.distanceMeters, preferNear: previous)
             if anywhere.distance < match.distance - 10 { match = anywhere }
@@ -328,15 +437,22 @@ public struct RouteGuide: Sendable {
         status.metersFromRoute = match.distance
 
         if status.isOffRoute {
+            var cues: [GuidanceCue] = []
             if match.distance <= backOnRouteMeters {
                 status.isOffRoute = false
+                status.isFreeRunning = false
+                status.target = nil
+                status.directionToTarget = nil
                 farFixes = 0
+                offRouteSince = nil
+                if match.along > lastJoin + 100 { reroutesInARow = 0 }
+                lastMatchTime = fix.timestamp
                 setProgress(match.along)
                 cues.append(.backOnRoute)
                 cues += turnCues()
-            } else if let last = lastOffRouteCue, fix.timestamp.timeIntervalSince(last) >= 60 {
-                lastOffRouteCue = fix.timestamp
-                cues.append(.offRoute(side: side(of: match.point, from: here, previous: previousXY)))
+            } else {
+                point(at: match.point, from: geo)
+                cues += acceptOwnWay(at: fix)
             }
             return cues
         }
@@ -345,13 +461,19 @@ public struct RouteGuide: Sendable {
             farFixes += 1
             if farFixes >= 2 {
                 status.isOffRoute = true
-                lastOffRouteCue = fix.timestamp
-                cues.append(.offRoute(side: side(of: match.point, from: here, previous: previousXY)))
+                offRouteSince = fix.timestamp
+                offRouteDistance = 0
+                lastRerouteTry = nil
+                point(at: match.point, from: geo)
+                return [.offRoute(side: side(of: match.point, from: here))]
             }
-            return cues
+            return []
         }
         farFixes = 0
+        lastMatchTime = fix.timestamp
+        if match.along > lastJoin + 100 { reroutesInARow = 0 }
 
+        var cues: [GuidanceCue] = []
         // Running the route backwards?
         if match.along < previous - 1 {
             backwardMeters += previous - match.along
@@ -370,7 +492,7 @@ public struct RouteGuide: Sendable {
         cues += turnCues()
 
         if announcesKilometers {
-            let done = Int(status.progressMeters / 1000)
+            let done = Int((metersBefore + status.progressMeters) / 1000)
             if done > kilometersAnnounced, status.remainingMeters > 150 {
                 kilometersAnnounced = done
                 cues.append(.kilometer(done: done, remainingMeters: status.remainingMeters))
@@ -383,6 +505,146 @@ public struct RouteGuide: Sendable {
             cues.append(.finished)
         }
         return cues
+    }
+
+    // MARK: Starting
+
+    /// Before the runner is on the route: start from here, or lead them to it.
+    private mutating func begin(at fix: TrackPoint) -> [GuidanceCue] {
+        let geo = fix.geoPoint
+        let here = LocalPlane.project(geo, origin: origin)
+        var cues: [GuidanceCue] = []
+        // A loop can start anywhere on it; another route preferably near its start.
+        let nearest = closest(to: here, from: 0, to: route.distanceMeters, preferNear: 0, alongWeight: route.isLoop ? 0 : 0.1)
+        status.metersFromRoute = nearest.distance
+        let first = !startedCueSent
+        startedCueSent = true
+
+        if nearest.distance <= (first ? 30 : backOnRouteMeters + 5) {
+            startOnRoute(at: nearest.along, time: fix.timestamp)
+            if first { cues.append(.started(routeMeters: route.distanceMeters, metersToStart: nil)) }
+            return cues + turnCues()
+        }
+
+        if !approachTried, let network {
+            approachTried = true
+            if let approach = approachRoute(from: geo, network: network) {
+                let meters = approach.meters
+                setRoute(approach.route)
+                matched = true
+                lastMatchTime = fix.timestamp
+                cues.append(.started(routeMeters: route.distanceMeters, metersToStart: nil))
+                cues.append(.approach(meters: GuidanceCue.rounded(meters)))
+                return cues + turnCues()
+            }
+        }
+
+        if first { cues.append(.started(routeMeters: plannedRoute.distanceMeters, metersToStart: nearest.distance)) }
+        point(at: nearest.point, from: geo)
+        // No paths to follow: say where the route is, now and then, while the runner heads there.
+        if let direction = status.directionToTarget, directionCues < 3,
+           lastDirectionCue.map({ fix.timestamp.timeIntervalSince($0) >= 60 }) ?? true {
+            lastDirectionCue = fix.timestamp
+            directionCues += 1
+            cues.append(.routeDirection(side: Self.side(for: direction), meters: GuidanceCue.rounded(nearest.distance)))
+        }
+        return cues
+    }
+
+    /// Starts on the route at `along` meters. A loop is turned to start (and end) there.
+    private mutating func startOnRoute(at along: Double, time: Date) {
+        if route.isLoop, along > 30, along < route.distanceMeters - 30 {
+            setRoute(route.rotated(toStartAt: along))
+        } else {
+            status.isApproaching = false
+            setProgress(along)
+        }
+        status.isApproaching = false
+        status.target = nil
+        status.directionToTarget = nil
+        matched = true
+        lastMatchTime = time
+        kilometersAnnounced = Int(status.progressMeters / 1000)
+    }
+
+    /// The route with a way to it in front: for a loop, joining it where the paths reach it
+    /// soonest and coming back the same way at the end; for a route from A to B, joining it
+    /// near its start.
+    private func approachRoute(from here: GeoPoint, network: PathNetwork) -> (route: Route, meters: Double)? {
+        let total = route.distanceMeters
+        if route.isLoop {
+            guard let way = network.detour(from: here, to: route, joinBetween: 0, and: total, maxMeters: 3000) else { return nil }
+            let loop = route.rotated(toStartAt: way.joinAlong)
+            let pieces = [Route.Piece(way.points), loop.piece(from: 0, to: loop.distanceMeters), Route.Piece(way.points.reversed())]
+            return (Route.spliced(pieces, like: route, isLoop: true), way.meters)
+        }
+        guard let way = network.detour(from: here, to: route, joinBetween: 0, and: total, skipWeight: 1, maxMeters: 3000) else { return nil }
+        return (Route.spliced([Route.Piece(way.points), route.piece(from: way.joinAlong, to: total)], like: route, isLoop: false), way.meters)
+    }
+
+    // MARK: Off the route
+
+    /// After a minute off the route the runner has chosen another way: find a new way back to
+    /// the route further on, or else stay quiet until they are back on it.
+    private mutating func acceptOwnWay(at fix: TrackPoint) -> [GuidanceCue] {
+        guard let since = offRouteSince else { return [] }
+        let accepted = fix.timestamp.timeIntervalSince(since) >= acceptOffRouteAfter || offRouteDistance >= acceptOffRouteMeters
+        guard accepted else { return [] }
+        if status.isFreeRunning {
+            // Try now and then for a way back, in case the runner has come near other paths.
+            guard network != nil, reroutesInARow < 3,
+                  lastRerouteTry.map({ fix.timestamp.timeIntervalSince($0) >= 120 }) ?? true else { return [] }
+            lastRerouteTry = fix.timestamp
+            return reroute(at: fix).map { [.rerouted(rejoinMeters: GuidanceCue.rounded($0))] } ?? []
+        }
+        lastRerouteTry = fix.timestamp
+        if reroutesInARow < 3, let meters = reroute(at: fix) {
+            return [.rerouted(rejoinMeters: GuidanceCue.rounded(meters))]
+        }
+        status.isFreeRunning = true
+        return [.freeRunning]
+    }
+
+    /// Replaces the route by a way from here along the paths, joining the route at least
+    /// 400 m on from where the runner left it (the stretch they avoided may be longer than it
+    /// looks), and past where the last new way joined when they did not take that one either.
+    /// Returns the meters to where it joins.
+    private mutating func reroute(at fix: TrackPoint) -> Double? {
+        guard let network else { return nil }
+        let total = route.distanceMeters
+        let left = status.progressMeters
+        let low = min(max(left + 400, lastJoin + 200), total - 5)
+        guard let way = network.detour(from: fix.geoPoint, heading: heading, to: route, joinBetween: low, and: total,
+                                       skipWeight: 0.5, skipFrom: left, avoiding: left...max(left, low - 20),
+                                       maxMeters: 4000) else { return nil }
+        let new = Route.spliced([Route.Piece(way.points), route.piece(from: way.joinAlong, to: total)], like: route, isLoop: route.isLoop)
+        guard new.points.count > 1 else { return nil }
+        metersBefore += left + offRouteDistance
+        setRoute(new)
+        lastJoin = way.meters
+        reroutesInARow += 1
+        offRouteSince = nil
+        farFixes = 0
+        lastMatchTime = fix.timestamp
+        kilometersAnnounced = Int(metersBefore / 1000)
+        return way.meters
+    }
+
+    // MARK: Helpers
+
+    private mutating func updateHeading(_ p: GeoPoint) {
+        guard let anchor = headingAnchor else { headingAnchor = p; return }
+        if anchor.distance(to: p) >= 8 {
+            heading = anchor.bearing(to: p)
+            headingAnchor = p
+        }
+    }
+
+    /// Sets where the runner should head for, and its direction.
+    private mutating func point(at target: LocalPlane.XY, from here: GeoPoint) {
+        let goal = LocalPlane.unproject(target, origin: origin)
+        status.target = goal
+        status.directionToTarget = heading.map { Angle.difference(from: $0, to: here.bearing(to: goal)) }
     }
 
     private mutating func setProgress(_ along: Double) {
@@ -418,17 +680,18 @@ public struct RouteGuide: Sendable {
         return []
     }
 
-    /// The closest point of the route within a stretch of it. When two parts of the route
-    /// are about equally close, the one nearer to `preferNear` meters wins.
-    private func closest(to p: LocalPlane.XY, from low: Double, to high: Double, preferNear: Double) -> (distance: Double, along: Double, point: LocalPlane.XY) {
+    /// The closest point of the route within a stretch of it. When two parts of the route are
+    /// about equally close, the one nearer to `preferNear` meters wins: each 100 m away from it
+    /// counts like `alongWeight` × 100 m off.
+    private func closest(to p: LocalPlane.XY, from low: Double, to high: Double, preferNear: Double,
+                         alongWeight: Double = 0.25) -> (distance: Double, along: Double, point: LocalPlane.XY) {
         let d = route.cumulativeDistances
         var best: (distance: Double, along: Double, point: LocalPlane.XY, score: Double)?
         for i in 0..<(xy.count - 1) {
             guard d[i + 1] >= low, d[i] <= high else { continue }
             let (distance, t) = LocalPlane.distance(from: p, toSegment: xy[i], xy[i + 1])
-            let along = d[i] + (d[i + 1] - d[i]) * t
-            // Each 100 m away from where the runner is expected counts like 10 m off.
-            let score = distance + abs(along - preferNear) / 10
+            let along = min(max(d[i] + (d[i + 1] - d[i]) * t, low), high)
+            let score = distance + abs(along - preferNear) * alongWeight
             if best == nil || score < best!.score {
                 let point = LocalPlane.XY(x: xy[i].x + (xy[i + 1].x - xy[i].x) * t, y: xy[i].y + (xy[i + 1].y - xy[i].y) * t)
                 best = (distance, along, point, score)
@@ -438,12 +701,14 @@ public struct RouteGuide: Sendable {
         return (best.distance, best.along, best.point)
     }
 
-    /// Where a point lies as seen by a runner heading from `previous` to `here`.
-    private func side(of target: LocalPlane.XY, from here: LocalPlane.XY, previous: LocalPlane.XY?) -> GuidanceCue.Side? {
-        guard let previous, hypot(here.x - previous.x, here.y - previous.y) >= 3 else { return nil }
-        let heading = atan2(here.x - previous.x, here.y - previous.y) * 180 / .pi
+    /// Where a point lies as seen by the runner, from the way they are moving.
+    private func side(of target: LocalPlane.XY, from here: LocalPlane.XY) -> GuidanceCue.Side? {
+        guard let heading else { return nil }
         let toTarget = atan2(target.x - here.x, target.y - here.y) * 180 / .pi
-        let change = Angle.difference(from: heading, to: toTarget)
+        return Self.side(for: Angle.difference(from: heading, to: toTarget))
+    }
+
+    static func side(for change: Double) -> GuidanceCue.Side {
         switch abs(change) {
         case ..<30: return .ahead
         case 135...: return .behind

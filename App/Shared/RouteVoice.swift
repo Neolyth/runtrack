@@ -6,8 +6,18 @@ import WatchKit
 
 /// Speaks route directions through the earbuds (or the speaker), turning music down while it talks.
 /// On the Watch each cue also taps the wrist.
+///
+/// Music comes back up only when the audio session is let go after the last sentence. The
+/// synthesizer can still report that it is speaking when it says a sentence is finished, and
+/// letting go right then can fail while its sound is still playing out, which left music quiet
+/// for the rest of the run. So the voice counts its own sentences, lets go a moment after the
+/// last one, and tries again if that fails.
 final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
+    /// Sentences handed to the synthesizer and not yet finished or cancelled.
+    private var pending = 0
+    private var release: DispatchWorkItem?
+    private var isActive = false
 
     /// The runner can turn the voice off; taps on the Watch stay.
     static var isEnabled: Bool {
@@ -45,23 +55,65 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     func speak(_ text: String) {
         guard Self.isEnabled else { return }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = Self.voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-        utterance.prefersAssistiveTechnologySettings = false
-        synthesizer.speak(utterance)
+        onMain {
+            self.release?.cancel()
+            self.release = nil
+            if !self.isActive {
+                self.isActive = (try? AVAudioSession.sharedInstance().setActive(true)) != nil
+            }
+            let utterance = AVSpeechUtterance(string: text)
+            utterance.voice = Self.voice
+            utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+            utterance.prefersAssistiveTechnologySettings = false
+            self.pending += 1
+            self.synthesizer.speak(utterance)
+        }
     }
 
     func stop() {
-        synthesizer.stopSpeaking(at: .immediate)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        onMain {
+            self.synthesizer.stopSpeaking(at: .immediate)
+            self.pending = 0
+            self.scheduleRelease(after: 0.1)
+        }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        // Let the music come back up once there is nothing more to say.
-        guard !synthesizer.isSpeaking else { return }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        sentenceEnded()
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        sentenceEnded()
+    }
+
+    private func sentenceEnded() {
+        onMain {
+            self.pending = max(0, self.pending - 1)
+            // Let the music come back up once there is nothing more to say.
+            if self.pending == 0 { self.scheduleRelease(after: 0.4) }
+        }
+    }
+
+    /// Lets go of the audio session a moment from now, so the last sound has played out,
+    /// unless something new is said first. Tries a few times if the system is still busy.
+    private func scheduleRelease(after delay: TimeInterval, attempt: Int = 0) {
+        release?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.pending == 0 else { return }
+            do {
+                try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                self.isActive = false
+                self.release = nil
+            } catch {
+                if attempt < 5 { self.scheduleRelease(after: 0.5, attempt: attempt + 1) }
+            }
+        }
+        release = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    private func onMain(_ work: @escaping () -> Void) {
+        if Thread.isMainThread { work() } else { DispatchQueue.main.async(execute: work) }
     }
 
     /// A voice in the language the directions are written in (the app's language),
@@ -85,7 +137,8 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         case .offRoute, .wrongWay: device.play(.failure)
         case .backOnRoute, .finished: device.play(.success)
         case .started: device.play(.start)
-        case .kilometer: device.play(.notification)
+        case .kilometer, .approach, .rerouted, .routeDirection: device.play(.notification)
+        case .freeRunning: device.play(.click)
         }
         #endif
     }
