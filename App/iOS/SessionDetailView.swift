@@ -74,6 +74,27 @@ struct SessionDetailView: View {
                 }
                 .card()
 
+                if !isDone(status), let fuel = FuelPlan(session: session).summary {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Label("Fuel", systemImage: "drop.fill")
+                                .font(.headline)
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            InfoButton(topic: .fuel)
+                        }
+                        Text(fuel)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if CoachVoice.options.fuel {
+                            Text("Your coach reminds you during the run.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .card()
+                }
+
                 if !session.steps.isEmpty {
                     HStack {
                         SectionTitle(text: String(localized: "Steps"))

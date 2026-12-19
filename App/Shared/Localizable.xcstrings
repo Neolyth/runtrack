@@ -61,6 +61,16 @@
         }
       }
     },
+    "\"Time to fuel: take a gel or a few gulps of your drink, with some water.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Zeit zum Auftanken: Nimm ein Gel oder ein paar Schluck von deinem Getränk, dazu etwas Wasser.“"
+          }
+        }
+      }
+    },
     "%@ (from %@)": {
       "localizations": {
         "de": {
@@ -1129,6 +1139,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ab 85: passt sehr gut. 70 bis 84: gut. 50 bis 69: einigermaßen. Öffne die Karte, um die ganze Route zu sehen, und tippe Orte an, durch die sie führen soll."
+          }
+        }
+      }
+    },
+    "90 minutes: gels at 40 and 70 minutes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 Minuten: Gels nach 40 und 70 Minuten."
           }
         }
       }
@@ -2353,6 +2373,16 @@
         }
       }
     },
+    "First gel at about 40 minutes, because it takes a while to work, then one every 30 minutes. Nothing in the last 15 minutes. That is about 30 to 60 g of carbohydrate an hour.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das erste Gel nach etwa 40 Minuten, weil es eine Weile braucht, bis es wirkt, dann alle 30 Minuten eins. In den letzten 15 Minuten nichts mehr. Das sind etwa 30 bis 60 g Kohlenhydrate pro Stunde."
+          }
+        }
+      }
+    },
     "First name": {
       "localizations": {
         "de": {
@@ -2693,6 +2723,56 @@
         }
       }
     },
+    "Fuel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energie"
+          }
+        }
+      }
+    },
+    "Fuel on the run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energie unterwegs"
+          }
+        }
+      }
+    },
+    "Gel or drink": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gel oder Getränk"
+          }
+        }
+      }
+    },
+    "Gel or drink, with water": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gel oder Getränk, mit Wasser"
+          }
+        }
+      }
+    },
+    "General advice for healthy runners, not medical advice. The coach reminds you during the run; you can turn that off in Settings > Coach voice.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemeine Tipps für gesunde Läufer, kein ärztlicher Rat. Der Coach erinnert dich während des Laufs; das kannst du unter Einstellungen > Stimme des Coaches ausschalten."
+          }
+        }
+      }
+    },
     "Get a route from where you are, or from any place you choose, then follow it with spoken directions on your iPhone or Watch.": {
       "localizations": {
         "de": {
@@ -2869,6 +2949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start und Ziel verbergen"
+          }
+        }
+      }
+    },
+    "Hides this reminder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blendet die Erinnerung aus"
           }
         }
       }
@@ -3733,12 +3823,32 @@
         }
       }
     },
+    "Nothing needed. Eat something light one to three hours before, and drink water when it is hot.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts nötig. Iss ein bis drei Stunden vorher etwas Leichtes und trink Wasser, wenn es heiß ist."
+          }
+        }
+      }
+    },
     "On easy runs, when your heart rate stays above four fifths of your max for a while. Needs the Watch.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bei lockeren Läufen, wenn dein Puls eine Weile über vier Fünfteln deines Maximums bleibt. Braucht die Watch."
+          }
+        }
+      }
+    },
+    "On runs over an hour, when to take a gel or a few gulps of sports drink. The Watch taps twice and shows it, also without earbuds.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Läufen über einer Stunde: wann ein Gel oder ein paar Schluck Sportgetränk dran sind. Die Watch tippt zweimal und zeigt es an, auch ohne Kopfhörer."
           }
         }
       }
@@ -3799,6 +3909,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weitere Routen"
+          }
+        }
+      }
+    },
+    "Over an hour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über eine Stunde"
           }
         }
       }
@@ -3969,6 +4089,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geplant am %1$@ mit %2$@"
+          }
+        }
+      }
+    },
+    "Practise first": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorher üben"
           }
         }
       }
@@ -5093,6 +5223,16 @@
         }
       }
     },
+    "Take each gel with a few sips of water. A sports drink mix does the same job: a few gulps instead of each gel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm jedes Gel mit ein paar Schluck Wasser. Ein Sportgetränk aus Pulver tut dasselbe: ein paar Schluck statt eines Gels."
+          }
+        }
+      }
+    },
     "Take water or a gel when it lasts over 75 minutes.": {
       "localizations": {
         "de": {
@@ -5323,6 +5463,16 @@
         }
       }
     },
+    "The stomach needs to get used to it. Try gels on long training runs, half a gel at first, and never try a new one on race day.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Magen muss sich daran gewöhnen. Probier Gels bei langen Trainingsläufen aus, anfangs ein halbes, und nie ein neues am Wettkampftag."
+          }
+        }
+      }
+    },
     "Thinking…": {
       "localizations": {
         "de": {
@@ -5419,6 +5569,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeit"
+          }
+        }
+      }
+    },
+    "Time to fuel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit zum Auftanken"
           }
         }
       }
@@ -5529,6 +5689,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abzweigungen"
+          }
+        }
+      }
+    },
+    "Under an hour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter einer Stunde"
           }
         }
       }
@@ -5833,6 +6003,16 @@
         }
       }
     },
+    "When to take a gel or drink": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann ein Gel oder Getränk dran ist"
+          }
+        }
+      }
+    },
     "When you are clearly faster or slower than the step's target, and when you're back on pace.": {
       "localizations": {
         "de": {
@@ -6003,6 +6183,16 @@
         }
       }
     },
+    "Your body stores enough energy for about an hour of running. On longer runs, a little sugar along the way keeps you from running out of energy late in the run.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Körper speichert Energie für etwa eine Stunde Laufen. Bei längeren Läufen sorgt etwas Zucker unterwegs dafür, dass dir gegen Ende nicht die Kraft ausgeht."
+          }
+        }
+      }
+    },
     "Your coach": {
       "localizations": {
         "de": {
@@ -6039,6 +6229,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein Coach arbeitet daran…"
+          }
+        }
+      }
+    },
+    "Your coach reminds you during the run.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach erinnert dich während des Laufs."
           }
         }
       }

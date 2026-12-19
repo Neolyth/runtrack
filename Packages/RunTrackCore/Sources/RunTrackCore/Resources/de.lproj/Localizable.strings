@@ -263,3 +263,15 @@
 "New bests: %@." = "Neue Bestwerte: %@.";
 "You ran %@ of %@ planned sessions." = "Du hast %1$@ von %2$@ geplanten Trainings absolviert.";
 "Your own way" = "Eigener Weg";
+
+/* Fuel: gels and sports drink on longer runs */
+"and" = "und";
+"Over an hour: a gel at %@ minutes can help, with a few sips of water." = "Über eine Stunde: Ein Gel nach %@ Minuten kann helfen, mit ein paar Schluck Wasser.";
+"Take 1 gel (or your drink mix) and water. Have it at %@ minutes." = "Nimm 1 Gel (oder dein Getränkepulver) und Wasser mit. Nach %@ Minuten nehmen.";
+"Take %@ gels (or your drink mix) and water. Have one at %@ minutes." = "Nimm %1$@ Gels (oder dein Getränkepulver) und Wasser mit. Je eins nach %2$@ Minuten.";
+"1 gel · %@ min" = "1 Gel · %@ Min.";
+"%@ gels · %@ min" = "%1$@ Gels · %2$@ Min.";
+"Time to fuel: take your gel or a few gulps of your drink, with some water." = "Zeit zum Auftanken: Nimm dein Gel oder ein paar Schluck von deinem Getränk, dazu etwas Wasser.";
+"Time to fuel: take a gel or a few gulps of your drink, with some water. Next one in %@ minutes." = "Zeit zum Auftanken: Nimm ein Gel oder ein paar Schluck von deinem Getränk, dazu etwas Wasser. Das nächste in %@ Minuten.";
+"45 minutes. If you're going past an hour, take a gel or some of your drink now, with water." = "45 Minuten. Wenn du länger als eine Stunde läufst, nimm jetzt ein Gel oder etwas von deinem Getränk, dazu Wasser.";
+"Time to fuel: take a gel or a few gulps of your drink, with some water." = "Zeit zum Auftanken: Nimm ein Gel oder ein paar Schluck von deinem Getränk, dazu etwas Wasser.";

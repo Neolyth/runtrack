@@ -232,8 +232,35 @@ extension InfoTopic {
                 Item(symbol: "flag.fill", tint: Theme.teal, title: String(localized: "Each kilometer"),
                      text: String(localized: "The kilometer's time, your average pace, and how far is left. Quiet during fast repeats."),
                      example: String(localized: "\"Kilometer 3: 5 minutes 42. Average 5 minutes 45. 5 kilometers to go.\"")),
+                Item(symbol: "drop.fill", tint: .orange, title: String(localized: "Fuel"),
+                     text: String(localized: "On runs over an hour, when to take a gel or a few gulps of sports drink. The Watch taps twice and shows it, also without earbuds."),
+                     example: String(localized: "\"Time to fuel: take a gel or a few gulps of your drink, with some water.\"")),
             ],
             footer: String(localized: "Max heart rate: the highest your heart reaches in an all-out effort. The app estimates it from your age (208 − 0.7 × age) or your hardest runs. If you know yours from a test or a race, set it here.")
+        )
+    }
+
+    /// Gels and sports drink on longer runs.
+    static var fuel: InfoTopic {
+        InfoTopic(
+            id: "fuel",
+            title: String(localized: "Fuel on the run"),
+            intro: String(localized: "Your body stores enough energy for about an hour of running. On longer runs, a little sugar along the way keeps you from running out of energy late in the run."),
+            items: [
+                Item(symbol: "clock", tint: Theme.teal, title: String(localized: "Under an hour"),
+                     text: String(localized: "Nothing needed. Eat something light one to three hours before, and drink water when it is hot."),
+                     example: nil),
+                Item(symbol: "drop.fill", tint: .orange, title: String(localized: "Over an hour"),
+                     text: String(localized: "First gel at about 40 minutes, because it takes a while to work, then one every 30 minutes. Nothing in the last 15 minutes. That is about 30 to 60 g of carbohydrate an hour."),
+                     example: String(localized: "90 minutes: gels at 40 and 70 minutes.")),
+                Item(symbol: "waterbottle.fill", tint: Theme.blue, title: String(localized: "Gel or drink"),
+                     text: String(localized: "Take each gel with a few sips of water. A sports drink mix does the same job: a few gulps instead of each gel."),
+                     example: nil),
+                Item(symbol: "flask.fill", tint: Theme.climb, title: String(localized: "Practise first"),
+                     text: String(localized: "The stomach needs to get used to it. Try gels on long training runs, half a gel at first, and never try a new one on race day."),
+                     example: nil),
+            ],
+            footer: String(localized: "General advice for healthy runners, not medical advice. The coach reminds you during the run; you can turn that off in Settings > Coach voice.")
         )
     }
 }

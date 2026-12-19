@@ -160,6 +160,9 @@ struct SettingsView: View {
                     Toggle(isOn: $voiceOptions.splits) {
                         Label("Pace after each kilometer", systemImage: "flag.fill")
                     }
+                    Toggle(isOn: $voiceOptions.fuel) {
+                        Label("When to take a gel or drink", systemImage: "drop.fill")
+                    }
                     Stepper(value: $maxHeartRate, in: 0...230, step: 1) {
                         HStack {
                             Label("Max heart rate", systemImage: "waveform.path.ecg")

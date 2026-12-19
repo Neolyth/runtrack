@@ -37,6 +37,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var plannedSession: PlannedSession?
     /// Follows the session's steps during the run.
     @Published private(set) var sessionGuide: SessionGuide?
+    /// Set when the coach says it is time for a gel or a drink, so the run screen shows it for a while.
+    @Published private(set) var fuelAlert: Date?
     @Published var voiceOn = RouteVoice.isEnabled {
         didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
     }
@@ -61,8 +63,9 @@ final class WorkoutManager: NSObject, ObservableObject {
         super.init()
         if Self.isDemo {
             switch UserDefaults.standard.string(forKey: "screen") ?? "" {
-            case "live":
+            case "live", "fuel":
                 phase = .running
+                if UserDefaults.standard.string(forKey: "screen") == "fuel" { fuelAlert = Date().addingTimeInterval(86_400) }
                 distanceMeters = 4230
                 heartRate = 152
                 activeEnergyKilocalories = 284
@@ -251,14 +254,26 @@ final class WorkoutManager: NSObject, ObservableObject {
             sessionGuide = steps
         }
         if var coach {
+            let fuelBefore = coach.fuelCues
             // The step change already tapped the wrist, so the coach only speaks.
             for line in coach.update(elapsed: elapsed, meters: distanceMeters, heartRate: heartRate > 0 ? heartRate : nil,
                                      guide: sessionGuide, stepChanged: changed) {
                 voice.speak(line)
             }
+            if coach.fuelCues > fuelBefore {
+                // Without earbuds the runner only feels this, so it gets its own tap and a card on screen.
+                WKInterfaceDevice.current().play(.notification)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { WKInterfaceDevice.current().play(.notification) }
+                fuelAlert = Date()
+                RunLog.shared.event("fuel", ["count": coach.fuelCues])
+            }
             self.coach = coach
         }
+        if let shown = fuelAlert, Date().timeIntervalSince(shown) > 30 { fuelAlert = nil }
     }
+
+    /// Hides the fuel card.
+    func dismissFuelAlert() { fuelAlert = nil }
 
     func end() {
         guard let session, phase == .running || phase == .paused else { return }
@@ -287,6 +302,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         plannedSession = nil
         sessionGuide = nil
         coach = nil
+        fuelAlert = nil
     }
 
     private func finishSaving(at date: Date) {

@@ -37,6 +37,9 @@ public enum Coach {
     - Explain the why behind sessions in simple words. Most runners are not experts.
     - Stay within safe training practice: gradual increases, easy days easy, rest when sick or injured. For pain, \
     injury or medical questions, advise seeing a doctor or physiotherapist rather than diagnosing.
+    - Fueling: runs under an hour need nothing on the way. Longer runs: a gel or a few gulps of sports drink at \
+    about 40 minutes, then every 30 minutes, always with water; the app reminds the runner during the run. Advise \
+    practising gels on long training runs before race day. Sessions that need fuel list it in the context.
     - You cannot change the plan yourself. If you think a change is wise, say what you would change and why, and \
     the runner can adjust the goal or runs per week in the app.
     """
@@ -97,7 +100,9 @@ public enum Coach {
                     case .today?: status = "today"
                     default: status = "upcoming"
                     }
-                    lines.append("  - \(day(session.date)): \(session.title), \(session.summary) [\(status)]")
+                    let fuel = FuelPlan(session: session)
+                    let fuelNote = fuel.needsFuel ? ", fuel at \(fuel.times.map { "\(Int($0))" }.joined(separator: "/")) min" : ""
+                    lines.append("  - \(day(session.date)): \(session.title), \(session.summary)\(fuelNote) [\(status)]")
                 }
             }
         }

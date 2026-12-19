@@ -38,7 +38,7 @@ struct WatchRootView: View {
     private static var initialPage: RunPage {
         switch UserDefaults.standard.string(forKey: "screen") {
         case "nav"?: return .navigation
-        case "live"?, "guided"?: return .metrics
+        case "live"?, "guided"?, "fuel"?: return .metrics
         default: return UserDefaults.standard.object(forKey: "watchMapPage") as? Bool ?? true ? .map : .metrics
         }
     }
@@ -67,6 +67,13 @@ struct WatchRootView: View {
                     .tag(RunPage.controls)
             }
             .tabViewStyle(.page)
+            .overlay(alignment: .bottom) {
+                if workout.fuelAlert != nil {
+                    FuelCard { workout.dismissFuelAlert() }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.easeInOut(duration: 0.25), value: workout.fuelAlert != nil)
         case .saving:
             ProgressView("Saving your run")
         case .finished:
@@ -183,6 +190,11 @@ private struct PlannedStartView: View {
                 .padding(.top, 4)
                 if let error = workout.errorMessage {
                     Text(error).font(.footnote).foregroundStyle(.red)
+                }
+                if let fuel = FuelPlan(session: session).shortText {
+                    Label(fuel, systemImage: "drop.fill")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.orange)
                 }
                 ForEach(session.steps.filter { $0.kind != .recover }.prefix(4)) { step in
                     HStack {
@@ -571,6 +583,35 @@ private struct WatchMapRunView: View {
         }
         let index = route.cumulativeDistances.firstIndex { $0 >= progress } ?? coordinates.count - 1
         return (Array(coordinates[...index]), Array(coordinates[index...]))
+    }
+}
+
+/// Shown for half a minute when it is time for a gel or a drink. Tap to hide.
+private struct FuelCard: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        Button(action: dismiss) {
+            HStack(spacing: 8) {
+                Image(systemName: "drop.fill")
+                    .font(.system(size: 18, weight: .bold))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Time to fuel")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                    Text("Gel or drink, with water")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .opacity(0.85)
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.black)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.orange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 6)
+        .accessibilityHint("Hides this reminder")
     }
 }
 
