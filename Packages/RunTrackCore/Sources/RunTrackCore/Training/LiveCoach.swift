@@ -8,12 +8,27 @@ public struct LiveCoach: Sendable {
         public var pace: Bool
         public var heartRate: Bool
         public var splits: Bool
+        /// Reminders to take a gel or drink on longer runs.
+        public var fuel: Bool
 
-        public init(steps: Bool = true, pace: Bool = true, heartRate: Bool = true, splits: Bool = true) {
+        public init(steps: Bool = true, pace: Bool = true, heartRate: Bool = true, splits: Bool = true, fuel: Bool = true) {
             self.steps = steps
             self.pace = pace
             self.heartRate = heartRate
             self.splits = splits
+            self.fuel = fuel
+        }
+
+        private enum CodingKeys: String, CodingKey { case steps, pace, heartRate, splits, fuel }
+
+        /// Choices saved before a setting existed keep the others and turn the new one on.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            steps = try c.decodeIfPresent(Bool.self, forKey: .steps) ?? true
+            pace = try c.decodeIfPresent(Bool.self, forKey: .pace) ?? true
+            heartRate = try c.decodeIfPresent(Bool.self, forKey: .heartRate) ?? true
+            splits = try c.decodeIfPresent(Bool.self, forKey: .splits) ?? true
+            fuel = try c.decodeIfPresent(Bool.self, forKey: .fuel) ?? true
         }
     }
 
@@ -23,7 +38,12 @@ public struct LiveCoach: Sendable {
     /// The planned length, to say how much is left after each kilometer.
     public let plannedMeters: Double?
     public let maxHeartRate: Double?
+    /// When to take gels on this run, for a plan session. Nil on a free run.
+    public let fuelPlan: FuelPlan?
+    /// How many fuel reminders were given, so the Watch can tap the wrist and show it.
+    public private(set) var fuelCues = 0
 
+    private var fuel: FuelReminder
     private var samples: [Sample] = []
     private var nextKilometer = 1
     private var lastKilometerTime: Double = 0
@@ -42,6 +62,8 @@ public struct LiveCoach: Sendable {
         sessionTitle = session?.title
         plannedMeters = session.map { $0.distanceKm * 1000 }
         self.maxHeartRate = maxHeartRate.flatMap { $0 >= 120 && $0 <= 230 ? $0 : nil }
+        fuelPlan = session.map(FuelPlan.init(session:))
+        fuel = FuelReminder(plan: fuelPlan)
     }
 
     /// The heart rate an easy step should stay under.
@@ -76,6 +98,15 @@ public struct LiveCoach: Sendable {
             if let countdown = countdownCue(step: step, guide: guide, t: t, m: m) { cues.append(countdown) }
             if cues.isEmpty, let pace = paceCue(step: step, guide: guide, t: t, m: m) { cues.append(pace) }
             if cues.isEmpty, let heart = heartRateCue(step: step, t: t, heartRate: heartRate) { cues.append(heart) }
+        }
+
+        // Fuel waits for a quiet moment, so it is not lost in a step change or a countdown,
+        // and for the end of a fast repeat, unless that takes more than 8 minutes.
+        let hardStep = guide?.current?.kind == .run && (sessionKind?.isQuality ?? false)
+        if options.fuel, cues.isEmpty, t - lastCue >= 5, let due = fuel.nextDue, t >= due,
+           !hardStep || t - due >= 480, let line = fuel.cue(at: t) {
+            cues.append(line)
+            fuelCues += 1
         }
 
         cues.removeAll { $0.isEmpty }
