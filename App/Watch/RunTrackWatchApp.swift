@@ -423,11 +423,13 @@ private struct WatchNavigationView: View {
     }
 }
 
-/// Live stats over a dimmed map that turns with the runner. With a route, the stretch still
+/// Live stats over a dimmed map that turns with the runner: the way they are running is always up. With a route, the stretch still
 /// ahead is drawn bright, the part already run faint, and the next turn sits at the bottom.
 private struct WatchMapRunView: View {
     @EnvironmentObject private var workout: WorkoutManager
     @State private var camera: MapCameraPosition = WorkoutManager.isDemo ? .automatic : .userLocation(followsHeading: true, fallback: .automatic)
+    /// The zoom the map chose when it first showed the runner, kept once the map follows them itself.
+    @State private var zoom: Double?
 
     var body: some View {
         ZStack {
@@ -472,6 +474,20 @@ private struct WatchMapRunView: View {
             }
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+        .onMapCameraChange(frequency: .onEnd) { context in
+            if zoom == nil { zoom = context.camera.distance }
+        }
+        .onChange(of: workout.trail.count) { followRunner() }
+        .onChange(of: workout.runningCourse) { followRunner() }
+    }
+
+    /// Centers the map on the runner with the direction they are running pointing up.
+    /// The camera moves over a second, so with a fix each second it glides rather than jumps.
+    private func followRunner() {
+        guard !WorkoutManager.isDemo, let here = workout.trail.last, let course = workout.runningCourse else { return }
+        withAnimation(.linear(duration: 1)) {
+            camera = .camera(MapCamera(centerCoordinate: here, distance: zoom ?? 700, heading: course, pitch: 0))
+        }
     }
 
     private var stats: some View {
