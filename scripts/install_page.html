@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RunTrack</title>
+<style>
+  body { font: 17px/1.45 -apple-system, system-ui, sans-serif; margin: 0; padding: 32px 22px;
+         background: #f2f2f7; color: #1c1c1e; text-align: center; }
+  @media (prefers-color-scheme: dark) { body { background: #000; color: #f2f2f7; } .card { background: #1c1c1e; } }
+  .card { background: #fff; border-radius: 20px; padding: 28px 22px; max-width: 420px; margin: 0 auto; }
+  img { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 26px; margin: 14px 0 4px; }
+  .build { color: #8e8e93; font-size: 15px; margin-bottom: 22px; }
+  a.button { display: block; background: #ff5a1f; color: #fff; text-decoration: none; font-weight: 600;
+             padding: 15px; border-radius: 14px; font-size: 18px; }
+  p { font-size: 15px; color: #8e8e93; margin: 18px 0 0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="icon-512.png" alt="">
+  <h1>RunTrack</h1>
+  <div class="build">Version @BUILD@ · @DATE@</div>
+  <a class="button" href="itms-services://?action=download-manifest&amp;url=@MANIFEST@">Installieren · Install</a>
+  <p>Auf dem iPhone in Safari öffnen und „Installieren“ tippen. Für ein Update einfach wieder hier installieren.</p>
+  <p>Open this page in Safari on the iPhone and tap Install. To update, install again from here.</p>
+</div>
+</body>
+</html>
