@@ -9,6 +9,7 @@ struct RunDetailView: View {
     @EnvironmentObject private var health: HealthService
     @EnvironmentObject private var strava: StravaService
     @EnvironmentObject private var records: RecordsStore
+    @EnvironmentObject private var plans: PlanStore
     let run: RunSummary
 
     @State private var route: [CLLocationCoordinate2D] = []
@@ -19,6 +20,8 @@ struct RunDetailView: View {
     @State private var loaded = false
     @State private var profile: TrackProfile?
     @State private var makingSegment = false
+    @State private var effort: WorkoutEffort.Rating?
+    @State private var estimatedEffort: Int?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -53,6 +56,14 @@ struct RunDetailView: View {
                 if !splits.isEmpty {
                     SectionTitle(text: String(localized: "Splits"), detail: String(localized: "pace per km"))
                     SplitsCard(splits: splits)
+                }
+
+                if loaded && WorkoutEffort.isSupported && (effort != nil || estimatedEffort != nil) {
+                    SectionTitle(text: String(localized: "Effort"), detail: String(localized: "for Training Load"))
+                    EffortCard(rating: effort, estimate: estimatedEffort) { score in
+                        try await health.saveEffort(score, for: run.id)
+                        effort = WorkoutEffort.Rating(score: score, source: .runTrack)
+                    }
                 }
 
                 if heartRates.count > 1 {
@@ -108,6 +119,9 @@ struct RunDetailView: View {
             // The same smoothed climb as the hills card, so the two numbers agree.
             if let profile, !profile.isEmpty { climb = profile.gainMeters }
             heartRates = await health.heartRates(for: run.id)
+            effort = await health.effort(for: run.id)
+            estimatedEffort = await health.estimatedEffort(for: run, heartRates: heartRates, maxHeartRate: CoachVoice.maxHeartRate,
+                                                           thresholdPace: plans.plan?.paces.threshold.middle)
             loaded = true
         }
     }
@@ -189,6 +203,109 @@ struct RunDetailView: View {
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.roundedRectangle(radius: 14))
+    }
+}
+
+/// How hard the run was on Apple's 1–10 scale. Apple's Training Load counts only rated runs, so
+/// RunTrack rates its own runs from heart rate; here the runner can change it, or rate a run
+/// another app recorded.
+private struct EffortCard: View {
+    let rating: WorkoutEffort.Rating?
+    let estimate: Int?
+    let save: (Int) async throws -> Void
+
+    @State private var score: Int = 5
+    @State private var isSaving = false
+    @State private var error: String?
+
+    private var saved: Int? { rating?.score }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: "\(score)")
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                Text(verbatim: EffortScore.label(for: score))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(color)
+                Spacer()
+                Stepper("Effort", value: $score, in: 1...10)
+                    .labelsHidden()
+            }
+            EffortBar(score: score, tint: color)
+            Text(note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            if score != saved {
+                Button {
+                    isSaving = true
+                    error = nil
+                    Task {
+                        do { try await save(score) } catch { self.error = error.localizedDescription }
+                        isSaving = false
+                    }
+                } label: {
+                    Group {
+                        if isSaving { ProgressView() } else { Text(saved == nil ? "Save to Apple Health" : "Update in Apple Health") }
+                    }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 30)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .disabled(isSaving)
+            }
+            if let error {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
+        .card()
+        .onAppear { score = saved ?? estimate ?? 5 }
+        .onChange(of: rating) { _, new in if let new { score = new.score } }
+    }
+
+    private var color: Color {
+        switch EffortScore.band(for: score) {
+        case .easy: return Theme.teal
+        case .moderate: return Theme.blue
+        case .hard: return Theme.energy
+        case .allOut: return Theme.heart
+        }
+    }
+
+    private var note: String {
+        let estimateText = estimate.map { String(localized: "RunTrack estimates \($0) from your heart rate and pace.") } ?? ""
+        switch rating?.source {
+        case .runTrack?:
+            return String(localized: "Saved in Apple Health, so it counts towards Training Load.") + " " + estimateText
+        case .other?:
+            return String(localized: "Rated in the Fitness app.") + " " + estimateText
+        case .apple?:
+            return String(localized: "Estimated by Apple. You can set your own rating.")
+        case nil:
+            return String(localized: "Not rated yet, so Training Load does not count this run.") + " " + estimateText
+        }
+    }
+}
+
+/// Ten segments, filled up to the score.
+private struct EffortBar: View {
+    let score: Int
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(1...10, id: \.self) { i in
+                Capsule()
+                    .fill(i <= score ? tint : Color.secondary.opacity(0.2))
+                    .frame(height: 8)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

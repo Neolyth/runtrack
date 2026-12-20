@@ -60,6 +60,9 @@ public struct PaceRange: Codable, Equatable, Sendable {
         return f == s ? f : "\(f)–\(s)"
     }
 
+    /// The pace halfway between fast and slow.
+    public var middle: Double { (fast + slow) / 2 }
+
     /// Whether a pace is inside the range, with a little give either side.
     public func contains(_ secondsPerKilometer: Double, tolerance: Double = 5) -> Bool {
         secondsPerKilometer >= fast - tolerance && secondsPerKilometer <= slow + tolerance

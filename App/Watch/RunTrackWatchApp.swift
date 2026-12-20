@@ -724,6 +724,10 @@ private struct SummaryView: View {
                     .font(.system(.body, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                if let effort = workout.effort {
+                    EffortPicker(score: effort) { workout.setEffort($0) }
+                        .padding(.top, 4)
+                }
                 if let error = workout.errorMessage {
                     Text(error)
                         .font(.footnote)
@@ -735,6 +739,50 @@ private struct SummaryView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
+        }
+    }
+}
+
+/// The run's effort (1–10), estimated from heart rate and saved to Health for Training Load.
+/// Minus and plus change it.
+private struct EffortPicker: View {
+    let score: Int
+    let change: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Effort")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Button { change(score - 1) } label: { Image(systemName: "minus") }
+                    .buttonStyle(.bordered)
+                    .frame(width: 40)
+                    .disabled(score <= 1)
+                VStack(spacing: 0) {
+                    Text(verbatim: "\(score)")
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text(verbatim: EffortScore.label(for: score))
+                        .font(.caption2)
+                        .foregroundStyle(WatchTheme.teal)
+                }
+                .frame(maxWidth: .infinity)
+                Button { change(score + 1) } label: { Image(systemName: "plus") }
+                    .buttonStyle(.bordered)
+                    .frame(width: 40)
+                    .disabled(score >= 10)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Effort"))
+        .accessibilityValue(Text(verbatim: EffortScore.text(score)))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: change(score + 1)
+            case .decrement: change(score - 1)
+            @unknown default: break
+            }
         }
     }
 }

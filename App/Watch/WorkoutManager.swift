@@ -39,6 +39,9 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var sessionGuide: SessionGuide?
     /// Set when the coach says it is time for a gel or a drink, so the run screen shows it for a while.
     @Published private(set) var fuelAlert: Date?
+    /// How hard the finished run was (1–10), estimated from heart rate and saved with it to Health
+    /// so it counts towards Training Load. The runner can change it on the summary screen.
+    @Published private(set) var effort: Int?
     @Published var voiceOn = RouteVoice.isEnabled {
         didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
     }
@@ -54,6 +57,11 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var lastPaceAlert = Date.distantPast
     private let voice = RouteVoice()
     private var coach: LiveCoach?
+    private var maxHeartRate: Double?
+    /// Heart rate readings of the run, for the effort estimate.
+    private var heartSamples: [HeartRateSample] = []
+    private var finishedWorkout: HKWorkout?
+    private var effortSave: Task<Void, Never>?
 
     /// Demo mode (launch argument `-demo YES`) shows a run in progress for screenshots.
     static let isDemo = UserDefaults.standard.bool(forKey: "demo")
@@ -99,6 +107,7 @@ final class WorkoutManager: NSObject, ObservableObject {
                 heartRate = 149
                 activeEnergyKilocalories = 557
                 finalElapsed = 2681
+                effort = 6
             default:
                 break
             }
@@ -126,11 +135,11 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard !Self.isDemo else { return }
         locationManager.requestWhenInUseAuthorization()
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
-        let read: Set<HKObjectType> = [
+        let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()].union(WorkoutEffort.shareTypes)
+        let read: Set<HKObjectType> = Set<HKObjectType>([
             HKQuantityType(.heartRate), HKQuantityType(.distanceWalkingRunning), HKQuantityType(.activeEnergyBurned),
-            HKObjectType.workoutType(), HKSeriesType.workoutRoute(),
-        ]
+            HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKCharacteristicType(.dateOfBirth),
+        ]).union(WorkoutEffort.readTypes)
         store.requestAuthorization(toShare: share, read: read) { _, _ in }
     }
 
@@ -140,6 +149,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         plannedSession = planned
         sessionGuide = planned.map { SessionGuide(steps: $0.steps) }
         coach = LiveCoach(session: planned, maxHeartRate: maxHeartRate, options: voiceOptions ?? LiveCoach.Options())
+        self.maxHeartRate = maxHeartRate
         lastPaceAlert = .distantPast
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .running
@@ -157,6 +167,9 @@ final class WorkoutManager: NSObject, ObservableObject {
 
             distanceMeters = 0
             heartRate = 0
+            heartSamples = []
+            effort = nil
+            finishedWorkout = nil
             trail = []
             runningCourse = nil
             courseAnchor = nil
@@ -290,6 +303,40 @@ final class WorkoutManager: NSObject, ObservableObject {
         session.end()
     }
 
+    /// The runner's own rating, from the summary screen. Saved a moment later, so a few taps make one save.
+    func setEffort(_ score: Int) {
+        let score = min(10, max(1, score))
+        guard score != effort else { return }
+        effort = score
+        guard let workout = finishedWorkout else { return }
+        effortSave?.cancel()
+        effortSave = Task { [store] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            try? await WorkoutEffort.save(score, for: workout, in: store)
+        }
+    }
+
+    /// Estimates how hard the run was and saves it with the workout.
+    private func rateEffort(of workout: HKWorkout) {
+        guard WorkoutEffort.isSupported else { return }
+        Task { @MainActor [store] in
+            let resting = await WorkoutEffort.restingHeartRate(in: store)
+            let age = (try? store.dateOfBirthComponents()).flatMap { Calendar(identifier: .gregorian).date(from: $0) }
+                .flatMap { Calendar.current.dateComponents([.year], from: $0, to: Date()).year }
+            let maximum = maxHeartRate ?? HeartRateLimits.estimatedMax(age: age, runs: [])
+            guard let score = EffortScore.estimate(heartRates: heartSamples, duration: workout.duration, distanceMeters: distanceMeters,
+                                                   maxHeartRate: maximum, restingHeartRate: resting) else { return }
+            finishedWorkout = workout
+            effort = score
+            do {
+                try await WorkoutEffort.save(score, for: workout, in: store)
+            } catch {
+                RunLog.shared.event("effort", ["error": error.localizedDescription])
+            }
+        }
+    }
+
     /// Back to the start screen after the summary.
     func dismissSummary() {
         phase = .idle
@@ -319,6 +366,7 @@ final class WorkoutManager: NSObject, ObservableObject {
                         self.phase = .finished
                     }
                 }
+                if let workout { self.rateEffort(of: workout) }
                 if let workout, let routeBuilder = self.routeBuilder {
                     // Fails harmlessly when no GPS fix was recorded, for example indoors.
                     routeBuilder.finishRoute(with: workout, metadata: nil) { _, _ in complete() }
@@ -360,6 +408,7 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
                 case HKQuantityType(.heartRate):
                     let unit = HKUnit.count().unitDivided(by: .minute())
                     self.heartRate = statistics.mostRecentQuantity()?.doubleValue(for: unit) ?? self.heartRate
+                    if self.heartRate > 0 { self.heartSamples.append(HeartRateSample(timestamp: Date(), beatsPerMinute: self.heartRate)) }
                 case HKQuantityType(.distanceWalkingRunning):
                     self.distanceMeters = statistics.sumQuantity()?.doubleValue(for: .meter()) ?? self.distanceMeters
                 case HKQuantityType(.activeEnergyBurned):

@@ -2083,6 +2083,16 @@
         }
       }
     },
+    "Effort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anstrengung"
+          }
+        }
+      }
+    },
     "Elevation": {
       "localizations": {
         "de": {
@@ -2149,6 +2159,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gib den Freundescode ein oder füge die Nachricht ein, die du bekommen hast."
+          }
+        }
+      }
+    },
+    "Estimated by Apple. You can set your own rating.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Apple geschätzt. Du kannst selbst bewerten."
           }
         }
       }
@@ -3823,6 +3843,16 @@
         }
       }
     },
+    "Not rated yet, so Training Load does not count this run.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht bewertet, daher zählt der Lauf nicht zur Trainingsbelastung."
+          }
+        }
+      }
+    },
     "Nothing needed. Eat something light one to three hours before, and drink water when it is hot.": {
       "localizations": {
         "de": {
@@ -4189,6 +4219,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeitraum"
+          }
+        }
+      }
+    },
+    "Rated in the Fitness app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Fitness-App bewertet."
           }
         }
       }
@@ -4593,6 +4633,16 @@
         }
       }
     },
+    "RunTrack estimates %lld from your heart rate and pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RunTrack schätzt %lld anhand von Herzfrequenz und Tempo."
+          }
+        }
+      }
+    },
     "RunTrack needs the permission to upload activities. Connect again and leave that box ticked.": {
       "localizations": {
         "de": {
@@ -4673,12 +4723,32 @@
         }
       }
     },
+    "Save to Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health sichern"
+          }
+        }
+      }
+    },
     "Saved": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Gesichert"
+          }
+        }
+      }
+    },
+    "Saved in Apple Health, so it counts towards Training Load.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health gesichert, damit der Lauf in die Trainingsbelastung zählt."
           }
         }
       }
@@ -5733,6 +5803,16 @@
         }
       }
     },
+    "Update in Apple Health": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Apple Health ändern"
+          }
+        }
+      }
+    },
     "Updated %@": {
       "localizations": {
         "de": {
@@ -6529,6 +6609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tage noch"
+          }
+        }
+      }
+    },
+    "for Training Load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "für die Trainingsbelastung"
           }
         }
       }

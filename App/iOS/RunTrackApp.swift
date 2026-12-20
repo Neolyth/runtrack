@@ -115,6 +115,8 @@ struct RootView: View {
                 CoachVoice.maxHeartRate = estimate
                 plans.voiceSettingsChanged()
             }
+            // Rate how hard new runs were, so Apple's Training Load counts them.
+            Task { await health.rateRecentRuns(maxHeartRate: CoachVoice.maxHeartRate, thresholdPace: plans.plan?.paces.threshold.middle) }
             // And share them with friends.
             Task { await social.sync(runs: runs, goal: plans.plan?.goal.title, health: health) }
             // And look for personal records in them, then write last month's review if it is due.
