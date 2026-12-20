@@ -156,17 +156,21 @@ extension PlanGenerator {
             let kept = plan.weeks[current].sessions.filter { $0.date < today }
             rebuilt[0].sessions = (kept + rebuilt[0].sessions).sorted { $0.date < $1.date }
         }
-        rebuilt = keepRunnerChoices(from: plan.weeks[current...].flatMap(\.sessions), in: rebuilt, from: today, calendar: calendar)
+        let previousSessions = Array(plan.weeks[current...].flatMap(\.sessions))
+        rebuilt = keepRunnerChoices(from: previousSessions, in: rebuilt, from: today, calendar: calendar)
+        rebuilt = keepMoves(from: previousSessions, skipped: plan.skippedDays ?? [], in: rebuilt, from: today, calendar: calendar)
+        plan.skippedDays = plan.skippedDays?.filter { $0 >= today }
         plan.weeks = Array(plan.weeks[..<current]) + rebuilt
         plan.adjustments.append(contentsOf: notes.map { PlanAdjustment(date: now, text: $0) })
         return plan
     }
 
     /// The weekly rebuild makes new sessions. Sessions the runner or coach changed stay as they
-    /// were, and a route picked for a day stays with that day's session.
+    /// were, and a route picked for a day stays with that day's session. Moved sessions are
+    /// handled by `keepMoves`.
     static func keepRunnerChoices(from old: [PlannedSession], in weeks: [PlanWeek], from today: Date, calendar: Calendar) -> [PlanWeek] {
         var weeks = weeks
-        for previous in old where previous.date >= today && (previous.isCustom == true || previous.routeID != nil) {
+        for previous in old where previous.date >= today && previous.movedFrom == nil && (previous.isCustom == true || previous.routeID != nil) {
             guard let w = weeks.firstIndex(where: { week in week.sessions.contains { calendar.isDate($0.date, inSameDayAs: previous.date) } }),
                   let i = weeks[w].sessions.firstIndex(where: { calendar.isDate($0.date, inSameDayAs: previous.date) }) else { continue }
             if previous.isCustom == true {

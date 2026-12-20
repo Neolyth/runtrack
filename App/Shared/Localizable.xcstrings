@@ -3503,16 +3503,6 @@
         }
       }
     },
-    "Missed. No problem: the plan takes it into account next week.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verpasst. Kein Problem: Der Plan berücksichtigt das nächste Woche."
-          }
-        }
-      }
-    },
     "Monthly reviews": {
       "localizations": {
         "de": {
@@ -6869,6 +6859,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "· jetzt %@"
+          }
+        }
+      }
+    },
+    "%@ → %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "A dot means another run is planned that day.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Punkt heißt: An diesem Tag ist schon ein Lauf geplant."
+          }
+        }
+      }
+    },
+    "Another day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderer Tag"
+          }
+        }
+      }
+    },
+    "Dropped: no free day left that week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fällt weg: In dieser Woche ist kein Tag mehr frei"
+          }
+        }
+      }
+    },
+    "Keeps a rest day next to key sessions and long runs, and never two runs on one day. Only that week changes; the race stays where it is.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo der Plan einen Ruhetag hatte, bleibt einer, und nie zwei Läufe an einem Tag. Nur diese Woche ändert sich, der Wettkampf bleibt, wo er ist."
+          }
+        }
+      }
+    },
+    "Missed. No problem: the plan takes it into account next week, or move it to another day below.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verpasst. Kein Problem: Der Plan berücksichtigt das nächste Woche, oder verschiebe ihn unten auf einen anderen Tag."
+          }
+        }
+      }
+    },
+    "Move": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieben"
+          }
+        }
+      }
+    },
+    "Move %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verschieben"
+          }
+        }
+      }
+    },
+    "Move to another day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf einen anderen Tag verschieben"
+          }
+        }
+      }
+    },
+    "Moved from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschoben von %@"
+          }
+        }
+      }
+    },
+    "New day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuer Tag"
+          }
+        }
+      }
+    },
+    "Pick a different day.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle einen anderen Tag."
+          }
+        }
+      }
+    },
+    "Shift the next runs too": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folgende Läufe mitverschieben"
+          }
+        }
+      }
+    },
+    "Skip %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ auslassen?"
+          }
+        }
+      }
+    },
+    "Skip this run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Lauf auslassen"
+          }
+        }
+      }
+    },
+    "Takes it out of the plan. The weekly update counts what you actually ran.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimmt ihn aus dem Plan. Die wöchentliche Anpassung zählt, was du wirklich gelaufen bist."
+          }
+        }
+      }
+    },
+    "What changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was sich ändert"
           }
         }
       }
