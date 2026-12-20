@@ -135,7 +135,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard !Self.isDemo else { return }
         locationManager.requestWhenInUseAuthorization()
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()].union(WorkoutEffort.shareTypes)
+        let share = Set<HKSampleType>([HKObjectType.workoutType(), HKSeriesType.workoutRoute()]).union(WorkoutEffort.shareTypes)
         let read: Set<HKObjectType> = Set<HKObjectType>([
             HKQuantityType(.heartRate), HKQuantityType(.distanceWalkingRunning), HKQuantityType(.activeEnergyBurned),
             HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKCharacteristicType(.dateOfBirth),
