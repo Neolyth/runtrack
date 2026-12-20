@@ -96,6 +96,9 @@ public struct PlannedSession: Codable, Equatable, Sendable, Identifiable {
     public var routeID: UUID?
     /// The runner or the coach changed the steps. The weekly rebuild keeps such a session as it is.
     public var isCustom: Bool?
+    /// The day the plan first put this session on, when the runner moved it. The weekly
+    /// rebuild uses it to put the rebuilt session on the runner's day again.
+    public var movedFrom: Date?
 
     public init(id: UUID = UUID(), date: Date, kind: SessionKind, title: String, summary: String, purpose: String, distanceKm: Double, steps: [WorkoutStep],
                 routeID: UUID? = nil, isCustom: Bool? = nil) {
@@ -168,6 +171,8 @@ public struct TrainingPlan: Codable, Equatable, Sendable, Identifiable {
     public var reviewedRunIDs: [UUID]?
     /// The coach's words on the latest run.
     public var lastRunFeedback: RunFeedback?
+    /// Days the runner skipped a session on. The weekly rebuild leaves them free.
+    public var skippedDays: [Date]?
 
     public var allSessions: [PlannedSession] { weeks.flatMap(\.sessions) }
 

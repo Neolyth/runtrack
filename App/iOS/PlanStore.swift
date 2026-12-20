@@ -138,6 +138,29 @@ final class PlanStore: ObservableObject {
         save()
     }
 
+    /// What moving a session would change, without saving it.
+    func previewMove(_ session: PlannedSession, to day: Date, shiftFollowing: Bool, runs: [RunSummary]) -> [SessionMove] {
+        guard let current = plan else { return [] }
+        return PlanGenerator.move(current, sessionID: session.id, to: day, shiftFollowing: shiftFollowing, runs: runs, now: Date()).moves
+    }
+
+    /// Moves a session to another day, and the next ones with it when asked. The weekly
+    /// update keeps the new days.
+    func move(_ session: PlannedSession, to day: Date, shiftFollowing: Bool, runs: [RunSummary]) {
+        guard let current = plan else { return }
+        let result = PlanGenerator.move(current, sessionID: session.id, to: day, shiftFollowing: shiftFollowing, runs: runs, now: Date())
+        guard !result.moves.isEmpty else { return }
+        plan = result.plan
+        save()
+    }
+
+    /// Takes a session out of the plan.
+    func skip(_ session: PlannedSession) {
+        guard let current = plan else { return }
+        plan = PlanGenerator.skip(current, sessionID: session.id, now: Date())
+        save()
+    }
+
     func setRoute(_ routeID: UUID?, for session: PlannedSession) {
         var changed = session
         changed.routeID = routeID

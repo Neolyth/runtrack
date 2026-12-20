@@ -275,3 +275,6 @@
 "Time to fuel: take a gel or a few gulps of your drink, with some water. Next one in %@ minutes." = "Zeit zum Auftanken: Nimm ein Gel oder ein paar Schluck von deinem Getränk, dazu etwas Wasser. Das nächste in %@ Minuten.";
 "45 minutes. If you're going past an hour, take a gel or some of your drink now, with water." = "45 Minuten. Wenn du länger als eine Stunde läufst, nimm jetzt ein Gel oder etwas von deinem Getränk, dazu Wasser.";
 "Time to fuel: take a gel or a few gulps of your drink, with some water." = "Zeit zum Auftanken: Nimm ein Gel oder ein paar Schluck von deinem Getränk, dazu etwas Wasser.";
+"%@ moves from %@ to %@." = "%1$@ wird von %2$@ auf %3$@ verschoben.";
+"%@ on %@ is dropped: no free day left that week." = "%1$@ am %2$@ fällt weg: In dieser Woche ist kein Tag mehr frei.";
+"You skipped %@ on %@." = "Du hast %1$@ am %2$@ ausgelassen.";

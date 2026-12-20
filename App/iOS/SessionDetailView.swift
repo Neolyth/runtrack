@@ -10,6 +10,8 @@ struct SessionDetailView: View {
     private let original: PlannedSession
     @State private var editing = false
     @State private var askingCoach = false
+    @State private var moving = false
+    @Environment(\.dismiss) private var dismiss
 
     init(session: PlannedSession) {
         original = session
@@ -37,6 +39,11 @@ struct SessionDetailView: View {
                                 .foregroundStyle(.secondary)
                             Text(session.title)
                                 .font(.title2.bold())
+                            if let from = session.movedFrom {
+                                Label("Moved from \(from.formatted(.dateTime.weekday(.wide)))", systemImage: "calendar.badge.clock")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     Text(session.summary)
@@ -115,6 +122,19 @@ struct SessionDetailView: View {
                     .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
 
+                if !isDone(status), moveRange != nil {
+                    Button {
+                        moving = true
+                    } label: {
+                        Label("Move to another day", systemImage: "calendar.badge.clock")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Theme.blue)
+                }
+
                 if !isDone(status) {
                     Button {
                         askingCoach = true
@@ -156,6 +176,15 @@ struct SessionDetailView: View {
         .sheet(isPresented: $askingCoach) {
             CoachSessionEditView(session: session)
         }
+        .sheet(isPresented: $moving) {
+            if let moveRange {
+                MoveSessionView(session: session, range: moveRange) { dismiss() }
+            }
+        }
+    }
+
+    private var moveRange: ClosedRange<Date>? {
+        store.plan.flatMap { PlanGenerator.moveRange(for: session, in: $0, now: Date()) }
     }
 
     private func isDone(_ status: SessionStatus) -> Bool {
@@ -199,7 +228,7 @@ struct SessionDetailView: View {
             }
             .buttonStyle(.plain)
         case .missed:
-            Label("Missed. No problem: the plan takes it into account next week.", systemImage: "arrow.uturn.forward")
+            Label("Missed. No problem: the plan takes it into account next week, or move it to another day below.", systemImage: "arrow.uturn.forward")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .card()
