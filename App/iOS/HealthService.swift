@@ -25,15 +25,16 @@ final class HealthService: ObservableObject {
     }
 
     private var shareTypes: Set<HKSampleType> {
-        [HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.distanceWalkingRunning)]
+        Set<HKSampleType>([HKObjectType.workoutType(), HKSeriesType.workoutRoute(), HKQuantityType(.distanceWalkingRunning)])
+            .union(WorkoutEffort.shareTypes)
     }
 
     private var readTypes: Set<HKObjectType> {
-        [
+        Set<HKObjectType>([
             HKObjectType.workoutType(), HKSeriesType.workoutRoute(),
             HKQuantityType(.distanceWalkingRunning), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
             HKCharacteristicType(.dateOfBirth),
-        ]
+        ]).union(WorkoutEffort.readTypes)
     }
 
     /// The runner's age from Health, when they allowed it. Used to estimate the maximum heart rate.
@@ -111,6 +112,64 @@ final class HealthService: ObservableObject {
         let samples = (try? await descriptor.result(for: store)) ?? []
         return samples.map { HeartRateSample(timestamp: $0.startDate, beatsPerMinute: $0.quantity.doubleValue(for: unit)) }
     }
+
+    /// The run's effort rating in Health (1–10), if it has one.
+    func effort(for id: UUID) async -> WorkoutEffort.Rating? {
+        if AppMode.isDemo { return WorkoutEffort.Rating(score: 6, source: .runTrack) }
+        guard let workout = workoutsByID[id] else { return nil }
+        return await WorkoutEffort.rating(of: workout, in: store)
+    }
+
+    /// What RunTrack estimates the run's effort to be, from its heart rate (or pace).
+    func estimatedEffort(for run: RunSummary, heartRates: [HeartRateSample], maxHeartRate: Double?, thresholdPace: Double?) async -> Int? {
+        let resting = AppMode.isDemo ? nil : await WorkoutEffort.restingHeartRate(in: store)
+        return EffortScore.estimate(heartRates: heartRates, duration: run.duration, distanceMeters: run.distanceMeters,
+                                    maxHeartRate: maxHeartRate ?? HeartRateLimits.estimatedMax(age: age, runs: runs),
+                                    restingHeartRate: resting, thresholdPace: thresholdPace)
+    }
+
+    /// Saves the runner's effort rating with the run, replacing RunTrack's earlier one.
+    func saveEffort(_ score: Int, for id: UUID) async throws {
+        guard !AppMode.isDemo, let workout = workoutsByID[id] else { return }
+        try await WorkoutEffort.save(score, for: workout, in: store)
+    }
+
+    /// Gives RunTrack's own runs of the last four weeks an effort rating when they have none, so
+    /// Training Load counts them. Runs rated in the Fitness app keep their rating. Each run is
+    /// looked at once.
+    func rateRecentRuns(maxHeartRate: Double?, thresholdPace: Double?) async {
+        guard WorkoutEffort.isSupported, isAvailable, !AppMode.isDemo, !isRating else { return }
+        isRating = true
+        defer { isRating = false }
+        let key = "effortCheckedRuns"
+        var checked = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        let since = Date().addingTimeInterval(-28 * 86_400)
+        let own = workoutsByID.values.filter {
+            $0.startDate > since && $0.sourceRevision.source.bundleIdentifier.hasPrefix("com.neolyth.runtrack")
+                && !checked.contains($0.uuid.uuidString)
+                // The Watch rates its own runs; give its rating time to sync before stepping in.
+                && ($0.sourceRevision.source.bundleIdentifier.hasSuffix("watchkitapp") ? $0.endDate < Date().addingTimeInterval(-30 * 60) : true)
+        }
+        for workout in own {
+            if await WorkoutEffort.rating(of: workout, in: store) == nil {
+                let run = Self.summary(for: workout)
+                let beats = await heartRates(for: workout.uuid)
+                guard let score = await estimatedEffort(for: run, heartRates: beats, maxHeartRate: maxHeartRate, thresholdPace: thresholdPace) else {
+                    checked.insert(workout.uuid.uuidString)
+                    continue
+                }
+                do {
+                    try await WorkoutEffort.save(score, for: workout, in: store)
+                } catch {
+                    continue // Try again next time, for example once write access is given.
+                }
+            }
+            checked.insert(workout.uuid.uuidString)
+        }
+        UserDefaults.standard.set(Array(checked), forKey: key)
+    }
+
+    private var isRating = false
 
     /// Saves a run recorded on this iPhone as a workout with its route.
     func saveRun(start: Date, end: Date, distanceMeters: Double, pauses: [DateInterval], locations: [CLLocation]) async throws {
