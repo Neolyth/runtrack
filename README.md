@@ -32,6 +32,30 @@ Each run makes a short-lived distribution certificate and App Store profiles thr
 API (`scripts/asc_signing.py`) and revokes the certificate at the end. Builds already in
 TestFlight are not affected by that. The build number is the workflow's run number.
 
+## Install link (for testers TestFlight turns away)
+
+TestFlight refuses testers under its minimum age, which is 16 in Germany. The same workflow
+can instead build the app for registered devices ("Ad Hoc") and publish it on a web page
+at a secret address, where the tester taps Install in Safari.
+
+Once:
+
+1. Turn on GitHub Pages with source "GitHub Actions" (Settings > Pages).
+2. Add the Actions secret `ADHOC_LINK_KEY`: 16 or more random letters and digits. The page is
+   `https://<owner>.github.io/<repo>/i/<ADHOC_LINK_KEY>/`; only people with that link find it.
+   The app inside has the build's API keys, so keep the link private.
+3. Register each device: run the workflow with "Only check" ticked and the device's UDID
+   (iPhone: Finder on a Mac, click the line under the phone's name until it shows UDID;
+   Apple Watch: Xcode > Window > Devices and Simulators, its Identifier).
+
+Then run the workflow with "Build the install link" ticked. A device registered later
+needs a new install-link build. The Watch app comes with the iPhone app (Watch app on the
+iPhone > Available Apps) if the Watch is registered.
+
+Install-link apps stop opening if their certificate is revoked, so these runs keep their
+certificate; `scripts/asc_signing.py` only revokes it when Apple's certificate limit is hit
+and a newer install-link build uses another one.
+
 ## iCloud: following and sharing
 
 The Friends tab (follow each other, see runs and weekly progress, kudos, shared routes)

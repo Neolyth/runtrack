@@ -14,9 +14,18 @@ Revoking a distribution certificate does not affect builds already uploaded to
 TestFlight or the App Store; Apple re-signs those. It keeps the team under Apple's
 limit on distribution certificates.
 
+Install-link builds (for testers TestFlight turns away, such as under-16s in Germany) are
+signed for the registered devices instead ("Ad Hoc"). Those apps stop opening when their
+certificate is revoked, so `sign-adhoc` keeps its certificate: it is only revoked when Apple's
+certificate limit is hit and a newer install-link build has replaced it.
+
 Commands:
   check              verify the API key, bundle IDs and the App Store Connect app record
   sign OUT_DIR       steps 1-3: writes signing.p12, the profiles and signing.env to OUT_DIR
+  sign-adhoc OUT_DIR like sign, but for an install link: profiles for the registered devices,
+                     manifest URLs from ADHOC_BASE_URL, and the certificate is kept
+  register UDID NAME register a device (iPhone or Apple Watch) for install-link builds
+  devices            list the registered devices
   revoke OUT_DIR     step 5: revokes the certificate created by `sign`
   team               prints TEAM_ID=... (read from an existing profile), for the iCloud schema workflow
 
@@ -49,6 +58,8 @@ BUNDLES = [
     ("com.neolyth.runtrack", "RunTrack", "RunTrack-iOS-AppStore-CI"),
     ("com.neolyth.runtrack.watchkitapp", "RunTrack Watch", "RunTrack-Watch-AppStore-CI"),
 ]
+# Profile names for install-link builds, in the same order as BUNDLES.
+ADHOC_PROFILES = ["RunTrack-iOS-AdHoc", "RunTrack-Watch-AdHoc"]
 CAPABILITIES = ["HEALTHKIT"]
 # Following and sharing use this iCloud container. It is made and given to the iPhone app's
 # bundle ID by hand on developer.apple.com (the API cannot), see README.md. Until then the
@@ -181,6 +192,20 @@ def report_builds(app_id):
             print(f"  build {version}: no TestFlight details yet ({e.status})")
 
 
+def adhoc_certificate_ids():
+    """Certificates used by the current install-link profiles. Revoking one would stop the app
+    installed from the install link from opening, so they are never cleaned up as leftovers."""
+    keep = set()
+    for name in ADHOC_PROFILES:
+        res = call("GET", "/profiles", query={"filter[name]": name, "limit": "200"})
+        for p in res.get("data", []):
+            if p["attributes"]["name"] != name:
+                continue
+            certs = call("GET", f"/profiles/{p['id']}/certificates", query={"limit": "50"})
+            keep |= {c["id"] for c in certs.get("data", [])}
+    return keep
+
+
 def create_certificate():
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     csr = (x509.CertificateSigningRequestBuilder()
@@ -197,9 +222,13 @@ def create_certificate():
         # Apple allows only a few distribution certificates. Nobody here signs on a Mac,
         # so any left over are from earlier CI runs that could not clean up.
         print("Distribution certificate limit reached; revoking leftovers from earlier runs.")
+        keep = adhoc_certificate_ids()
         for kind in ("DISTRIBUTION", "IOS_DISTRIBUTION"):
             old = call("GET", "/certificates", query={"filter[certificateType]": kind, "limit": "200"})
             for c in old.get("data", []):
+                if c["id"] in keep:
+                    print(f"Keeping {c['id']}: the app from the install link is signed with it")
+                    continue
                 print(f"Revoking {c['attributes'].get('name')} ({c['id']})")
                 call("DELETE", f"/certificates/{c['id']}")
         cert = call("POST", "/certificates", body)["data"]
@@ -207,17 +236,21 @@ def create_certificate():
     return cert["id"], key, x509.load_der_x509_certificate(der)
 
 
-def create_profile(bundle_resource_id, name, cert_id):
+def create_profile(bundle_resource_id, name, cert_id, device_ids=None):
+    """App Store profile, or an Ad Hoc one for the given devices when device_ids is set."""
     old = call("GET", "/profiles", query={"filter[name]": name, "limit": "200"})
     for p in old.get("data", []):
         if p["attributes"]["name"] == name:
             call("DELETE", f"/profiles/{p['id']}")
+    relationships = {
+        "bundleId": {"data": {"type": "bundleIds", "id": bundle_resource_id}},
+        "certificates": {"data": [{"type": "certificates", "id": cert_id}]}}
+    if device_ids is not None:
+        relationships["devices"] = {"data": [{"type": "devices", "id": d} for d in device_ids]}
     prof = call("POST", "/profiles", {"data": {
         "type": "profiles",
-        "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
-        "relationships": {
-            "bundleId": {"data": {"type": "bundleIds", "id": bundle_resource_id}},
-            "certificates": {"data": [{"type": "certificates", "id": cert_id}]}}}})["data"]
+        "attributes": {"name": name, "profileType": "IOS_APP_ADHOC" if device_ids is not None else "IOS_APP_STORE"},
+        "relationships": relationships}})["data"]
     return prof["attributes"]["uuid"], base64.b64decode(prof["attributes"]["profileContent"])
 
 
@@ -237,13 +270,57 @@ def cmd_check():
         print(f"::warning::Could not list builds: {e}")
 
 
-def cmd_sign(out):
+def registered_devices():
+    res = call("GET", "/devices", query={"filter[platform]": "IOS", "filter[status]": "ENABLED", "limit": "200"})
+    return res.get("data", [])
+
+
+def cmd_devices():
+    devices = registered_devices()
+    if not devices:
+        print("No devices registered yet.")
+    for d in devices:
+        a = d["attributes"]
+        print(f"  {a.get('name')}: {a.get('deviceClass')} {a.get('model') or ''}, added {a.get('addedDate', '')[:10]}")
+
+
+def cmd_register(udid, name):
+    udid = udid.strip()
+    if not re.fullmatch(r"[0-9A-Fa-f-]{24,40}", udid):
+        fail("That does not look like a device ID (UDID): it should be 25 to 40 letters/digits, "
+             "for example 00008110-001A2B3C4D5E801E.")
+    name = (name or "").strip() or "RunTrack tester"
+    try:
+        call("POST", "/devices", {"data": {"type": "devices", "attributes": {
+            "name": name, "udid": udid, "platform": "IOS"}}})
+        print(f"Registered \"{name}\"")
+    except ApiError as e:
+        if e.status != 409:
+            raise
+        print(f"This device is already registered (or Apple refused it: {e.body[:300]})")
+    cmd_devices()
+
+
+def cmd_sign(out, adhoc=False):
     os.makedirs(out, exist_ok=True)
     bundle_ids = ensure_bundles()
     check_app_record()
+    device_ids = None
+    base_url = ""
+    if adhoc:
+        device_ids = [d["id"] for d in registered_devices()]
+        if not device_ids:
+            fail("No devices are registered. Run the workflow with the iPhone's device ID (UDID) first.")
+        print(f"Install-link build for {len(device_ids)} registered device(s)")
+        base_url = os.environ.get("ADHOC_BASE_URL", "").rstrip("/")
+        if not base_url.startswith("https://"):
+            fail("ADHOC_BASE_URL must be the https address the install page is published at.")
     cert_id, key, cert = create_certificate()
-    with open(os.path.join(out, "certificate_id"), "w") as f:
-        f.write(cert_id)
+    if not adhoc:
+        # Install-link apps stop opening when their certificate is revoked, so only
+        # TestFlight runs revoke theirs at the end.
+        with open(os.path.join(out, "certificate_id"), "w") as f:
+            f.write(cert_id)
     print(f"Created distribution certificate {cert_id}")
 
     password = secrets.token_urlsafe(24)
@@ -259,8 +336,10 @@ def cmd_sign(out):
     env = {"P12_PASSWORD": password}
     team = None
     profiles = {}
-    for (identifier, _, name), var in zip(BUNDLES, ["RT_PROFILE_IOS", "RT_PROFILE_WATCH"]):
-        uuid, content = create_profile(bundle_ids[identifier], name, cert_id)
+    for (identifier, _, name), adhoc_name, var in zip(BUNDLES, ADHOC_PROFILES, ["RT_PROFILE_IOS", "RT_PROFILE_WATCH"]):
+        if adhoc:
+            name = adhoc_name
+        uuid, content = create_profile(bundle_ids[identifier], name, cert_id, device_ids)
         with open(os.path.join(out, f"{uuid}.mobileprovision"), "wb") as f:
             f.write(content)
         team = team or team_id_from_profile(content)
@@ -277,21 +356,36 @@ def cmd_sign(out):
         print(f"Created profile \"{name}\" ({uuid})")
     env["TEAM_ID"] = team
 
+    if adhoc:
+        # "release-testing" is Xcode's name for Ad Hoc. The manifest is what the install link opens.
+        method = f"""  <key>method</key><string>release-testing</string>
+  <key>destination</key><string>export</string>
+  <key>thinning</key><string>&lt;none&gt;</string>
+  <key>manifest</key>
+  <dict>
+    <key>appURL</key><string>{base_url}/RunTrack.ipa</string>
+    <key>displayImageURL</key><string>{base_url}/icon-57.png</string>
+    <key>fullSizeImageURL</key><string>{base_url}/icon-512.png</string>
+  </dict>
+"""
+    else:
+        method = """  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+"""
+    store_only = "" if adhoc else """  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+"""
     export_options = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
-  <key>teamID</key><string>{team}</string>
+{method}  <key>teamID</key><string>{team}</string>
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
   <key>provisioningProfiles</key>
   <dict>
 {''.join(f'    <key>{k}</key><string>{v}</string>{chr(10)}' for k, v in profiles.items())}  </dict>
-  <key>uploadSymbols</key><true/>
-  <key>manageAppVersionAndBuildNumber</key><false/>
-</dict>
+{store_only}</dict>
 </plist>
 """
     with open(os.path.join(out, "ExportOptions.plist"), "w") as f:
@@ -332,6 +426,12 @@ def main():
             cmd_check()
         elif len(args) == 2 and args[0] == "sign":
             cmd_sign(args[1])
+        elif len(args) == 2 and args[0] == "sign-adhoc":
+            cmd_sign(args[1], adhoc=True)
+        elif len(args) in (2, 3) and args[0] == "register":
+            cmd_register(args[1], args[2] if len(args) == 3 else "")
+        elif args == ["devices"]:
+            cmd_devices()
         elif len(args) == 2 and args[0] == "revoke":
             cmd_revoke(args[1])
         elif args == ["team"]:

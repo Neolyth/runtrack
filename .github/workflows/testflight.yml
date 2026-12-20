@@ -5,6 +5,10 @@ name: TestFlight
 #
 # Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (App Store Connect API key, Admin role).
 # Optional: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, ORS_API_KEY, RUNTRACK_SECRET (coach key).
+#
+# "Install link" builds the same app for registered devices instead and publishes it on a
+# private web page (GitHub Pages under a secret path), for testers TestFlight turns away,
+# such as under-16s in Germany. Needs the secret ADHOC_LINK_KEY. See "Install link" in README.md.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +16,18 @@ on:
         description: 'Only check the Apple setup (cheap, no Mac build)'
         type: boolean
         default: false
+      install_link:
+        description: 'Build the install link instead of a TestFlight upload'
+        type: boolean
+        default: false
+      add_device_udid:
+        description: 'Register a device for the install link: its UDID (optional)'
+        type: string
+        default: ''
+      add_device_name:
+        description: 'Name for that device, e.g. "Son iPhone" (optional)'
+        type: string
+        default: ''
 
 concurrency:
   group: testflight
@@ -24,6 +40,7 @@ env:
   ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
   ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
   ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  INSTALL_LINK: ${{ inputs.install_link && 'YES' || 'NO' }}
 
 jobs:
   # Checks the API key, bundle IDs and app record on Linux first, so a setup mistake
@@ -39,6 +56,24 @@ jobs:
           /tmp/venv/bin/pip install -q pyjwt cryptography
           /tmp/venv/bin/python scripts/asc_signing.py check
 
+      - name: Register device
+        if: ${{ inputs.add_device_udid != '' }}
+        env:
+          UDID: ${{ inputs.add_device_udid }}
+          DEVICE_NAME: ${{ inputs.add_device_name }}
+        run: /tmp/venv/bin/python scripts/asc_signing.py register "$UDID" "$DEVICE_NAME"
+
+      - name: Check install-link setup
+        if: ${{ inputs.install_link }}
+        env:
+          ADHOC_LINK_KEY: ${{ secrets.ADHOC_LINK_KEY }}
+        run: |
+          if [ ${#ADHOC_LINK_KEY} -lt 16 ]; then
+            echo "::error::Add the secret ADHOC_LINK_KEY (16 or more letters and digits) before building the install link. See README.md."
+            exit 1
+          fi
+          /tmp/venv/bin/python scripts/asc_signing.py devices
+
   upload:
     needs: check
     if: ${{ !inputs.check_only }}
@@ -48,9 +83,15 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set paths
+        env:
+          ADHOC_LINK_KEY: ${{ secrets.ADHOC_LINK_KEY }}
         run: |
           echo "SIGNING_DIR=$RUNNER_TEMP/signing" >> "$GITHUB_ENV"
           echo "KEYCHAIN=$RUNNER_TEMP/signing.keychain-db" >> "$GITHUB_ENV"
+          if [ "$INSTALL_LINK" = YES ]; then
+            OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+            echo "ADHOC_BASE_URL=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/i/$ADHOC_LINK_KEY" >> "$GITHUB_ENV"
+          fi
 
       - name: Generate Xcode project
         run: |
@@ -62,7 +103,11 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography
-          "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py sign "$SIGNING_DIR"
+          if [ "$INSTALL_LINK" = YES ]; then
+            "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py sign-adhoc "$SIGNING_DIR"
+          else
+            "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py sign "$SIGNING_DIR"
+          fi
           cat "$SIGNING_DIR/signing.env" | grep -v P12_PASSWORD >> "$GITHUB_ENV"
           echo "::add-mask::$(grep P12_PASSWORD "$SIGNING_DIR/signing.env" | cut -d= -f2-)"
 
@@ -134,6 +179,7 @@ jobs:
           test -d "$APP/Watch/RunTrackWatch.app" || { echo "::error::Watch app is not embedded"; exit 1; }
 
       - name: Upload to TestFlight
+        if: env.INSTALL_LINK != 'YES'
         run: |
           set -o pipefail
           xcodebuild -exportArchive \
@@ -149,6 +195,42 @@ jobs:
           tail -n 15 export.log
           echo "Uploaded build ${{ github.run_number }}. Apple takes 5-30 minutes to process it before it shows in TestFlight." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Make the install page
+        if: env.INSTALL_LINK == 'YES'
+        env:
+          ADHOC_LINK_KEY: ${{ secrets.ADHOC_LINK_KEY }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/RunTrack.xcarchive" \
+            -exportOptionsPlist "$SIGNING_DIR/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" > export.log 2>&1 || {
+              tail -n 60 export.log
+              exit 1
+            }
+          ls "$RUNNER_TEMP/export"
+          SITE="$RUNNER_TEMP/site"
+          DIR="$SITE/i/$ADHOC_LINK_KEY"
+          mkdir -p "$DIR"
+          cp "$RUNNER_TEMP/export/RunTrack.ipa" "$RUNNER_TEMP/export/manifest.plist" "$DIR/"
+          ICON=App/iOS/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          sips -z 57 57 "$ICON" --out "$DIR/icon-57.png" >/dev/null
+          sips -z 512 512 "$ICON" --out "$DIR/icon-512.png" >/dev/null
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$RUNNER_TEMP/RunTrack.xcarchive/Products/Applications/RunTrack.app/Info.plist")
+          sed -e "s|@MANIFEST@|$ADHOC_BASE_URL/manifest.plist|g" \
+              -e "s|@BUILD@|$VERSION (${{ github.run_number }})|g" \
+              -e "s|@DATE@|$(date -u +%Y-%m-%d)|g" \
+              scripts/install_page.html > "$DIR/index.html"
+          printf 'User-agent: *\nDisallow: /\n' > "$SITE/robots.txt"
+          echo "Install link for build ${{ github.run_number }} is ready: open the link you were given (it is not shown here)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Hand the install page to GitHub Pages
+        if: env.INSTALL_LINK == 'YES'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+          retention-days: 1
+
       - name: Clean up signing
         if: always()
         run: |
@@ -157,3 +239,30 @@ jobs:
           fi
           security delete-keychain "$KEYCHAIN" 2>/dev/null || true
           rm -rf "$SIGNING_DIR" "$HOME/.appstoreconnect"
+
+  # Publishes the install page. The page sits under a secret path; the hand-over copy of it
+  # is deleted right after, because anyone signed in to GitHub can download a public repo's
+  # run files.
+  install-link:
+    needs: upload
+    if: ${{ inputs.install_link && !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+    permissions:
+      pages: write
+      id-token: write
+      actions: write
+    steps:
+      - name: Publish
+        uses: actions/deploy-pages@v4
+
+      - name: Delete the hand-over copy
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "Deleted run file $id"
+          done
