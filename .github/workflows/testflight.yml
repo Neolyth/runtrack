@@ -89,7 +89,7 @@ jobs:
           echo "SIGNING_DIR=$RUNNER_TEMP/signing" >> "$GITHUB_ENV"
           echo "KEYCHAIN=$RUNNER_TEMP/signing.keychain-db" >> "$GITHUB_ENV"
           if [ "$INSTALL_LINK" = YES ]; then
-            OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+            OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr "[:upper:]" "[:lower:]")  # macOS bash 3.2: no ${x,,}
             echo "ADHOC_BASE_URL=https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/i/$ADHOC_LINK_KEY" >> "$GITHUB_ENV"
           fi
 
