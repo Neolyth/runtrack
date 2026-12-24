@@ -301,7 +301,7 @@ private struct StepHeader: View {
                         Spacer(minLength: 2)
                         if let next = guide.next {
                             Text("Next: \(next.lengthText)")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.white.opacity(0.85))
                         }
                     }
                     .font(.system(size: 13, weight: .medium, design: .rounded))
