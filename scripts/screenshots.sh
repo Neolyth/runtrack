@@ -45,7 +45,7 @@ if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
   sleep 75
   xcrun simctl io "$IPHONE_UDID" screenshot shots/28-replay-3d-end.png >/dev/null 2>&1
   kill -INT "$RECORDER"
-  for _ in $(seq 20); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 1; done
+  for _ in $(seq 120); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 1; done
   kill -KILL "$RECORDER" 2>/dev/null || true
   # The recording is well over 100 MB, more than GitHub takes.
   avconvert --preset Preset960x540 --source shots/replay-3d.mov --output shots/replay-3d.mp4 --replace || true
