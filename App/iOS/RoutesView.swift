@@ -200,9 +200,10 @@ struct RoutesView: View {
             } icon: {
                 Image(systemName: kind.symbolName)
                     .foregroundStyle(kind.color)
+                    .frame(width: 24)
             }
             .font(.subheadline)
-            .frame(width: 92, alignment: .leading)
+            .frame(width: 96, alignment: .leading)
             Picker(kind.title, selection: AppMode.isDemo ? .constant(ground[kind]) : amount) {
                 ForEach(GroundAmount.allCases) { Text($0.title).tag($0) }
             }
