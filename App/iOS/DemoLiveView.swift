@@ -21,7 +21,7 @@ struct DemoLiveView: View {
     }()
 
     @EnvironmentObject private var session: RunSession
-    @State private var result = ""
+    @State private var result = "starting"
 
     var body: some View {
         ScrollView {
