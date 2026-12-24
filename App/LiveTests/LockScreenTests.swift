@@ -28,6 +28,12 @@ final class LockScreenTests: XCTestCase {
         pressLockButton()
         sleep(3)
         save("29-live-lock")
+        // iOS asks once, on the card itself, and the card's own button does nothing before that.
+        let allow = springboard.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 5) {
+            allow.tap()
+            sleep(2)
+        }
         let pause = springboard.buttons["Pause"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 10), "No Pause button on the lock screen: \(springboard.debugDescription)")
         guard pause.exists else { return }
