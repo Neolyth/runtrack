@@ -77,10 +77,16 @@ final class HealthService: ObservableObject {
 
     /// The GPS track of a run, or an empty list when it has none (for example a treadmill run).
     func route(for id: UUID) async -> [CLLocation] {
+        // The repeats sit below the map; leave it out so the screenshot shows them.
+        if AppMode.isDemo, AppMode.screen == "intervals" { return [] }
         if AppMode.isDemo, let run = runs.first(where: { $0.id == id }) {
             return DemoData.route(distanceMeters: run.distanceMeters, duration: run.duration, start: run.startDate)
         }
         guard let workout = workoutsByID[id] else { return [] }
+        return await route(of: workout)
+    }
+
+    private func route(of workout: HKWorkout) async -> [CLLocation] {
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workoutRoute(HKQuery.predicateForObjects(from: workout))],
             sortDescriptors: [SortDescriptor(\.startDate)]
@@ -111,6 +117,33 @@ final class HealthService: ObservableObject {
         let unit = HKUnit.count().unitDivided(by: .minute())
         let samples = (try? await descriptor.result(for: store)) ?? []
         return samples.map { HeartRateSample(timestamp: $0.startDate, beatsPerMinute: $0.quantity.doubleValue(for: unit)) }
+    }
+
+    /// How the parts of a structured session went. Uses the steps RunTrack saved with the run;
+    /// for older runs it finds the planned steps again in the GPS track. Nil for a plain run.
+    func sessionReview(for run: RunSummary, session: PlannedSession?, track: [TrackPoint]? = nil, heartRates: [HeartRateSample]? = nil) async -> SessionReview? {
+        if AppMode.isDemo { return AppMode.screen == "intervals" ? DemoData.review(start: run.startDate) : nil }
+        let copies = [run.id] + (duplicates.first { $0.kept.id == run.id }?.dropped.map(\.id) ?? [])
+        let saved = copies.lazy.map { self.savedSteps(for: $0) }.first { !$0.isEmpty }
+        guard saved != nil || (session?.steps.count ?? 0) >= 2 else { return nil }
+        var beats = heartRates ?? []
+        if heartRates == nil { beats = await self.heartRates(for: run.id) }
+        if let saved { return SessionReview(steps: saved, heartRates: beats) }
+        guard let session else { return nil }
+        var points = track ?? []
+        if track == nil { points = await route(for: run.id).map(\.trackPoint) }
+        let planned = session.steps, measured = run.distanceMeters
+        return await Task.detached {
+            SessionReplay.steps(of: planned, in: points, measuredMeters: measured)
+                .flatMap { SessionReview(steps: $0, heartRates: beats, isEstimate: true) }
+        }.value
+    }
+
+    /// The steps RunTrack marked in the workout while it was recorded.
+    private func savedSteps(for id: UUID) -> [RecordedStep] {
+        (workoutsByID[id]?.workoutEvents ?? [])
+            .compactMap { ($0.metadata?[RecordedStep.metadataKey] as? String).flatMap(RecordedStep.decode) }
+            .sorted { $0.start < $1.start }
     }
 
     /// The run's effort rating in Health (1–10), if it has one.
@@ -172,7 +205,7 @@ final class HealthService: ObservableObject {
     private var isRating = false
 
     /// Saves a run recorded on this iPhone as a workout with its route.
-    func saveRun(start: Date, end: Date, distanceMeters: Double, pauses: [DateInterval], locations: [CLLocation]) async throws {
+    func saveRun(start: Date, end: Date, distanceMeters: Double, pauses: [DateInterval], locations: [CLLocation], steps: [RecordedStep] = []) async throws {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .running
         configuration.locationType = .outdoor
@@ -185,6 +218,7 @@ final class HealthService: ObservableObject {
             events.append(HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: pause.start, duration: 0), metadata: nil))
             events.append(HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: pause.end, duration: 0), metadata: nil))
         }
+        events += steps.compactMap(\.workoutEvent)
         if !events.isEmpty {
             try await builder.addWorkoutEvents(events)
         }

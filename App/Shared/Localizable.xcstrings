@@ -7032,6 +7032,146 @@
           }
         }
       }
+    },
+    "Repeat %lld of %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholung %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Repeat %lld times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-mal wiederholen"
+          }
+        }
+      }
+    },
+    "No break after the last one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Pause nach der letzten Wiederholung."
+          }
+        }
+      }
+    },
+    "Next time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Mal"
+          }
+        }
+      }
+    },
+    "Worked out from the GPS track, so times can be a few seconds off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus der GPS-Spur berechnet, die Zeiten können ein paar Sekunden abweichen."
+          }
+        }
+      }
+    },
+    "On pace": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Zieltempo"
+          }
+        }
+      }
+    },
+    "Faster than the target": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneller als das Ziel"
+          }
+        }
+      }
+    },
+    "Slower than the target": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langsamer als das Ziel"
+          }
+        }
+      }
+    },
+    "No pace target": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zieltempo"
+          }
+        }
+      }
+    },
+    "Repeats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholungen"
+          }
+        }
+      }
+    },
+    "Session parts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsteile"
+          }
+        }
+      }
+    },
+    "target %@ /km": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel %@ /km"
+          }
+        }
+      }
+    },
+    "Last %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt %@"
+          }
+        }
+      }
+    },
+    "Next: %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach: %1$@ %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -84,6 +84,32 @@ enum DemoData {
         return plan
     }
 
+    /// Six times 800 m, started a little too fast.
+    static func review(start: Date) -> SessionReview? {
+        let easy = PaceRange(fast: 342, slow: 380), target = PaceRange(around: 277)
+        let steps = SessionBuilder.expand([
+            StepBlock(steps: [WorkoutStep(id: 0, kind: .warmup, label: String(localized: "Warm up"), meters: 2000, pace: easy)]),
+            StepBlock(repeats: 6, steps: [
+                WorkoutStep(id: 0, kind: .run, label: String(localized: "Fast"), meters: 800, pace: target),
+                WorkoutStep(id: 0, kind: .recover, label: String(localized: "Jog"), seconds: 90),
+            ]),
+        ])
+        var guide = SessionGuide(steps: steps)
+        let paces: [Double] = [262, 268, 275, 279, 284, 289]
+        var elapsed = 0.0, meters = 0.0
+        while let step = guide.current {
+            let rep = guide.repeatPosition?.rep ?? 1
+            let pace: Double = step.kind == .run ? paces[rep - 1] : (step.kind == .recover ? 460 : 355)
+            elapsed += step.seconds ?? (step.meters ?? 0) / 1000 * pace
+            meters += step.meters ?? (step.seconds ?? 0) / pace * 1000
+            if guide.recorded.isEmpty { guide.update(elapsed: 0, meters: 0, at: start) }
+            guide.advance(elapsed: elapsed, meters: meters, at: start.addingTimeInterval(elapsed))
+        }
+        var recorded = guide.recorded
+        for i in recorded.indices where recorded[i].step.kind == .run { recorded[i].averageHeartRate = 160 + 2.4 * Double(recorded[i].position.rep) }
+        return SessionReview(steps: recorded)
+    }
+
     static let chat: [CoachMessage] = [
         CoachMessage(role: .user, text: String(localized: "My legs feel heavy after Sunday's long run. Should I still do today's run?")),
         CoachMessage(role: .assistant, text: String(localized: """

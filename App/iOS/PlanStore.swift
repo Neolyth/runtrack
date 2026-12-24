@@ -76,7 +76,8 @@ final class PlanStore: ObservableObject {
 
     /// Runs whenever runs arrive from Health: the weekly check, a reaction to each new run,
     /// moving a missed key session, and the coach's follow-up on the latest run.
-    func refresh(runs: [RunSummary]) {
+    /// `review` looks up how the parts of a structured session went.
+    func refresh(runs: [RunSummary], review: @escaping (RunSummary, PlannedSession?) async -> SessionReview?) {
         guard var current = plan, !AppMode.isDemo, !isPreparing else { return }
         let now = Date()
         current = PlanGenerator.adapt(current, runs: runs, now: now)
@@ -97,20 +98,23 @@ final class PlanStore: ObservableObject {
         }
         // Only follow up on a run from the last two days, not on a pile found after a long break.
         if let latest, now.timeIntervalSince(latest.run.startDate) < 2 * 86_400 {
-            Task { await followUp(on: latest.run, session: latest.session, changes: latest.notes, runs: runs) }
+            Task {
+                let parts = await review(latest.run, latest.session)
+                await followUp(on: latest.run, session: latest.session, changes: latest.notes, review: parts, runs: runs)
+            }
         }
     }
 
     /// The coach's words on a run that just came in, also added to the chat.
-    func followUp(on run: RunSummary, session: PlannedSession?, changes: [String], runs: [RunSummary]) async {
+    func followUp(on run: RunSummary, session: PlannedSession?, changes: [String], review: SessionReview?, runs: [RunSummary]) async {
         guard let current = plan else { return }
-        var text = changes.joined(separator: " ")
+        var text = (changes + (review.map { [$0.headline] + $0.notes + [$0.nextTime].compactMap { $0 } } ?? [])).joined(separator: " ")
         if CoachService.apiKey != nil {
             isFollowingUp = true
             defer { isFollowingUp = false }
             do {
                 let context = Coach.context(plan: current, runs: runs, now: Date())
-                let request = Coach.runFeedbackRequest(run: run, session: session, changes: changes)
+                let request = Coach.runFeedbackRequest(run: run, session: session, changes: changes, review: review)
                 text = try await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: request)])
             } catch {
                 coachError = error.localizedDescription

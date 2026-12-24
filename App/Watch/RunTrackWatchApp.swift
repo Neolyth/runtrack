@@ -38,7 +38,7 @@ struct WatchRootView: View {
     private static var initialPage: RunPage {
         switch UserDefaults.standard.string(forKey: "screen") {
         case "nav"?: return .navigation
-        case "live"?, "guided"?, "fuel"?: return .metrics
+        case "live"?, "guided"?, "recover"?, "fuel"?: return .metrics
         default: return UserDefaults.standard.object(forKey: "watchMapPage") as? Bool ?? true ? .map : .metrics
         }
     }
@@ -196,13 +196,7 @@ private struct PlannedStartView: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.orange)
                 }
-                ForEach(session.steps.filter { $0.kind != .recover }.prefix(4)) { step in
-                    HStack {
-                        Text(step.label).font(.caption2)
-                        Spacer()
-                        Text(step.lengthText).font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
+                OutlineList(steps: session.steps)
                 RouteLink()
                     .padding(.top, 4)
                 Button("Free run") { workout.start(maxHeartRate: plan.plan?.maxHeartRate, voiceOptions: plan.plan?.voiceOptions) }
@@ -219,7 +213,50 @@ private struct PlannedStartView: View {
     }
 }
 
-/// The step the runner is on, what is left of it, and the target pace.
+/// The session's steps, with repeated ones shown once under "3 ×".
+private struct OutlineList: View {
+    let steps: [WorkoutStep]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(Array(SessionOutline(steps: steps).blocks.enumerated()), id: \.offset) { _, block in
+                if block.repeats > 1 {
+                    HStack(spacing: 8) {
+                        Text(verbatim: "\(block.repeats) ×")
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .foregroundStyle(WatchTheme.purple)
+                        rows(block)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(WatchTheme.purple.opacity(0.2), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                } else {
+                    rows(block).padding(.horizontal, 8)
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private func rows(_ block: StepBlock) -> some View {
+        VStack(spacing: 3) {
+            ForEach(Array(block.steps.enumerated()), id: \.offset) { _, step in
+                HStack {
+                    Text(step.label)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(step.lengthText)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                .font(.caption2)
+            }
+        }
+    }
+}
+
+/// The step the runner is on, what is left of it, and the target pace. Repeats show as "2/6"
+/// with one bar each; during a break it shows how the last one went and what comes next.
 private struct StepHeader: View {
     let guide: SessionGuide
     let elapsed: Double
@@ -230,7 +267,13 @@ private struct StepHeader: View {
             let feedback = guide.feedback(elapsed: elapsed, meters: meters)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text(step.label)
+                    if let here = guide.repeatPosition {
+                        Text(verbatim: "\(here.rep)/\(here.repeats)")
+                            .font(.system(size: 17, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(WatchTheme.purple)
+                    }
+                    Text(guide.currentLabel)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(step.kind == .run ? WatchTheme.purple : .secondary)
                         .lineLimit(1)
@@ -240,9 +283,33 @@ private struct StepHeader: View {
                         .monospacedDigit()
                         .lineLimit(1)
                 }
-                ProgressView(value: guide.progress(elapsed: elapsed, meters: meters))
-                    .tint(step.kind == .run ? WatchTheme.purple : .gray)
-                if let pace = step.pace {
+                if let here = guide.repeatPosition {
+                    RepeatBar(rep: here.rep, repeats: here.repeats, share: guide.repeatShare(elapsed: elapsed, meters: meters), tint: WatchTheme.purple, height: 5)
+                        .padding(.vertical, 2)
+                } else {
+                    ProgressView(value: guide.progress(elapsed: elapsed, meters: meters))
+                        .tint(step.kind == .run ? WatchTheme.purple : .gray)
+                }
+                if let last = guide.lastEffort {
+                    HStack(spacing: 4) {
+                        if let pace = last.pace {
+                            Image(systemName: icon(last.verdict))
+                                .font(.system(size: 11, weight: .bold))
+                            Text("Last \(pace.formatted)")
+                                .foregroundStyle(color(last.verdict))
+                        }
+                        Spacer(minLength: 2)
+                        if let next = guide.next {
+                            Text("Next: \(next.lengthText)")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(color(last.verdict))
+                } else if let pace = step.pace {
                     HStack(spacing: 4) {
                         Image(systemName: icon(feedback))
                             .font(.system(size: 11, weight: .bold))
@@ -513,6 +580,9 @@ private struct WatchMapRunView: View {
                     figure(RunFormat.kilometers(workout.distanceMeters), "KM", .white)
                     figure(RunFormat.pace(currentPace), "/KM", WatchTheme.teal)
                 }
+                if let guide = workout.sessionGuide, let step = guide.current {
+                    stepChip(guide, step: step)
+                }
                 Spacer(minLength: 0)
                 if let status = workout.guidance {
                     turnChip(status)
@@ -552,6 +622,27 @@ private struct WatchMapRunView: View {
                 .opacity(0.8)
         }
         .foregroundStyle(color)
+    }
+
+    /// "2/6 Fast · 350 m left", so the map page also says where in the session the runner is.
+    private func stepChip(_ guide: SessionGuide, step: WorkoutStep) -> some View {
+        HStack(spacing: 5) {
+            if let here = guide.repeatPosition {
+                Text(verbatim: "\(here.rep)/\(here.repeats)").fontWeight(.heavy)
+            }
+            Text(guide.currentLabel)
+            Text(guide.remainingText(elapsed: workout.elapsed, meters: workout.distanceMeters))
+                .opacity(0.85)
+        }
+        .font(.system(size: 14, weight: .bold, design: .rounded))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 3)
+        .background(step.kind == .run ? WatchTheme.purple.opacity(0.85) : Color.gray.opacity(0.7), in: Capsule())
+        .padding(.top, 2)
     }
 
     private func turnChip(_ status: GuidanceStatus) -> some View {
@@ -724,6 +815,10 @@ private struct SummaryView: View {
                     .font(.system(.body, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                if let review = workout.review {
+                    WatchReview(review: review)
+                        .padding(.top, 4)
+                }
                 if let effort = workout.effort {
                     EffortPicker(score: effort) { workout.setEffort($0) }
                         .padding(.top, 4)
@@ -739,6 +834,60 @@ private struct SummaryView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
+        }
+    }
+}
+
+/// Every repeat with its pace, and what to do next time.
+private struct WatchReview: View {
+    let review: SessionReview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: review.headline)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+            ForEach(Array(review.efforts.enumerated()), id: \.offset) { _, effort in
+                HStack(spacing: 6) {
+                    if effort.position.repeats > 1 {
+                        Text(verbatim: "\(effort.position.rep)")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 18, alignment: .trailing)
+                    }
+                    Text(verbatim: effort.step.label)
+                        .lineLimit(1)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Text(verbatim: effort.pace?.formatted ?? "–")
+                        .fontWeight(.semibold)
+                    Image(systemName: icon(effort.verdict))
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(effort.verdict == .tooFast || effort.verdict == .tooSlow ? Color.orange : WatchTheme.teal)
+                        .frame(width: 16)
+                }
+                .font(.system(size: 14, design: .rounded))
+                .monospacedDigit()
+            }
+            if let note = review.notes.first {
+                Text(verbatim: note)
+                    .font(.footnote)
+            }
+            if let tip = review.nextTime {
+                Text("Next time")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.orange)
+                Text(verbatim: tip)
+                    .font(.footnote)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func icon(_ verdict: SessionGuide.PaceFeedback) -> String {
+        switch verdict {
+        case .onPace: return "checkmark"
+        case .tooFast: return "hare.fill"
+        case .tooSlow: return "tortoise.fill"
+        case .none: return "minus"
         }
     }
 }

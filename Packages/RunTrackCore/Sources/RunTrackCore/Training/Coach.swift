@@ -383,7 +383,7 @@ public enum Coach {
     // MARK: After a run
 
     /// Asks for the coach's follow-up on a run that just came in.
-    public static func runFeedbackRequest(run: RunSummary, session: PlannedSession?, changes: [String]) -> String {
+    public static func runFeedbackRequest(run: RunSummary, session: PlannedSession?, changes: [String], review: SessionReview? = nil) -> String {
         var text = "I just finished a run: \(RunFormat.kilometersShort(run.distanceMeters)) km in \(RunFormat.duration(run.duration)) (\(RunFormat.pace(run.pace)) /km"
         if let hr = run.averageHeartRate { text += ", average heart rate \(Int(hr))" }
         text += "). "
@@ -392,10 +392,14 @@ public enum Coach {
         } else {
             text += "It was not in the plan. "
         }
+        if let review {
+            text += "The parts as I ran them\(review.isEstimate ? " (worked out from GPS, so roughly)" : ""): \(review.coachText). "
+        }
         if !changes.isEmpty {
             text += "The app made these changes after it: " + changes.joined(separator: " ") + " "
         }
         text += "Give me your follow-up in about 80 words: how it went against the plan, what it means for my next sessions, and one tip."
+        if review != nil { text += " Say which parts were good and what to watch in this kind of session next time." }
         return text
     }
 

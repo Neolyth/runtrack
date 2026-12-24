@@ -278,3 +278,31 @@
 "%@ moves from %@ to %@." = "%1$@ wird von %2$@ auf %3$@ verschoben.";
 "%@ on %@ is dropped: no free day left that week." = "%1$@ am %2$@ fällt weg: In dieser Woche ist kein Tag mehr frei.";
 "You skipped %@ on %@." = "Du hast %1$@ am %2$@ ausgelassen.";
+
+/* Session review */
+"%@ of %@ repeats done." = "%1$@ von %2$@ Wiederholungen geschafft.";
+"Right on pace." = "Genau im Zieltempo.";
+"Faster than planned." = "Schneller als geplant.";
+"Slower than planned." = "Langsamer als geplant.";
+"All %@ on pace." = "Alle %@ im Zieltempo.";
+"%@ of %@ on pace." = "%1$@ von %2$@ im Zieltempo.";
+"You finished %@ of %@ repeats." = "Du hast %1$@ von %2$@ Wiederholungen geschafft.";
+"If the last repeats were too much, start a little slower or plan one or two fewer. Finishing the set matters more than speed." = "Wenn die letzten Wiederholungen zu viel waren, starte etwas langsamer oder plane ein bis zwei weniger. Alle zu schaffen ist wichtiger als das Tempo.";
+"You slowed down along the way: %@ on the first, %@ on the last." = "Du bist nach und nach langsamer geworden: %1$@ bei der ersten, %2$@ bei der letzten Wiederholung.";
+"Run the first repeat at about %@, even if it feels too easy. The last one should be as fast as the first." = "Lauf die erste Wiederholung mit etwa %@, auch wenn es sich zu leicht anfühlt. Die letzte sollte so schnell sein wie die erste.";
+"You got faster along the way: %@ on the first, %@ on the last." = "Du bist nach und nach schneller geworden: %1$@ bei der ersten, %2$@ bei der letzten Wiederholung.";
+"Very even: only %@ s per km between your fastest and slowest." = "Sehr gleichmäßig: nur %@ s pro km zwischen der schnellsten und der langsamsten.";
+"A bit uneven: between %@ and %@ per km." = "Etwas ungleichmäßig: zwischen %1$@ und %2$@ pro km.";
+"Aim for the same pace every time: settle in over the first 200 m, then hold it." = "Versuch, jedes Mal gleich schnell zu laufen: auf den ersten 200 m das Tempo finden, dann halten.";
+"%@ per km on average, faster than the %@ target." = "Im Schnitt %1$@ pro km, schneller als das Ziel von %2$@.";
+"Hold back to the target pace. Running faster does not train more here, it only takes longer to recover from." = "Bleib beim Zieltempo. Schneller laufen bringt hier nicht mehr, du brauchst nur länger zur Erholung.";
+"%@ per km on average, slower than the %@ target." = "Im Schnitt %1$@ pro km, langsamer als das Ziel von %2$@.";
+"Heat, hills or tired legs can explain it. Start at the slow end of the target, and only speed up if it feels controlled." = "Hitze, Hügel oder müde Beine können der Grund sein. Starte am langsamen Ende des Zieltempos und werde nur schneller, wenn es sich kontrolliert anfühlt.";
+"Your heart rate dropped only %@ beats in the breaks." = "Dein Puls ist in den Pausen nur um %@ Schläge gesunken.";
+"Take the breaks really easy: walk the first half, then jog." = "Mach die Pausen richtig locker: die erste Hälfte gehen, dann traben.";
+"Your warm up at %@ was faster than the easy %@." = "Dein Einlaufen war mit %1$@ schneller als das lockere Tempo von %2$@.";
+"Start the warm up slower, so your legs are fresh for the fast part." = "Lauf langsamer ein, damit deine Beine für den schnellen Teil frisch sind.";
+"Well paced. Run it the same way next time." = "Gut eingeteilt. Lauf es beim nächsten Mal genauso.";
+"%@ per kilometer, right on pace." = "%@ pro Kilometer, genau im Zieltempo.";
+"%@ per kilometer, a bit fast." = "%@ pro Kilometer, etwas zu schnell.";
+"%@ per kilometer, a bit slow." = "%@ pro Kilometer, etwas zu langsam.";

@@ -11,6 +11,7 @@ struct SessionDetailView: View {
     @State private var editing = false
     @State private var askingCoach = false
     @State private var moving = false
+    @State private var review: SessionReview?
     @Environment(\.dismiss) private var dismiss
 
     init(session: PlannedSession) {
@@ -63,6 +64,11 @@ struct SessionDetailView: View {
 
                 statusCard(status)
 
+                if let review {
+                    SectionTitle(text: review.sectionTitle, detail: review.targetText)
+                    SessionReviewCard(review: review)
+                }
+
                 if !isDone(status) {
                     SessionRouteCard(session: session)
                 }
@@ -112,14 +118,7 @@ struct SessionDetailView: View {
                                 .font(.subheadline.weight(.semibold))
                         }
                     }
-                    VStack(spacing: 0) {
-                        ForEach(Array(session.steps.enumerated()), id: \.element.id) { index, step in
-                            StepRow(step: step, tint: session.kind.tint)
-                            if index < session.steps.count - 1 { Divider().padding(.leading, 40) }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                    .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    SessionOutlineCard(steps: session.steps, tint: session.kind.tint)
                 }
 
                 if !isDone(status), moveRange != nil {
@@ -170,6 +169,10 @@ struct SessionDetailView: View {
         .background(Theme.background)
         .navigationTitle(session.title)
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: status.run?.id) {
+            guard let run = status.run else { return }
+            review = await health.sessionReview(for: run, session: session)
+        }
         .sheet(isPresented: $editing) {
             StepEditorView(session: session)
         }
@@ -235,33 +238,5 @@ struct SessionDetailView: View {
         default:
             EmptyView()
         }
-    }
-}
-
-private struct StepRow: View {
-    let step: WorkoutStep
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(step.kind == .run ? tint : Color(.systemGray4))
-                .frame(width: 10, height: 10)
-                .frame(width: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(step.label).font(.subheadline.weight(step.kind == .run ? .semibold : .regular))
-                if let pace = step.pace {
-                    Text("\(pace.formatted) /km").font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                } else if step.kind == .recover {
-                    Text("Easy jog or walk").font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            Text(step.lengthText)
-                .font(.subheadline.weight(.medium))
-                .monospacedDigit()
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 }

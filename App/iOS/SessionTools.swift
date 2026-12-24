@@ -650,16 +650,8 @@ struct CoachSessionEditView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        ForEach(changed.steps) { step in
-                            HStack {
-                                Text(step.label).font(.subheadline)
-                                Spacer()
-                                Text(step.pace.map { "\(step.lengthText) · \($0.formatted)" } ?? step.lengthText)
-                                    .font(.caption)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
+                        SessionOutlineCard(steps: changed.steps, tint: changed.kind.tint)
+                            .listRowInsets(EdgeInsets())
                         Button("Use this session") {
                             store.update(changed)
                             dismiss()

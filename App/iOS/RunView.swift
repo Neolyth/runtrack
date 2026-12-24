@@ -265,6 +265,20 @@ struct RunView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.teal)
             }
+            if let review = session.review {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: review.headline).font(.headline)
+                    if let tip = review.nextTime {
+                        Text(verbatim: tip)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
             bigButton(title: "Done", icon: "checkmark", style: AnyShapeStyle(Theme.gradient)) {
                 session.reset()
                 dismiss()
@@ -355,7 +369,13 @@ struct StepBanner: View {
         if let step = guide.current {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(step.label).font(.headline)
+                    if let here = guide.repeatPosition {
+                        Text(verbatim: "\(here.rep)/\(here.repeats)")
+                            .font(.headline)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.teal)
+                    }
+                    Text(guide.currentLabel).font(.headline).lineLimit(1)
                     Spacer()
                     Text(guide.remainingText(elapsed: elapsed, meters: meters))
                         .font(.subheadline.weight(.semibold))
@@ -367,19 +387,26 @@ struct StepBanner: View {
                     }
                     .accessibilityLabel("Next step")
                 }
-                ProgressView(value: guide.progress(elapsed: elapsed, meters: meters))
-                    .tint(Theme.teal)
+                if let here = guide.repeatPosition {
+                    RepeatBar(rep: here.rep, repeats: here.repeats, share: guide.repeatShare(elapsed: elapsed, meters: meters), tint: Theme.teal)
+                } else {
+                    ProgressView(value: guide.progress(elapsed: elapsed, meters: meters))
+                        .tint(Theme.teal)
+                }
                 HStack {
-                    if let pace = step.pace {
+                    if let last = guide.lastEffort, let pace = last.pace {
+                        Label("Last \(pace.formatted)", systemImage: last.verdict == .tooFast ? "hare.fill" : (last.verdict == .tooSlow ? "tortoise.fill" : "checkmark"))
+                            .foregroundStyle(last.verdict == .tooFast || last.verdict == .tooSlow ? Theme.flame : Theme.teal)
+                    } else if let pace = step.pace {
                         Text("Target \(pace.formatted) /km")
                     }
-                    if let now = guide.stepPace(elapsed: elapsed, meters: meters) {
+                    if step.kind != .recover, let now = guide.stepPace(elapsed: elapsed, meters: meters) {
                         Text("· now \(now.formatted)")
                             .foregroundStyle(feedbackColor)
                     }
                     Spacer()
-                    if let next = guide.next {
-                        Text("Next: \(next.label)").lineLimit(1)
+                    if let next = guide.next, let label = guide.nextLabel {
+                        Text("Next: \(label) \(next.lengthText)").lineLimit(1)
                     }
                 }
                 .font(.caption)
