@@ -4,6 +4,8 @@ A running app for iPhone and Apple Watch: track runs, see progress, get coached.
 
 ## Layout
 
+- `App/Live` is the extension that shows a run in progress on the lock screen and in the Dynamic
+  Island; `App/LiveShared` is what it shares with the iPhone app, which starts and updates it.
 - `App/iOS` is the iPhone app, `App/Watch` is the Apple Watch app (works without the phone).
 - `Packages/RunTrackCore` holds shared logic and its unit tests.
 - `project.yml` describes the Xcode project. The `.xcodeproj` is generated with
@@ -22,15 +24,16 @@ On a Mac: `brew install xcodegen && xcodegen generate && open RunTrack.xcodeproj
 Run it from Actions > TestFlight > Run workflow (tick "Only check" to test the setup
 cheaply on Linux). It needs, once:
 
-1. App IDs `com.neolyth.runtrack` and `com.neolyth.runtrack.watchkitapp` with HealthKit
-   (the workflow registers them if missing).
+1. App IDs `com.neolyth.runtrack` and `com.neolyth.runtrack.watchkitapp` with HealthKit, and
+   `com.neolyth.runtrack.live` (the workflow registers them if missing).
 2. An app in App Store Connect using `com.neolyth.runtrack`.
 3. An App Store Connect API key with the Admin role, saved as the Actions secrets
    `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the whole text of the .p8 file).
 
 Each run makes a short-lived distribution certificate and App Store profiles through the
 API (`scripts/asc_signing.py`) and revokes the certificate at the end. Builds already in
-TestFlight are not affected by that. The build number is the workflow's run number.
+TestFlight are not affected by that. Tick "Build and sign, but do not upload" to test signing
+without sending anything to testers. The build number is the workflow's run number.
 
 ## Install link (for testers TestFlight turns away)
 

@@ -6,7 +6,8 @@ disk. Instead every TestFlight run:
 
   1. checks that the bundle IDs exist (registers them if not) with HealthKit on,
   2. creates a fresh Apple Distribution certificate with a new private key,
-  3. creates App Store provisioning profiles for the iPhone and Watch apps,
+  3. creates App Store provisioning profiles for the iPhone app, its lock screen extension
+     and the Watch app,
   4. builds and uploads (done by the workflow),
   5. revokes the certificate again (`revoke`).
 
@@ -53,14 +54,21 @@ from cryptography.x509.oid import NameOID
 
 API = "https://api.appstoreconnect.apple.com/v1"
 
-# (bundle ID, name shown in the developer portal, profile name)
+# (bundle ID, name shown in the developer portal, profile name). The iPhone app comes first.
 BUNDLES = [
     ("com.neolyth.runtrack", "RunTrack", "RunTrack-iOS-AppStore-CI"),
     ("com.neolyth.runtrack.watchkitapp", "RunTrack Watch", "RunTrack-Watch-AppStore-CI"),
+    ("com.neolyth.runtrack.live", "RunTrack Live", "RunTrack-Live-AppStore-CI"),
 ]
 # Profile names for install-link builds, in the same order as BUNDLES.
-ADHOC_PROFILES = ["RunTrack-iOS-AdHoc", "RunTrack-Watch-AdHoc"]
-CAPABILITIES = ["HEALTHKIT"]
+ADHOC_PROFILES = ["RunTrack-iOS-AdHoc", "RunTrack-Watch-AdHoc", "RunTrack-Live-AdHoc"]
+# Build settings that carry the profile names, in the same order.
+PROFILE_SETTINGS = ["RT_PROFILE_IOS", "RT_PROFILE_WATCH", "RT_PROFILE_LIVE"]
+# The lock screen extension only draws what the app sends it, so it needs none.
+CAPABILITIES = {
+    "com.neolyth.runtrack": ["HEALTHKIT"],
+    "com.neolyth.runtrack.watchkitapp": ["HEALTHKIT"],
+}
 # Following and sharing use this iCloud container. It is made and given to the iPhone app's
 # bundle ID by hand on developer.apple.com (the API cannot), see README.md. Until then the
 # build leaves iCloud out (RT_SOCIAL=NO) instead of failing.
@@ -140,14 +148,15 @@ def ensure_bundles():
         ids[identifier] = bundle["id"]
         caps = call("GET", f"/bundleIds/{bundle['id']}/bundleIdCapabilities")
         have = {c["attributes"]["capabilityType"] for c in caps.get("data", [])}
-        for cap in CAPABILITIES:
+        wanted = CAPABILITIES.get(identifier, [])
+        for cap in wanted:
             if cap not in have:
                 print(f"Turning on {cap} for {identifier}")
                 call("POST", "/bundleIdCapabilities", {
                     "data": {"type": "bundleIdCapabilities",
                              "attributes": {"capabilityType": cap},
                              "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}}}}})
-        print(f"OK  {identifier} ({', '.join(sorted(have | set(CAPABILITIES)))})")
+        print(f"OK  {identifier} ({', '.join(sorted(have | set(wanted)))})")
     return ids
 
 
@@ -336,7 +345,7 @@ def cmd_sign(out, adhoc=False):
     env = {"P12_PASSWORD": password}
     team = None
     profiles = {}
-    for (identifier, _, name), adhoc_name, var in zip(BUNDLES, ADHOC_PROFILES, ["RT_PROFILE_IOS", "RT_PROFILE_WATCH"]):
+    for (identifier, _, name), adhoc_name, var in zip(BUNDLES, ADHOC_PROFILES, PROFILE_SETTINGS):
         if adhoc:
             name = adhoc_name
         uuid, content = create_profile(bundle_ids[identifier], name, cert_id, device_ids)

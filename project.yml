@@ -36,10 +36,11 @@ targets:
   RunTrack:
     type: application
     platform: iOS
-    sources: [App/iOS, App/Shared]
+    sources: [App/iOS, App/Shared, App/LiveShared]
     dependencies:
       - package: RunTrackCore
       - target: RunTrackWatch
+      - target: RunTrackLive
     info:
       path: App/iOS/Info.plist
       properties:
@@ -52,6 +53,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [location]
+        # The run on the lock screen and in the Dynamic Island (target RunTrackLive).
+        NSSupportsLiveActivities: true
         # Filled in at build time from the build settings of the same names.
         StravaClientID: $(STRAVA_CLIENT_ID)
         StravaClientSecret: $(STRAVA_CLIENT_SECRET)
@@ -80,6 +83,34 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         # Set only by the TestFlight workflow (scripts/asc_signing.py makes the profile).
         PROVISIONING_PROFILE_SPECIFIER: $(RT_PROFILE_IOS)
+  # Draws the run on the lock screen and in the Dynamic Island. The app sends it the numbers.
+  RunTrackLive:
+    type: app-extension
+    platform: iOS
+    sources:
+      - App/Live
+      - App/LiveShared
+      - App/iOS/Theme.swift
+      - App/Shared/RepeatBar.swift
+      - App/Shared/Localizable.xcstrings
+    dependencies:
+      - package: RunTrackCore
+    info:
+      path: App/Live/Info.plist
+      properties:
+        CFBundleDisplayName: RunTrack
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack.live
+        TARGETED_DEVICE_FAMILY: "1"
+        PROVISIONING_PROFILE_SPECIFIER: $(RT_PROFILE_LIVE)
+        SKIP_INSTALL: YES
   RunTrackWatch:
     type: application
     platform: watchOS

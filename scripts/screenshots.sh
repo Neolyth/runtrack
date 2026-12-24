@@ -25,6 +25,31 @@ shot() { # name, seconds to settle, screen
   done
 }
 
+# The run on the lock screen and in the Dynamic Island: all cards inside the app, then the real
+# thing on the home screen and, where the Simulator lets us lock it, on the lock screen.
+live() { # name suffix
+  shot "26-live$1" 6 live
+  xcrun simctl launch "$IPHONE_UDID" com.apple.Preferences >/dev/null
+  sleep 4
+  xcrun simctl io "$IPHONE_UDID" screenshot "shots/27-live-island$1.png" >/dev/null 2>&1
+  open -a Simulator --args -CurrentDeviceUDID "$IPHONE_UDID"
+  sleep 8
+  osascript -e 'tell application "Simulator" to activate' -e 'delay 1' \
+    -e 'tell application "System Events" to keystroke "l" using command down' || echo "Could not lock the simulator"
+  sleep 3
+  xcrun simctl io "$IPHONE_UDID" screenshot "shots/28-live-lock$1.png" >/dev/null 2>&1
+  # Launching an app unlocks it again.
+}
+live ""
+LANG_ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE)
+live -de
+LANG_ARGS=()
+if [ "${SHOTS_ONLY:-}" = live ]; then
+  for f in shots/*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
+  ls -la shots
+  exit 0
+fi
+
 shot 1-welcome 6 welcome
 shot 2-home 8 home
 shot 3-run 12 run

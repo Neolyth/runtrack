@@ -42,6 +42,7 @@ final class RunSession: ObservableObject {
     private var guideRevision = 0
     private let voice = RouteVoice()
     private var coach: LiveCoach?
+    private let live = RunActivityController()
 
     init() {
         locationDenied = Self.isDenied(location.authorizationStatus)
@@ -95,6 +96,19 @@ final class RunSession: ObservableObject {
         self.coach = coach
         location.start()
         startTimer()
+        live.start(liveSnapshot(at: date))
+        RunRemote.handler = { [weak self] paused in
+            if paused { self?.pause() } else { self?.resume() }
+        }
+    }
+
+    private func liveSnapshot(at date: Date) -> LiveRunSnapshot {
+        LiveRunSnapshot(tracker: tracker, guide: sessionGuide, guidance: guidance, at: date)
+    }
+
+    /// Puts a made-up run on the lock screen, for demo screenshots.
+    func startDemoActivity() {
+        live.start(DemoLiveView.runs[1])
     }
 
     /// Starts a plan session, with its route when one is attached.
@@ -115,12 +129,18 @@ final class RunSession: ObservableObject {
     }
 
     func pause() {
-        tracker.pause(at: Date())
+        guard tracker.state == .running else { return }
+        let date = Date()
+        tracker.pause(at: date)
+        live.update(liveSnapshot(at: date), now: date)
         RunLog.shared.event("pause")
     }
 
     func resume() {
-        tracker.resume(at: Date())
+        guard tracker.state == .paused else { return }
+        let date = Date()
+        tracker.resume(at: date)
+        live.update(liveSnapshot(at: date), now: date)
         RunLog.shared.event("resume")
     }
 
@@ -133,13 +153,16 @@ final class RunSession: ObservableObject {
         timer?.invalidate()
         timer = nil
         voice.stop()
+        RunRemote.handler = nil
         RunLog.shared.end(["meters": Int(tracker.distanceMeters), "seconds": Int(tracker.elapsed(at: end))])
 
         guard let start = tracker.startDate, tracker.distanceMeters > 0 || tracker.elapsed(at: end) >= 60 else {
             // Nothing worth keeping, for example an accidental tap.
             tracker = RunTracker()
+            live.endAll()
             return
         }
+        live.finish(liveSnapshot(at: end))
         sessionGuide?.closeOut(elapsed: tracker.elapsed(at: end), meters: tracker.distanceMeters, at: end)
         let steps = sessionGuide?.recorded ?? []
         review = SessionReview(steps: steps)
@@ -184,6 +207,7 @@ final class RunSession: ObservableObject {
     /// Clears the finished run so a new one can start.
     func reset() {
         tracker = RunTracker()
+        live.endAll()
         route = nil
         guide = nil
         guidance = nil
@@ -231,6 +255,7 @@ final class RunSession: ObservableObject {
     /// Once a second: the clock, the session's steps and what the coach has to say.
     private func tick() {
         now = Date()
+        defer { live.update(liveSnapshot(at: now), now: now) }
         guard tracker.state == .running, var coach else { return }
         var changed = false
         if var steps = sessionGuide {

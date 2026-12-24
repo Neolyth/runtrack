@@ -16,6 +16,10 @@ on:
         description: 'Only check the Apple setup (cheap, no Mac build)'
         type: boolean
         default: false
+      no_upload:
+        description: 'Build and sign for TestFlight, but do not upload (tests the signing)'
+        type: boolean
+        default: false
       install_link:
         description: 'Build the install link instead of a TestFlight upload'
         type: boolean
@@ -162,6 +166,7 @@ jobs:
             OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
             RT_PROFILE_IOS="$RT_PROFILE_IOS" \
             RT_PROFILE_WATCH="$RT_PROFILE_WATCH" \
+            RT_PROFILE_LIVE="$RT_PROFILE_LIVE" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             STRAVA_CLIENT_ID="$STRAVA_CLIENT_ID" \
             STRAVA_CLIENT_SECRET="$STRAVA_CLIENT_SECRET" \
@@ -177,11 +182,18 @@ jobs:
           APP="$RUNNER_TEMP/RunTrack.xcarchive/Products/Applications/RunTrack.app"
           ls "$APP/Watch"
           test -d "$APP/Watch/RunTrackWatch.app" || { echo "::error::Watch app is not embedded"; exit 1; }
+          # So does the extension that shows the run on the lock screen.
+          test -d "$APP/PlugIns/RunTrackLive.appex" || { echo "::error::Lock screen extension is not embedded"; exit 1; }
 
       - name: Upload to TestFlight
         if: env.INSTALL_LINK != 'YES'
+        env:
+          NO_UPLOAD: ${{ inputs.no_upload }}
         run: |
           set -o pipefail
+          if [ "$NO_UPLOAD" = true ]; then
+            plutil -replace destination -string export "$SIGNING_DIR/ExportOptions.plist"
+          fi
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/RunTrack.xcarchive" \
             -exportOptionsPlist "$SIGNING_DIR/ExportOptions.plist" \
@@ -193,6 +205,14 @@ jobs:
               exit 1
             }
           tail -n 15 export.log
+          if [ "$NO_UPLOAD" = true ]; then
+            unzip -q "$RUNNER_TEMP/export/RunTrack.ipa" -d "$RUNNER_TEMP/ipa"
+            for bundle in "" /PlugIns/RunTrackLive.appex /Watch/RunTrackWatch.app; do
+              codesign --verify --strict --verbose=1 "$RUNNER_TEMP/ipa/Payload/RunTrack.app$bundle"
+            done
+            echo "Signed build ${{ github.run_number }} as a test. Nothing was uploaded." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "Uploaded build ${{ github.run_number }}. Apple takes 5-30 minutes to process it before it shows in TestFlight." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Make the install page
