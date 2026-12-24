@@ -10,11 +10,18 @@ struct RoutesView: View {
 
     @AppStorage("plannerKilometers") private var kilometers = 8.0
     @AppStorage("plannerTerrain") private var terrainRaw = Terrain.any.rawValue
+    @AppStorage("plannerRoad") private var road = GroundAmount.any
+    @AppStorage("plannerWoods") private var woods = GroundAmount.any
+    @AppStorage("plannerFields") private var fields = GroundAmount.any
     @State private var path = NavigationPath()
     @State private var startPlace = StartPlaces.chosen
     @State private var choosingStart = AppMode.isDemo && AppMode.screen == "route-start"
 
     private var terrain: Terrain { Terrain(rawValue: terrainRaw) ?? .any }
+    private var ground: GroundWish {
+        if AppMode.isDemo { return GroundWish(road: .little, woods: .mostly) }
+        return GroundWish(road: road, woods: woods, fields: fields)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -59,11 +66,11 @@ struct RoutesView: View {
                 RouteDetailView(route: route, runRoute: runRoute)
             }
             .navigationDestination(for: PlanRequest.self) { request in
-                RoutePlannerView(kilometers: request.kilometers, terrain: request.terrain, initialStart: request.start, runRoute: runRoute)
+                RoutePlannerView(kilometers: request.kilometers, terrain: request.terrain, ground: request.ground, initialStart: request.start, runRoute: runRoute)
             }
             .onAppear {
                 if AppMode.isDemo, AppMode.screen == "route-plan", path.isEmpty {
-                    path.append(PlanRequest(kilometers: 5.5, terrain: .rolling, start: nil))
+                    path.append(PlanRequest(kilometers: 5.5, terrain: .rolling, ground: ground, start: nil))
                 } else if AppMode.isDemo, AppMode.screen == "route-detail", path.isEmpty, let first = store.routes.first {
                     path.append(first)
                 }
@@ -160,8 +167,16 @@ struct RoutesView: View {
                 .pickerStyle(.segmented)
             }
 
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Surroundings")
+                    .font(.subheadline.weight(.semibold))
+                groundRow(.road, $road)
+                groundRow(.woods, $woods)
+                groundRow(.fields, $fields)
+            }
+
             Button {
-                path.append(PlanRequest(kilometers: kilometers, terrain: terrain, start: startPlace?.point))
+                path.append(PlanRequest(kilometers: kilometers, terrain: terrain, ground: ground, start: startPlace?.point))
             } label: {
                 Label("Find routes", systemImage: "sparkle.magnifyingglass")
                     .font(.title3.weight(.bold))
@@ -173,6 +188,26 @@ struct RoutesView: View {
             .buttonStyle(.plain)
         }
         .card(padding: 18)
+    }
+
+    /// How much of one kind of ground the route should have.
+    private func groundRow(_ kind: GroundKind, _ amount: Binding<GroundAmount>) -> some View {
+        HStack(spacing: 8) {
+            Label {
+                Text(kind.title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } icon: {
+                Image(systemName: kind.symbolName)
+                    .foregroundStyle(kind.color)
+            }
+            .font(.subheadline)
+            .frame(width: 92, alignment: .leading)
+            Picker(kind.title, selection: AppMode.isDemo ? .constant(ground[kind]) : amount) {
+                ForEach(GroundAmount.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
     }
 
     private func roundButton(_ icon: String, action: @escaping () -> Void) -> some View {
@@ -191,6 +226,7 @@ struct RoutesView: View {
 struct PlanRequest: Hashable {
     let kilometers: Double
     let terrain: Terrain
+    let ground: GroundWish
     /// Nil starts where the runner is.
     let start: GeoPoint?
 }
@@ -276,6 +312,84 @@ struct ElevationChart: View {
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) { AxisValueLabel(); AxisGridLine() } }
             .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { AxisValueLabel(); AxisGridLine() } }
             .frame(height: height)
+        }
+    }
+}
+
+extension GroundKind {
+    var symbolName: String {
+        switch self {
+        case .road: return "road.lanes"
+        case .woods: return "tree.fill"
+        case .fields: return "leaf.fill"
+        case .other: return "figure.walk"
+        }
+    }
+
+    /// Checked to stay apart for color-blind eyes, on light and dark cards.
+    var color: Color {
+        switch self {
+        case .road: return Self.color(light: 0x2563EB, dark: 0x4F8BF7)
+        case .woods: return Self.color(light: 0x15803D, dark: 0x15803D)
+        case .fields: return Self.color(light: 0xD99A00, dark: 0xC78C00)
+        case .other: return Color(.systemGray2)
+        }
+    }
+
+    private static func color(light: UInt32, dark: UInt32) -> Color {
+        Color(UIColor { traits in
+            let hex = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        })
+    }
+}
+
+/// How much of a route is on roads, in woods, through fields and on other paths.
+struct GroundBar: View {
+    let mix: GroundMix?
+    var failed = false
+
+    var body: some View {
+        if let mix {
+            let parts = mix.percentages.filter { $0.percent > 0 }
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { proxy in
+                    let room = proxy.size.width - 2 * CGFloat(max(0, parts.count - 1))
+                    HStack(spacing: 2) {
+                        ForEach(parts, id: \.kind) { part in
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(part.kind.color)
+                                .frame(width: max(2, room * CGFloat(part.percent) / 100))
+                        }
+                    }
+                }
+                .frame(height: 8)
+                .clipped()
+                HStack(spacing: 12) {
+                    ForEach(parts, id: \.kind) { part in
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Circle().fill(part.kind.color).frame(width: 7, height: 7)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(verbatim: "\(part.percent) %")
+                                    .font(.caption.weight(.semibold))
+                                    .monospacedDigit()
+                                Text(part.kind.title)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text(failed ? String(localized: "Roads, woods and fields could not be loaded.") : String(localized: "Checking roads, woods and fields…"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
         }
     }
 }

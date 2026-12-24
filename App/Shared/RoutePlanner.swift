@@ -14,6 +14,8 @@ import RunTrackCore
 /// - openrouteservice (api.heigit.org) when a key is set (build setting ORS_API_KEY, or entered in the app).
 ///   Its paths come from OpenStreetMap and favour trails and parks, and it makes loops itself.
 /// Heights come from open-meteo.com (free, no key) when the routing service gives none.
+/// Where woods and fields are, and which ways are streets, comes from OpenStreetMap (see `OverpassGround`).
+/// When the runner asks for a mix, loops are sent towards it and the closest matches come first.
 enum RoutePlanner {
     enum PlanError: LocalizedError {
         case noRoute
@@ -42,15 +44,21 @@ enum RoutePlanner {
     static func suggestions(_ request: RouteRequest, count: Int = 3) async throws -> Suggestions {
         var routes: [Route] = []
         var note: String?
+        let wantsGround = !request.ground.isAny
+        var plans: [LoopPlan]?
+        if wantsGround, request.isOpenLoop,
+           let land = await groundMap(OverpassGround.query(around: request.start, radius: request.distanceMeters / 3), origin: request.start, timeout: 25) {
+            plans = land.loops(from: request.start, meters: request.distanceMeters, wish: request.ground, count: count + 1, turn: Double.random(in: 0..<15))
+        }
         if let key = openRouteServiceKey {
             do {
-                routes = try await openRouteService(request, key: key, count: count)
+                routes = try await openRouteService(request, key: key, count: count, plans: plans)
             } catch {
                 note = String(localized: "openrouteservice did not answer (\(error.localizedDescription)), so these routes come from Apple Maps.")
             }
         }
         if routes.isEmpty {
-            routes = try await appleMaps(request, count: count)
+            routes = try await appleMaps(request, count: count, plans: plans)
         }
         guard !routes.isEmpty else { throw PlanError.noRoute }
         var withHeights: [Route] = []
@@ -59,7 +67,45 @@ enum RoutePlanner {
             route.name = RouteRanking.name(for: route)
             withHeights.append(route)
         }
-        return Suggestions(routes: RouteRanking.choose(withHeights, for: request, count: count), note: note)
+        if wantsGround, let known = await withGround(withHeights) { withHeights = known }
+        let chosen = RouteRanking.choose(withHeights, for: request, count: count)
+        if wantsGround, let best = chosen.first {
+            let remark: String?
+            if let mix = best.ground {
+                remark = request.ground.isMet(by: mix) ? nil : String(localized: "Nothing nearby quite matches the roads, woods and fields you asked for. This is the closest.")
+            } else {
+                remark = String(localized: "The map of woods and fields did not load, so these routes may not match what you asked for.")
+            }
+            note = [note, remark].compactMap { $0 }.joined(separator: "\n")
+            if note?.isEmpty == true { note = nil }
+        }
+        return Suggestions(routes: chosen, note: note)
+    }
+
+    // MARK: Road, woods and fields
+
+    /// The routes with how much of each is on roads, in woods and through fields.
+    /// Nil when the map data did not load.
+    static func withGround(_ routes: [Route]) async -> [Route]? {
+        guard let origin = routes.first?.start,
+              let map = await groundMap(OverpassGround.query(along: routes), origin: origin, timeout: 45), map.hasWays else { return nil }
+        return routes.map { route in
+            var route = route
+            route.ground = map.mix(of: route)
+            return route
+        }
+    }
+
+    /// Asks OpenStreetMap, up to three times when its server is busy, which happens often.
+    private static func groundMap(_ query: String, origin: GeoPoint, timeout: TimeInterval) async -> GroundMap? {
+        for attempt in 0..<3 {
+            guard let (data, response) = try? await URLSession.shared.data(for: OverpassGround.urlRequest(query, timeout: timeout)) else { return nil }
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 { return try? OverpassGround.parse(data, origin: origin) }
+            guard status == 429 || status == 504, attempt < 2 else { return nil }
+            try? await Task.sleep(for: .seconds(attempt == 0 ? 3 : 8))
+        }
+        return nil
     }
 
     /// The single best loop of about `kilometers` from where the runner is now.
@@ -76,14 +122,21 @@ enum RoutePlanner {
     // MARK: openrouteservice
 
     /// Throws only when every request failed, with the first reason.
-    private static func openRouteService(_ request: RouteRequest, key: String, count: Int) async throws -> [Route] {
-        let seeds = request.isOpenLoop ? Array(0..<count) : [0]
+    private static func openRouteService(_ request: RouteRequest, key: String, count: Int, plans: [LoopPlan]?) async throws -> [Route] {
+        let seeds = request.isOpenLoop ? Array(0..<(plans?.count ?? count)) : [0]
         var routes: [Route] = []
         var firstError: Error?
         await withTaskGroup(of: Result<Route, Error>.self) { group in
             for seed in seeds {
                 group.addTask {
-                    do { return .success(try await openRouteServiceRoute(request, key: key, seed: seed)) } catch { return .failure(error) }
+                    do {
+                        guard let plans else { return .success(try await openRouteServiceRoute(request, key: key, seed: seed)) }
+                        return .success(try await sizedLoop(plans[seed], request: request) { points in
+                            var through = request
+                            through.stops = Array(points.dropFirst().dropLast())
+                            return try await fetchOpenRouteService(through, key: key, seed: 0)
+                        })
+                    } catch { return .failure(error) }
                 }
             }
             for await result in group {
@@ -133,15 +186,17 @@ enum RoutePlanner {
 
     // MARK: Apple Maps
 
-    private static func appleMaps(_ request: RouteRequest, count: Int) async throws -> [Route] {
+    private static func appleMaps(_ request: RouteRequest, count: Int, plans: [LoopPlan]?) async throws -> [Route] {
         guard request.isOpenLoop else {
             return [try await appleMapsRoute(through: request.legs, isLoop: request.returnToStart)]
         }
         // A few more directions than needed, so the ones that come out the wrong length can be left out.
-        let bearings = LoopShape.bearings(count: count + 1, seed: Double.random(in: 0..<360))
+        let loops = plans ?? LoopShape.bearings(count: count + 1, seed: Double.random(in: 0..<360)).map {
+            LoopPlan(bearing: $0, waypoints: LoopShape.waypoints(start: request.start, meters: request.distanceMeters, bearing: $0))
+        }
         return await withTaskGroup(of: Route?.self) { group in
-            for bearing in bearings {
-                group.addTask { try? await appleMapsLoop(from: request.start, request: request, bearing: bearing) }
+            for loop in loops {
+                group.addTask { try? await sizedLoop(loop, request: request) { try await appleMapsRoute(through: $0, isLoop: true) } }
             }
             var routes: [Route] = []
             for await route in group { if let route { routes.append(route) } }
@@ -151,17 +206,16 @@ enum RoutePlanner {
 
     /// A loop heading off in one direction. Real paths wander and dead ends are cut out, so when
     /// a try comes out too long or too short, the circle is resized and tried again.
-    private static func appleMapsLoop(from start: GeoPoint, request: RouteRequest, bearing: Double) async throws -> Route {
-        let meters = request.distanceMeters
-        var circle = meters
+    private static func sizedLoop(_ loop: LoopPlan, request: RouteRequest, directions: ([GeoPoint]) async throws -> Route) async throws -> Route {
+        let start = request.start
+        var size = 1.0
         var best: Route?
         for _ in 0..<3 {
-            let route = try await appleMapsRoute(through: [start] + LoopShape.waypoints(start: start, meters: circle, bearing: bearing) + [start], isLoop: true)
-                .withoutSpurs()
+            let route = try await directions([start] + loop.scaled(by: size, from: start).waypoints + [start]).withoutSpurs()
             if best.map({ closer(route, than: $0, to: request) }) ?? true { best = route }
             let ratio = RouteRanking.lengthRatio(route, request)
             if abs(ratio - 1) <= lengthTolerance { break }
-            circle = min(meters * 3, max(300, circle / max(0.2, ratio)))
+            size = min(3, max(300 / max(300, request.distanceMeters), size / max(0.2, ratio)))
         }
         guard let best else { throw PlanError.noRoute }
         return best

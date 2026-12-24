@@ -5393,6 +5393,66 @@
         }
       }
     },
+    "Surroundings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umgebung"
+          }
+        }
+      }
+    },
+    "Map data © OpenStreetMap contributors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartendaten © OpenStreetMap-Mitwirkende"
+          }
+        }
+      }
+    },
+    "Roads, woods and fields could not be loaded.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßen, Wald und Felder konnten nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Checking roads, woods and fields…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Straßen, Wald und Felder werden geprüft …"
+          }
+        }
+      }
+    },
+    "Nothing nearby quite matches the roads, woods and fields you asked for. This is the closest.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Nähe passt nichts genau zu Straßen, Wald und Feldern, wie du sie wolltest. Das hier kommt am nächsten."
+          }
+        }
+      }
+    },
+    "The map of woods and fields did not load, so these routes may not match what you asked for.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte mit Wald und Feldern wurde nicht geladen, daher passen diese Routen vielleicht nicht zu deinem Wunsch."
+          }
+        }
+      }
+    },
     "Terrain": {
       "localizations": {
         "de": {
