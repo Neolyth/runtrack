@@ -38,7 +38,9 @@ final class LockScreenTests: XCTestCase {
         XCTAssertTrue(pause.waitForExistence(timeout: 10), "No Pause button on the lock screen: \(springboard.debugDescription)")
         guard pause.exists else { return }
         pause.tap()
-        XCTAssertTrue(springboard.buttons["Resume"].firstMatch.waitForExistence(timeout: 10), "Pause did not reach the app")
+        // Slow here: without GPS the app is asleep in the background and has to be woken first.
+        let resume = springboard.descendants(matching: .any).matching(NSPredicate(format: "label == 'Resume'")).firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 40), "Pause did not reach the app: \(springboard.debugDescription)")
         save("30-live-lock-paused")
     }
 
