@@ -17,6 +17,7 @@ shot() { # name, seconds to settle, screen
   [[ "$1" =~ ${ONLY:-.} ]] || return 0
   xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" ${LANG_ARGS[@]+"${LANG_ARGS[@]}"} >/dev/null || return 1
   sleep "$2"
+  echo "$(date +%T) $1"
   xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
   # A busy simulator can take a while to draw the first frame. An almost empty
   # image means it has not yet, so wait and take it again.
@@ -37,7 +38,7 @@ shot 26-replay 16 replay
 # The 3D replay as a video too, because what matters is how it moves.
 if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
   set -m  # Without job control, background commands ignore the interrupt that ends a recording.
-  xcrun simctl io "$IPHONE_UDID" recordVideo --codec h264 --force shots/replay-3d.mp4 >/dev/null 2>&1 &
+  xcrun simctl io "$IPHONE_UDID" recordVideo --codec h264 --force shots/replay-3d.mov >/dev/null 2>&1 &
   RECORDER=$!
   set +m
   shot 27-replay-3d 22 replay-3d
@@ -46,6 +47,9 @@ if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
   kill -INT "$RECORDER"
   for _ in $(seq 20); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 1; done
   kill -KILL "$RECORDER" 2>/dev/null || true
+  # The recording is well over 100 MB, more than GitHub takes.
+  avconvert --preset Preset960x540 --source shots/replay-3d.mov --output shots/replay-3d.mp4 --replace || true
+  rm -f shots/replay-3d.mov
 fi
 shot 6-progress 5 progress
 shot 7-settings 5 settings
