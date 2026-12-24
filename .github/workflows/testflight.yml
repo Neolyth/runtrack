@@ -24,6 +24,10 @@ on:
         description: 'Build the install link instead of a TestFlight upload'
         type: boolean
         default: false
+      retire_build:
+        description: 'Retire install-link build: number of an old one no phone uses any more. It stops opening (only needed when a run asks)'
+        type: string
+        default: ''
       add_device_udid:
         description: 'Register a device for the install link: its UDID (optional)'
         type: string
@@ -104,6 +108,8 @@ jobs:
           xcodebuild -version
 
       - name: Create certificate and profiles
+        env:
+          RETIRE_BUILD: ${{ inputs.retire_build }}
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography

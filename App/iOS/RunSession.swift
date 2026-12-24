@@ -111,9 +111,11 @@ final class RunSession: ObservableObject {
     }
 
     /// Puts a made-up run on the lock screen, for the lock screen test and its screenshots.
-    func startDemoActivity() {
+    /// Returns what went wrong, if anything.
+    func startDemoActivity() -> String? {
         loadDemoRun()
         showOnLockScreen(at: Date())
+        return live.problem
     }
 
     /// Starts a plan session, with its route when one is attached.

@@ -56,8 +56,9 @@ needs a new install-link build. The Watch app comes with the iPhone app (Watch a
 iPhone > Available Apps) if the Watch is registered.
 
 Install-link apps stop opening if their certificate is revoked, so these runs keep their
-certificate; `scripts/asc_signing.py` only revokes it when Apple's certificate limit is hit
-and a newer install-link build uses another one.
+certificate. Apple allows only a few, so after two install-link builds a run can stop and ask
+which old one to give up: check that every tester has the newest build, then run again with
+"Retire install-link build" set to the old build's number ("unnumbered" for build 26 and older).
 
 ## iCloud: following and sharing
 

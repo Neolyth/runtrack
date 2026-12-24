@@ -62,7 +62,6 @@ struct RootView: View {
         Group {
             if AppMode.isDemo, AppMode.screen == "live" {
                 DemoLiveView()
-                    .task { session.startDemoActivity() }
             } else if showWelcome {
                 WelcomeView { onboarded = true }
             } else {

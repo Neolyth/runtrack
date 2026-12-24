@@ -20,14 +20,24 @@ struct DemoLiveView: View {
         return [plain, intervals, turn, long, done]
     }()
 
+    @EnvironmentObject private var session: RunSession
+    @State private var result = ""
+
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
                 ForEach(Array(Self.runs.enumerated()), id: \.offset) { _, run in card(run) }
+                // For the lock screen test.
+                Text(verbatim: result).font(.caption).accessibilityIdentifier("live-result")
             }
             .padding(12)
         }
         .background(Color(.systemGray3))
+        .task {
+            // iOS refuses a Live Activity until the app is fully open.
+            try? await Task.sleep(for: .seconds(1))
+            result = session.startDemoActivity() ?? "started"
+        }
     }
 
     /// iOS cuts off lock screen cards taller than 160 points, so do the same here.

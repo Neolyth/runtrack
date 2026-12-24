@@ -10,6 +10,8 @@ final class RunActivityController {
     private var shownAt = Date.distantPast
     /// Updates go out one after the other, so an older one never lands last.
     private var pending: Task<Void, Never>?
+    /// Why the last start did not show anything.
+    private(set) var problem: String?
 
     /// After this long without news the lock screen says so instead of counting on.
     private static let staleAfter: TimeInterval = 180
@@ -22,12 +24,17 @@ final class RunActivityController {
     /// Call while the app is open. Does nothing when Live Activities are off in iOS Settings.
     func start(_ run: LiveRunSnapshot, now: Date = Date()) {
         endAll()
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        problem = nil
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            problem = "Live Activities are off"
+            return
+        }
         do {
             activity = try Activity.request(attributes: RunActivityAttributes(), content: content(run, now: now))
             shown = run
             shownAt = now
         } catch {
+            problem = String(describing: error)
             RunLog.shared.event("live-activity", ["error": error.localizedDescription])
         }
     }

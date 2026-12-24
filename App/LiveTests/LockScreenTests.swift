@@ -8,7 +8,12 @@ final class LockScreenTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "YES", "-screen", "live"]
         app.launch()
-        sleep(4)
+        let result = app.staticTexts["live-result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 20))
+        expectation(for: NSPredicate(format: "label != ''"), evaluatedWith: result)
+        waitForExpectations(timeout: 20)
+        XCTAssertEqual(result.label, "started")
+        sleep(2)
         XCUIDevice.shared.press(.home)
         sleep(3)
         save("27-live-island")
