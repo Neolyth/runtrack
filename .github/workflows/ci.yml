@@ -8,6 +8,10 @@ on:
   pull_request:
     paths: ['App/**', 'Packages/*/Sources/**', 'project.yml', '.github/workflows/ci.yml', 'scripts/**']
   workflow_dispatch:
+    inputs:
+      only:
+        description: Take only the screenshots whose name matches this pattern (for example "replay")
+        default: ''
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -57,6 +61,8 @@ jobs:
       # Only on request: commit message containing [shots], or a manual run.
       - name: Take screenshots
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
+        env:
+          ONLY: ${{ inputs.only }}
         run: bash scripts/screenshots.sh
 
       - name: Publish screenshots

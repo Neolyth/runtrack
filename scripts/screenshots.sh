@@ -1,5 +1,6 @@
 #!/bin/bash
 # Launches the freshly built apps in simulators with demo data and saves screenshots to ./shots.
+# ONLY (optional) is a pattern of screenshot names to take, such as "replay"; it skips the Watch.
 # Expects IPHONE_UDID and WATCH_UDID in the environment and the build in ./build.
 set -uo pipefail
 mkdir -p shots
@@ -13,6 +14,7 @@ xcrun simctl install "$IPHONE_UDID" "$APP" || exit 1
 
 LANG_ARGS=()  # set to (-AppleLanguages "(de)" -AppleLocale de_DE) for German screens
 shot() { # name, seconds to settle, screen
+  [[ "$1" =~ ${ONLY:-.} ]] || return 0
   xcrun simctl launch --terminate-running-process "$IPHONE_UDID" com.neolyth.runtrack -demo YES -screen "$3" ${LANG_ARGS[@]+"${LANG_ARGS[@]}"} >/dev/null || return 1
   sleep "$2"
   xcrun simctl io "$IPHONE_UDID" screenshot "shots/$1.png" >/dev/null 2>&1
@@ -33,12 +35,18 @@ shot 5-detail 12 detail
 shot 25-intervals 8 intervals
 shot 26-replay 16 replay
 # The 3D replay as a video too, because what matters is how it moves.
-xcrun simctl io "$IPHONE_UDID" recordVideo --codec h264 --force shots/replay-3d.mp4 >/dev/null 2>&1 &
-RECORDER=$!
-shot 27-replay-3d 22 replay-3d
-sleep 45
-xcrun simctl io "$IPHONE_UDID" screenshot shots/28-replay-3d-end.png >/dev/null 2>&1
-kill -INT "$RECORDER" && wait "$RECORDER"
+if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
+  set -m  # Without job control, background commands ignore the interrupt that ends a recording.
+  xcrun simctl io "$IPHONE_UDID" recordVideo --codec h264 --force shots/replay-3d.mp4 >/dev/null 2>&1 &
+  RECORDER=$!
+  set +m
+  shot 27-replay-3d 22 replay-3d
+  sleep 45
+  xcrun simctl io "$IPHONE_UDID" screenshot shots/28-replay-3d-end.png >/dev/null 2>&1
+  kill -INT "$RECORDER"
+  for _ in $(seq 20); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 1; done
+  kill -KILL "$RECORDER" 2>/dev/null || true
+fi
 shot 6-progress 5 progress
 shot 7-settings 5 settings
 shot 10-routes 6 routes
@@ -78,7 +86,7 @@ LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
 # The Watch app. Best effort: a failure here should not fail the build.
-if [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
+if [ -z "${ONLY:-}" ] && [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
   xcrun simctl boot "$WATCH_UDID" || true
   xcrun simctl bootstatus "$WATCH_UDID" -b || true
   if xcrun simctl install "$WATCH_UDID" "$WATCH_APP"; then
@@ -107,4 +115,4 @@ done
 # Keep the iPhone files small enough to review quickly.
 for f in shots/[0-9]*.png shots/de-*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
 ls -la shots
-[ -f shots/2-home.png ]
+ls shots/*.png >/dev/null
