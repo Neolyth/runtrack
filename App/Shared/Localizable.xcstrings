@@ -3753,12 +3753,12 @@
         }
       }
     },
-    "No route was recorded for this run.": {
+    "No route was recorded for this run, so there is no climb or grade-adjusted pace.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für diesen Lauf wurde keine Strecke aufgezeichnet."
+            "value": "Für diesen Lauf wurde keine Strecke aufgezeichnet, daher gibt es keinen Anstieg und keine steigungsbereinigte Pace."
           }
         }
       }
@@ -5459,6 +5459,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die härtesten Wochen: die längsten langen Läufe und Einheiten im Renntempo, damit sich der Wettkampf vertraut anfühlt."
+          }
+        }
+      }
+    },
+    "The climbs and descents evened out: your grade-adjusted pace is the same as your pace.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anstiege und Gefälle haben sich ausgeglichen: Deine steigungsbereinigte Pace ist dieselbe wie deine Pace."
           }
         }
       }

@@ -48,6 +48,12 @@ struct RunDetailView: View {
                     StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Climb"), value: climb.map { String(Int($0.rounded())) } ?? "–", unit: "m")
                 }
 
+                // Right below the pace it explains, not at the end of the page where it is missed.
+                if let profile, !profile.isEmpty {
+                    SectionTitle(text: String(localized: "Hills"))
+                    HillsCard(profile: profile)
+                }
+
                 if let review {
                     SectionTitle(text: review.sectionTitle, detail: review.targetText)
                     SessionReviewCard(review: review)
@@ -77,21 +83,17 @@ struct RunDetailView: View {
                     HeartRateCard(samples: heartRates, start: run.startDate, average: run.averageHeartRate)
                 }
 
-                if let profile, !profile.isEmpty {
-                    SectionTitle(text: String(localized: "Hills"))
-                    HillsCard(profile: profile)
-                    if profile.distanceMeters >= 300 {
-                        Button {
-                            makingSegment = true
-                        } label: {
-                            Label("Make a segment", systemImage: "flag.checkered")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 30)
-                        }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.roundedRectangle(radius: 14))
+                if let profile, !profile.isEmpty, profile.distanceMeters >= 300 {
+                    Button {
+                        makingSegment = true
+                    } label: {
+                        Label("Make a segment", systemImage: "flag.checkered")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 30)
                     }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: 14))
                 }
 
                 if strava.isConnected && loaded {
@@ -153,7 +155,7 @@ struct RunDetailView: View {
             .frame(height: 260)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         } else if loaded {
-            Label("No route was recorded for this run.", systemImage: "map")
+            Label("No route was recorded for this run, so there is no climb or grade-adjusted pace.", systemImage: "map")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .card()
