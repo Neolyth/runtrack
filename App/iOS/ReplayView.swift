@@ -26,10 +26,12 @@ struct ReplayView: View {
             .overlay(alignment: .bottom) { panel(frame) }
             .task {
                 // A moment for the map to load, and for the eye to find the start.
-                try? await Task.sleep(for: .seconds(1.2))
+                try? await Task.sleep(for: .seconds(is3D ? 2.5 : 1.2))
                 if !Task.isCancelled { player.play() }
             }
-            .onChange(of: is3D) { _, new in
+            .onChange(of: is3D, initial: true) { _, new in
+                // Up close everything rushes by, and the satellite pictures need time to load.
+                player.stretch = new ? 1.6 : 1
                 if !AppMode.isDemo { UserDefaults.standard.set(new, forKey: "replay3D") }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -125,6 +127,8 @@ final class ReplayPlayer: ObservableObject {
     @Published private(set) var time: Double = 0
     @Published private(set) var isPlaying = false
     @Published private var speed: Double = 1
+    /// How many times longer than usual playing takes.
+    var stretch: Double = 1
 
     private static let speeds: [(factor: Double, label: String)] = [(1, "1×"), (2, "2×"), (4, "4×"), (0.5, "½×")]
     private var link: CADisplayLink?
@@ -170,7 +174,7 @@ final class ReplayPlayer: ObservableObject {
         // After a hiccup, go on where it was instead of jumping ahead.
         let passed = min(0.1, now - (lastTick ?? now))
         lastTick = now
-        time = min(replay.duration, time + passed * speed * replay.duration / replay.playbackSeconds)
+        time = min(replay.duration, time + passed * speed * replay.duration / (replay.playbackSeconds * stretch))
         if isFinished { pause() }
     }
 

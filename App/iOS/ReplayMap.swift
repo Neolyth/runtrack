@@ -16,7 +16,6 @@ struct ReplayMap: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView {
         let map = ReplayMapView()
         map.showsCompass = false
-        map.pointOfInterestFilter = .excludingAll
         // Room for the buttons at the top and the panel at the bottom.
         map.insetsLayoutMarginsFromSafeArea = false
         map.layoutMargins = UIEdgeInsets(top: 120, left: 24, bottom: 210, right: 24)
@@ -85,9 +84,7 @@ struct ReplayMap: UIViewRepresentable {
             if switched {
                 let first = self.is3D == nil
                 self.is3D = is3D
-                map.preferredConfiguration = is3D
-                    ? MKHybridMapConfiguration(elevationStyle: .realistic)
-                    : MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+                map.preferredConfiguration = configuration(is3D: is3D)
                 if !is3D, !first { showFromAbove(map, animated: true) }
             }
             // While the camera flies along, a finger on the map would only fight with it.
@@ -117,7 +114,19 @@ struct ReplayMap: UIViewRepresentable {
                 camera = ChaseCamera(at: frame)
             }
             showsWholeRun = false
-            map.setCamera(MKMapCamera(lookingAtCenter: camera.center.coordinate, fromDistance: 750, pitch: 62, heading: camera.heading), animated: false)
+            map.setCamera(MKMapCamera(lookingAtCenter: camera.center.coordinate, fromDistance: 1200, pitch: 62, heading: camera.heading), animated: false)
+        }
+
+        /// Without shops and sights: this is about the run.
+        private func configuration(is3D: Bool) -> MKMapConfiguration {
+            if is3D {
+                let satellite = MKHybridMapConfiguration(elevationStyle: .realistic)
+                satellite.pointOfInterestFilter = .excludingAll
+                return satellite
+            }
+            let plain = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            plain.pointOfInterestFilter = .excludingAll
+            return plain
         }
 
         private func showFromAbove(_ map: MKMapView, animated: Bool) {
@@ -133,7 +142,8 @@ struct ReplayMap: UIViewRepresentable {
             showsWholeRun = true
             let rect = course.boundingMapRect
             let size = max(rect.width, rect.height) * MKMetersPerMapPointAtLatitude(center.latitude)
-            let overview = MKMapCamera(lookingAtCenter: center, fromDistance: size * 2.4 + 500, pitch: 45, heading: camera.heading)
+            // An upright phone sees about a quarter of the camera's distance from side to side.
+            let overview = MKMapCamera(lookingAtCenter: center, fromDistance: size * 4.6 + 300, pitch: 45, heading: camera.heading)
             UIView.animate(withDuration: 2.5, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { map.camera = overview }
         }
 
@@ -198,7 +208,12 @@ private final class MarkerView: MKAnnotationView {
         layer.shadowRadius = 4
         layer.shadowOffset = CGSize(width: 0, height: 2)
         displayPriority = .required
-        zPriority = marker.kind == .runner ? .max : .min
+        // On a loop, start and finish are in the same place: the start is on top.
+        switch marker.kind {
+        case .end: zPriority = .min
+        case .start: zPriority = .defaultUnselected
+        case .runner: zPriority = .max
+        }
         isAccessibilityElement = false
     }
 

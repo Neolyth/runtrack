@@ -41,8 +41,8 @@ if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
   xcrun simctl io "$IPHONE_UDID" recordVideo --codec h264 --force shots/replay-3d.mov >/dev/null 2>&1 &
   RECORDER=$!
   set +m
-  shot 27-replay-3d 22 replay-3d
-  sleep 45
+  shot 27-replay-3d 5 replay-3d
+  sleep 75
   xcrun simctl io "$IPHONE_UDID" screenshot shots/28-replay-3d-end.png >/dev/null 2>&1
   kill -INT "$RECORDER"
   for _ in $(seq 20); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 1; done
