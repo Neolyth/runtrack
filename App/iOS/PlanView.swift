@@ -93,7 +93,8 @@ struct PlanView: View {
         guard AppMode.isDemo, path.isEmpty, let plan = store.plan else { return }
         switch AppMode.screen {
         case "session":
-            if let session = plan.allSessions.first(where: { $0.kind.isQuality && $0.date >= Calendar.current.startOfDay(for: Date()) }) {
+            let ahead = plan.allSessions.filter { $0.kind.isQuality && $0.date >= Calendar.current.startOfDay(for: Date()) }
+            if let session = ahead.first(where: { SessionOutline(steps: $0.steps).hasRepeats }) ?? ahead.first {
                 path.append(SessionLink(id: session.id))
             }
         case "coach":

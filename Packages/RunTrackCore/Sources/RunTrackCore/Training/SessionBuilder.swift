@@ -190,13 +190,14 @@ public enum SessionBuilder {
         return zip(a, b).allSatisfy { $0.kind == $1.kind && $0.meters == $1.meters && $0.seconds == $1.seconds && $0.pace == $1.pace }
     }
 
-    /// "Rep 2 of 3" and "Fast 2/3" become the label of the step itself.
+    /// "Rep 2 of 3", "Stride 2 of 6" and "Fast 2/3" become the label of the step itself.
+    /// A plan keeps the language it was made in, so both languages are recognized.
     static func baseLabel(_ label: String) -> String {
         var label = label
         if let range = label.range(of: #"\s+\d+/\d+$"#, options: .regularExpression) { label.removeSubrange(range) }
-        let rep = L10n.tr("Rep %@ of %@", "", "").trimmingCharacters(in: .whitespaces)
-        if label.hasPrefix(rep.components(separatedBy: " ").first ?? "Rep"), label.rangeOfCharacter(from: .decimalDigits) != nil {
-            return L10n.tr("Fast")
+        if let range = label.range(of: #"\s+\d+\s+(of|von)\s+\d+$"#, options: .regularExpression) {
+            label.removeSubrange(range)
+            if label == "Rep" || label == "Wdh." { return L10n.tr("Fast") }
         }
         return label
     }

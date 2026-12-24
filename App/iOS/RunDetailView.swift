@@ -22,6 +22,7 @@ struct RunDetailView: View {
     @State private var makingSegment = false
     @State private var effort: WorkoutEffort.Rating?
     @State private var estimatedEffort: Int?
+    @State private var review: SessionReview?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -45,6 +46,11 @@ struct RunDetailView: View {
                     StatTile(icon: "heart.fill", tint: Theme.heart, title: String(localized: "Heart rate"), value: run.averageHeartRate.map { String(Int($0.rounded())) } ?? "–", unit: "bpm")
                     StatTile(icon: "flame.fill", tint: Theme.energy, title: String(localized: "Energy"), value: run.activeEnergyKilocalories.map { String(Int($0.rounded())) } ?? "–", unit: "kcal")
                     StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Climb"), value: climb.map { String(Int($0.rounded())) } ?? "–", unit: "m")
+                }
+
+                if let review {
+                    SectionTitle(text: review.sectionTitle, detail: review.targetText)
+                    SessionReviewCard(review: review)
                 }
 
                 let achievements = records.book(for: health.runs).achievements(for: run.id)
@@ -119,6 +125,8 @@ struct RunDetailView: View {
             // The same smoothed climb as the hills card, so the two numbers agree.
             if let profile, !profile.isEmpty { climb = profile.gainMeters }
             heartRates = await health.heartRates(for: run.id)
+            let planned = plans.plan?.session(for: run.id, runs: health.runs, now: Date())
+            review = await health.sessionReview(for: run, session: planned, track: trackPoints, heartRates: heartRates)
             effort = await health.effort(for: run.id)
             estimatedEffort = await health.estimatedEffort(for: run, heartRates: heartRates, maxHeartRate: CoachVoice.maxHeartRate,
                                                            thresholdPace: plans.plan?.paces.threshold.middle)

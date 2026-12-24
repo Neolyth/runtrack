@@ -87,6 +87,7 @@ public struct LiveCoach: Sendable {
 
         if stepChanged, let guide {
             resetStepState()
+            if options.pace, let line = guide.recorded.last.flatMap(Self.repeatFeedback) { cues.append(line) }
             if options.steps {
                 cues.append(guide.isFinished ? Self.completeText : guide.current.map(Self.announcement) ?? "")
             }
@@ -241,6 +242,18 @@ public struct LiveCoach: Sendable {
     // MARK: Words
 
     public static var completeText: String { L10n.tr("Session complete. Well done!") }
+
+    /// "4 minutes 52 per kilometer, right on pace.", after a repeat.
+    static func repeatFeedback(_ done: RecordedStep) -> String? {
+        guard done.position.repeats > 1, done.step.kind == .run, let pace = done.pace?.secondsPerKilometer else { return nil }
+        let spoken = spokenTime(pace)
+        switch done.verdict {
+        case .onPace: return L10n.tr("%@ per kilometer, right on pace.", spoken)
+        case .tooFast: return L10n.tr("%@ per kilometer, a bit fast.", spoken)
+        case .tooSlow: return L10n.tr("%@ per kilometer, a bit slow.", spoken)
+        case .none: return nil
+        }
+    }
 
     /// "Rep 2 of 3, 1 kilometer. Target pace about 4 minutes 55."
     public static func announcement(_ step: WorkoutStep) -> String {

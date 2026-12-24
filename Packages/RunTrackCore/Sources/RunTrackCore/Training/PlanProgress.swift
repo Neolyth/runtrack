@@ -58,6 +58,12 @@ extension TrainingPlan {
         return result
     }
 
+    /// The planned session a run was, if any.
+    public func session(for runID: UUID, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> PlannedSession? {
+        let statuses = statuses(runs: runs, now: now, calendar: calendar)
+        return allSessions.first { statuses[$0.id]?.run?.id == runID }
+    }
+
     /// Kilometers run in a plan week, whether or not they matched a session.
     public func kilometersRun(in week: PlanWeek, runs: [RunSummary], calendar: Calendar = .current) -> Double {
         guard let interval = calendar.dateInterval(of: .weekOfYear, for: week.startDate) else { return 0 }

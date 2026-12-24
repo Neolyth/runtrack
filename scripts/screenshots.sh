@@ -30,6 +30,7 @@ shot 2-home 8 home
 shot 3-run 12 run
 shot 4-history 8 history
 shot 5-detail 12 detail
+shot 25-intervals 8 intervals
 shot 6-progress 5 progress
 shot 7-settings 5 settings
 shot 10-routes 6 routes
@@ -63,6 +64,7 @@ shot de-6-session 8 session
 shot de-7-coach 6 coach
 shot de-8-goal 8 goal
 shot de-9-friends 8 friends
+shot de-10-intervals 8 intervals
 LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
@@ -71,12 +73,12 @@ if [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
   xcrun simctl boot "$WATCH_UDID" || true
   xcrun simctl bootstatus "$WATCH_UDID" -b || true
   if xcrun simctl install "$WATCH_UDID" "$WATCH_APP"; then
-    for screen in start guided live fuel summary nav map routes; do
+    for screen in start guided recover review live fuel summary nav map routes; do
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-$screen.png" >/dev/null 2>&1 || true
     done
-    for screen in start guided nav; do
+    for screen in start guided recover review nav; do
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" -AppleLanguages "(de)" -AppleLocale de_DE >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-de-$screen.png" >/dev/null 2>&1 || true

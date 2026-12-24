@@ -27,6 +27,8 @@ final class RunSession: ObservableObject {
     @Published var plannedSession: PlannedSession?
     /// Follows the session's steps during the run.
     @Published private(set) var sessionGuide: SessionGuide?
+    /// How the repeats of the finished run went.
+    @Published private(set) var review: SessionReview?
     /// Set by a screen that wants the run screen opened (for example a session's Start button).
     @Published var presentRequested = false
     @Published var voiceOn = RouteVoice.isEnabled {
@@ -64,6 +66,7 @@ final class RunSession: ObservableObject {
         locations = []
         coordinates = []
         saveError = nil
+        review = nil
         let date = Date()
         now = date
         tracker.start(at: date)
@@ -137,10 +140,13 @@ final class RunSession: ObservableObject {
             tracker = RunTracker()
             return
         }
+        sessionGuide?.closeOut(elapsed: tracker.elapsed(at: end), meters: tracker.distanceMeters, at: end)
+        let steps = sessionGuide?.recorded ?? []
+        review = SessionReview(steps: steps)
         isSaving = true
         defer { isSaving = false }
         do {
-            try await health.saveRun(start: start, end: end, distanceMeters: tracker.distanceMeters, pauses: tracker.pauses, locations: locations)
+            try await health.saveRun(start: start, end: end, distanceMeters: tracker.distanceMeters, pauses: tracker.pauses, locations: locations, steps: steps)
             await health.reloadRuns()
         } catch {
             saveError = error.localizedDescription
@@ -183,6 +189,7 @@ final class RunSession: ObservableObject {
         guidance = nil
         plannedSession = nil
         sessionGuide = nil
+        review = nil
         coach = nil
         coordinates = []
         locations = []

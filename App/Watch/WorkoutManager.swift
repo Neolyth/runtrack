@@ -37,6 +37,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var plannedSession: PlannedSession?
     /// Follows the session's steps during the run.
     @Published private(set) var sessionGuide: SessionGuide?
+    /// How the repeats went, for the summary screen.
+    @Published private(set) var review: SessionReview?
     /// Set when the coach says it is time for a gel or a drink, so the run screen shows it for a while.
     @Published private(set) var fuelAlert: Date?
     /// How hard the finished run was (1–10), estimated from heart rate and saved with it to Health
@@ -101,6 +103,34 @@ final class WorkoutManager: NSObject, ObservableObject {
                 distanceMeters = demo.guide.status.progressMeters
                 heartRate = 148
                 demoElapsed = demo.guide.status.progressMeters / 3
+            case "recover":
+                phase = .running
+                distanceMeters = 3680
+                heartRate = 158
+                demoElapsed = 1215
+                let planned = PlanReceiver.demoPlan().sessions[0]
+                plannedSession = planned
+                var steps = SessionGuide(steps: planned.steps)
+                steps.advance(elapsed: 700, meters: 2000)
+                steps.advance(elapsed: 1175, meters: 3600)
+                sessionGuide = steps
+            case "review":
+                phase = .finished
+                distanceMeters = 9120
+                heartRate = 149
+                finalElapsed = 2985
+                effort = 7
+                let planned = PlanReceiver.demoPlan().sessions[0]
+                plannedSession = planned
+                var steps = SessionGuide(steps: planned.steps)
+                var t = 0.0, m = 0.0
+                for (seconds, meters) in [(710.0, 2000.0), (456, 1600), (90, 200), (472, 1600), (90, 200), (498, 1600), (540, 1500)] {
+                    t += seconds
+                    m += meters
+                    steps.advance(elapsed: t, meters: m)
+                }
+                sessionGuide = steps
+                review = SessionReview(steps: steps.recorded)
             case "summary":
                 phase = .finished
                 distanceMeters = 8310
@@ -148,6 +178,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard phase == .idle || phase == .finished else { return }
         plannedSession = planned
         sessionGuide = planned.map { SessionGuide(steps: $0.steps) }
+        review = nil
         coach = LiveCoach(session: planned, maxHeartRate: maxHeartRate, options: voiceOptions ?? LiveCoach.Options())
         self.maxHeartRate = maxHeartRate
         lastPaceAlert = .distantPast
@@ -228,6 +259,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         guard var steps = sessionGuide else { return }
         steps.advance(elapsed: elapsed, meters: distanceMeters)
         sessionGuide = steps
+        saveLastStep()
         WKInterfaceDevice.current().play(steps.isFinished ? .success : .click)
         if coach?.options.steps ?? true, let line = steps.isFinished ? LiveCoach.completeText : steps.current.map(LiveCoach.announcement) {
             voice.speak(line)
@@ -265,6 +297,7 @@ final class WorkoutManager: NSObject, ObservableObject {
                 }
             }
             sessionGuide = steps
+            if changed { saveLastStep() }
         }
         if var coach {
             let fuelBefore = coach.fuelCues
@@ -285,6 +318,14 @@ final class WorkoutManager: NSObject, ObservableObject {
         if let shown = fuelAlert, Date().timeIntervalSince(shown) > 30 { fuelAlert = nil }
     }
 
+    /// Marks the step just finished in the workout, so the iPhone can show every repeat.
+    private func saveLastStep() {
+        guard let event = sessionGuide?.recorded.last?.workoutEvent, let builder else { return }
+        builder.addWorkoutEvents([event]) { _, error in
+            if let error { RunLog.shared.event("step", ["error": error.localizedDescription]) }
+        }
+    }
+
     /// Hides the fuel card.
     func dismissFuelAlert() { fuelAlert = nil }
 
@@ -293,6 +334,13 @@ final class WorkoutManager: NSObject, ObservableObject {
         ticker?.invalidate()
         ticker = nil
         finalElapsed = builder?.elapsedTime ?? 0
+        if var steps = sessionGuide {
+            let before = steps.recorded.count
+            steps.closeOut(elapsed: finalElapsed, meters: distanceMeters)
+            sessionGuide = steps
+            if steps.recorded.count > before { saveLastStep() }
+            review = SessionReview(steps: steps.recorded, heartRates: heartSamples)
+        }
         phase = .saving
         locationManager.stopUpdatingLocation()
         voice.stop()
@@ -348,6 +396,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         courseAnchor = nil
         plannedSession = nil
         sessionGuide = nil
+        review = nil
         coach = nil
         fuelAlert = nil
     }

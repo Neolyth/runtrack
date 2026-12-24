@@ -46,7 +46,7 @@ struct RootView: View {
 
     private static var initialTab: AppTab {
         switch AppMode.screen {
-        case "history", "detail", "progress": return .progress
+        case "history", "detail", "intervals", "progress": return .progress
         case "friends", "friend", "friends-invite", "friends-intro": return .friends
         case "plan", "plan-empty", "goal", "session", "coach": return .plan
         case "routes", "route-plan", "route-detail", "route-start": return .routes
@@ -109,7 +109,7 @@ struct RootView: View {
         }
         .onChange(of: health.runs) { _, runs in
             // New runs: let the plan check last week and adjust the weeks ahead.
-            plans.refresh(runs: runs)
+            plans.refresh(runs: runs) { run, session in await health.sessionReview(for: run, session: session) }
             // A first guess at the max heart rate, for the coach's heart rate cues.
             if CoachVoice.maxHeartRate == nil, let estimate = HeartRateLimits.estimatedMax(age: health.age, runs: runs) {
                 CoachVoice.maxHeartRate = estimate
