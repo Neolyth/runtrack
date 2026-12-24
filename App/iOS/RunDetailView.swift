@@ -23,6 +23,8 @@ struct RunDetailView: View {
     @State private var effort: WorkoutEffort.Rating?
     @State private var estimatedEffort: Int?
     @State private var review: SessionReview?
+    @State private var replay: RunReplay?
+    @State private var playing: ReplayItem?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -114,6 +116,7 @@ struct RunDetailView: View {
         .sheet(isPresented: $makingSegment) {
             if let profile { MakeSegmentSheet(profile: profile) }
         }
+        .fullScreenCover(item: $playing) { ReplayView(replay: $0.replay) }
         .task {
             let locations = await health.route(for: run.id)
             route = locations.map(\.coordinate)
@@ -125,6 +128,8 @@ struct RunDetailView: View {
             // The same smoothed climb as the hills card, so the two numbers agree.
             if let profile, !profile.isEmpty { climb = profile.gainMeters }
             heartRates = await health.heartRates(for: run.id)
+            if let profile { replay = RunReplay(profile: profile, heartRates: heartRates) }
+            if AppMode.isDemo, AppMode.screen.hasPrefix("replay") { playing = replay.map(ReplayItem.init) }
             let planned = plans.plan?.session(for: run.id, runs: health.runs, now: Date())
             review = await health.sessionReview(for: run, session: planned, track: trackPoints, heartRates: heartRates)
             effort = await health.effort(for: run.id)
@@ -152,6 +157,22 @@ struct RunDetailView: View {
             }
             .frame(height: 260)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(alignment: .bottomTrailing) {
+                if let replay {
+                    Button {
+                        playing = ReplayItem(replay: replay)
+                    } label: {
+                        Label("Replay", systemImage: "play.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .frame(height: 44)
+                            .background(Theme.gradient, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(12)
+                }
+            }
         } else if loaded {
             Label("No route was recorded for this run.", systemImage: "map")
                 .font(.subheadline)

@@ -24,6 +24,8 @@ public struct TrackProfile: Sendable {
     public private(set) var distances: [Double] = []
     /// Moving seconds from the start to each point.
     public private(set) var times: [Double] = []
+    /// When each point was recorded, pauses included.
+    public private(set) var dates: [Date] = []
     /// Smoothed height of each point, meters.
     public private(set) var elevations: [Double] = []
     /// Grade-adjusted meters from the start to each point: what the same effort would have covered on flat ground.
@@ -63,6 +65,7 @@ public struct TrackProfile: Sendable {
                 points.append(point.geoPoint)
                 distances.append(0)
                 times.append(0)
+                dates.append(point.timestamp)
                 rawElevations.append(point.altitude)
                 continue
             }
@@ -76,6 +79,7 @@ public struct TrackProfile: Sendable {
             points.append(point.geoPoint)
             distances.append(distances[distances.count - 1] + meters)
             times.append(times[times.count - 1] + (paused ? 0 : seconds))
+            dates.append(point.timestamp)
             rawElevations.append(point.altitude)
             last = point
         }

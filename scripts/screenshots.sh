@@ -31,6 +31,14 @@ shot 3-run 12 run
 shot 4-history 8 history
 shot 5-detail 12 detail
 shot 25-intervals 8 intervals
+shot 26-replay 16 replay
+# The 3D replay as a video too, because what matters is how it moves.
+xcrun simctl io "$IPHONE_UDID" recordVideo --codec h264 --force shots/replay-3d.mp4 >/dev/null 2>&1 &
+RECORDER=$!
+shot 27-replay-3d 22 replay-3d
+sleep 45
+xcrun simctl io "$IPHONE_UDID" screenshot shots/28-replay-3d-end.png >/dev/null 2>&1
+kill -INT "$RECORDER" && wait "$RECORDER"
 shot 6-progress 5 progress
 shot 7-settings 5 settings
 shot 10-routes 6 routes
@@ -65,6 +73,7 @@ shot de-7-coach 6 coach
 shot de-8-goal 8 goal
 shot de-9-friends 8 friends
 shot de-10-intervals 8 intervals
+shot de-11-replay 16 replay
 LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
