@@ -111,6 +111,17 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         PROVISIONING_PROFILE_SPECIFIER: $(RT_PROFILE_LIVE)
         SKIP_INSTALL: YES
+  # Checks the lock screen card on a simulator. Run by scripts/screenshots.sh, not in every build.
+  RunTrackLiveTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/LiveTests]
+    dependencies:
+      - target: RunTrack
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack.livetests
+        GENERATE_INFOPLIST_FILE: YES
   RunTrackWatch:
     type: application
     platform: watchOS
@@ -150,3 +161,10 @@ schemes:
     build:
       targets:
         RunTrack: all
+  RunTrackLiveTests:
+    build:
+      targets:
+        RunTrack: all
+        RunTrackLiveTests: [test]
+    test:
+      targets: [RunTrackLiveTests]

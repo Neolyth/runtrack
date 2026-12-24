@@ -25,29 +25,21 @@ shot() { # name, seconds to settle, screen
   done
 }
 
-# The run on the lock screen and in the Dynamic Island: all cards inside the app, then the real
-# thing on the home screen and, where the Simulator lets us lock it, on the lock screen.
-live() { # name suffix
-  shot "26-live$1" 6 live
-  xcrun simctl launch "$IPHONE_UDID" com.apple.Preferences >/dev/null
-  sleep 4
-  xcrun simctl io "$IPHONE_UDID" screenshot "shots/27-live-island$1.png" >/dev/null 2>&1
-  open -a Simulator --args -CurrentDeviceUDID "$IPHONE_UDID"
-  sleep 8
-  osascript -e 'tell application "Simulator" to activate' -e 'delay 1' \
-    -e 'tell application "System Events" to keystroke "l" using command down' || echo "Could not lock the simulator"
-  sleep 3
-  xcrun simctl io "$IPHONE_UDID" screenshot "shots/28-live-lock$1.png" >/dev/null 2>&1
-  # Launching an app unlocks it again.
-}
-live ""
-LANG_ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE)
-live -de
-LANG_ARGS=()
+# The run on the lock screen and in the Dynamic Island: first all cards inside the app, then the
+# real thing, with a test that also taps Pause on the lock screen. It is slow, so on request only.
 if [ "${SHOTS_ONLY:-}" = live ]; then
+  shot 26-live 6 live
+  LANG_ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE)
+  shot 26-live-de 6 live
+  TEST_RUNNER_SHOTS_DIR="$PWD/shots" xcodebuild test \
+    -project RunTrack.xcodeproj -scheme RunTrackLiveTests \
+    -destination "id=$IPHONE_UDID" -derivedDataPath build \
+    CODE_SIGN_IDENTITY=- > live-test.log 2>&1
+  RESULT=$?
+  grep -E "error:|Test Case|\*\* TEST" live-test.log | sort -u | head -n 40
   for f in shots/*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
   ls -la shots
-  exit 0
+  exit $RESULT
 fi
 
 shot 1-welcome 6 welcome

@@ -1,0 +1,43 @@
+import XCTest
+
+/// Puts a demo run on the lock screen of a simulator and pauses it from there.
+final class LockScreenTests: XCTestCase {
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    func testPauseFromTheLockScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "YES", "-screen", "live"]
+        app.launch()
+        sleep(4)
+        XCUIDevice.shared.press(.home)
+        sleep(3)
+        save("27-live-island")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
+        sleep(1)
+        save("28-live-island-open")
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+
+        pressLockButton()
+        sleep(2)
+        pressLockButton()
+        sleep(3)
+        save("29-live-lock")
+        let pause = springboard.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 10), "No Pause button on the lock screen: \(springboard.debugDescription)")
+        guard pause.exists else { return }
+        pause.tap()
+        XCTAssertTrue(springboard.buttons["Resume"].firstMatch.waitForExistence(timeout: 10), "Pause did not reach the app")
+        save("30-live-lock-paused")
+    }
+
+    /// Turns the screen off and on. There is no public call for this button.
+    private func pressLockButton() {
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+    }
+
+    private func save(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["SHOTS_DIR"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    }
+}

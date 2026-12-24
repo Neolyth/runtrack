@@ -96,7 +96,11 @@ final class RunSession: ObservableObject {
         self.coach = coach
         location.start()
         startTimer()
-        live.start(liveSnapshot(at: date))
+        showOnLockScreen(at: date)
+    }
+
+    private func showOnLockScreen(at date: Date) {
+        live.start(liveSnapshot(at: date), now: date)
         RunRemote.handler = { [weak self] paused in
             if paused { self?.pause() } else { self?.resume() }
         }
@@ -106,9 +110,10 @@ final class RunSession: ObservableObject {
         LiveRunSnapshot(tracker: tracker, guide: sessionGuide, guidance: guidance, at: date)
     }
 
-    /// Puts a made-up run on the lock screen, for demo screenshots.
+    /// Puts a made-up run on the lock screen, for the lock screen test and its screenshots.
     func startDemoActivity() {
-        live.start(DemoLiveView.runs[1])
+        loadDemoRun()
+        showOnLockScreen(at: Date())
     }
 
     /// Starts a plan session, with its route when one is attached.
