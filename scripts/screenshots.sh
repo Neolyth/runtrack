@@ -78,6 +78,8 @@ shot de-1-welcome 6 welcome
 shot de-2-home 8 home
 shot de-3-run-route 12 run-route
 shot de-4-detail 12 detail
+shot de-11-routes 6 routes
+shot de-12-route-plan 10 route-plan
 shot de-5-plan 8 plan
 shot de-6-session 8 session
 shot de-7-coach 6 coach

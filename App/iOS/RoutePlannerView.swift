@@ -4,9 +4,10 @@ import SwiftUI
 
 /// Shows a few route choices for the wanted distance. Tap the map to add stops the route must pass.
 struct RoutePlannerView: View {
-    init(kilometers: Double, terrain: Terrain, initialStart: GeoPoint?, runRoute: @escaping (Route) -> Void) {
+    init(kilometers: Double, terrain: Terrain, ground: GroundWish = .any, initialStart: GeoPoint?, runRoute: @escaping (Route) -> Void) {
         self.kilometers = kilometers
         self.terrain = terrain
+        self.ground = ground
         self.runRoute = runRoute
         _start = State(initialValue: initialStart)
         _camera = State(initialValue: initialStart.map {
@@ -17,6 +18,7 @@ struct RoutePlannerView: View {
     @EnvironmentObject private var store: RouteStore
     let kilometers: Double
     let terrain: Terrain
+    let ground: GroundWish
     let runRoute: (Route) -> Void
 
     @State private var start: GeoPoint?
@@ -30,6 +32,7 @@ struct RoutePlannerView: View {
     @State private var addingStops = false
     @State private var camera: MapCameraPosition = .automatic
     @State private var savedID: UUID?
+    @State private var groundFailed = false
 
     private let colors: [Color] = [Theme.blue, Theme.climb, Theme.energy]
 
@@ -190,7 +193,7 @@ struct RoutePlannerView: View {
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(height: 196)
+                .frame(height: 246)
 
                 HStack(spacing: 6) {
                     ForEach(candidates.indices, id: \.self) { index in
@@ -251,6 +254,7 @@ struct RoutePlannerView: View {
                 Metric(value: "\(route.turns.count)", label: String(localized: "turns"))
                 Metric(value: Terrain.describe(climbPerKilometer: route.climbPerKilometer), label: String(localized: "terrain"))
             }
+            GroundBar(mix: route.ground, failed: groundFailed)
             ElevationChart(route: route, height: 70)
         }
         .card(padding: 14)
@@ -276,12 +280,17 @@ struct RoutePlannerView: View {
         }
         guard let start else { return }
         do {
-            let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, stops: stops)
+            let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, stops: stops, ground: ground)
             let found = try await RoutePlanner.suggestions(request)
             candidates = found.routes
             note = found.note
             selected = 0
             camera = Self.framing(candidates, around: start)
+            groundFailed = false
+            // With a wish the mix is already there (or did not load); without one it follows after the routes.
+            if candidates.contains(where: { $0.ground == nil }) {
+                if ground.isAny { Task { await loadGround() } } else { groundFailed = true }
+            }
         } catch {
             errorText = error.localizedDescription
         }
@@ -289,6 +298,19 @@ struct RoutePlannerView: View {
 }
 
 extension RoutePlannerView {
+    /// Fills in roads, woods and fields for the routes on screen.
+    private func loadGround() async {
+        let asked = candidates
+        let known = await RoutePlanner.withGround(asked)
+        // Other routes may have been asked for in the meantime.
+        guard candidates.map(\.id) == asked.map(\.id) else { return }
+        guard let known else { groundFailed = true; return }
+        candidates = known
+        for route in known {
+            if let mix = route.ground { store.setGround(mix, for: route.id) }
+        }
+    }
+
     /// Shows the routes, not the runner: the start may be far from where they are now.
     static func framing(_ routes: [Route], around start: GeoPoint) -> MapCameraPosition {
         var rect = MKMapRect.null
@@ -314,6 +336,8 @@ struct RouteDetailView: View {
     let route: Route
     let runRoute: (Route) -> Void
     @State private var confirmDelete = false
+    @State private var loadedGround: GroundMix?
+    @State private var groundFailed = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -362,6 +386,15 @@ struct RouteDetailView: View {
                 SectionTitle(text: String(localized: "Elevation"), detail: Terrain.describe(climbPerKilometer: route.climbPerKilometer))
                 ElevationChart(route: route, height: 140)
                     .card()
+
+                SectionTitle(text: String(localized: "Surroundings"), detail: nil)
+                VStack(alignment: .leading, spacing: 8) {
+                    GroundBar(mix: route.ground ?? loadedGround, failed: groundFailed)
+                    Text("Map data © OpenStreetMap contributors")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .card()
 
                 Button {
                     runRoute(route)
@@ -430,6 +463,17 @@ struct RouteDetailView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.background)
+        .task {
+            // Routes saved before this was known, or shared by a friend.
+            guard route.ground == nil, loadedGround == nil, !AppMode.isDemo else { return }
+            groundFailed = false
+            if let mix = await RoutePlanner.withGround([route])?.first?.ground {
+                loadedGround = mix
+                store.setGround(mix, for: route.id)
+            } else if !Task.isCancelled {
+                groundFailed = true
+            }
+        }
         .navigationTitle("Route")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete \(route.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {

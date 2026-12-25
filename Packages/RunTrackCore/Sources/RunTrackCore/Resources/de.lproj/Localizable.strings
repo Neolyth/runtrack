@@ -15,6 +15,12 @@
 "Flat" = "Flach";
 "Rolling" = "Wellig";
 "Hilly" = "Hügelig";
+"Roads" = "Straßen";
+"Woods" = "Wald";
+"Fields" = "Felder";
+"Parks & paths" = "Parks & Wege";
+"Little" = "Wenig";
+"Mostly" = "Viel";
 
 /* Route planning */
 "Unexpected answer from openrouteservice" = "Unerwartete Antwort von openrouteservice";

@@ -57,13 +57,16 @@ public struct RouteRequest: Codable, Equatable, Sendable {
     public var stops: [GeoPoint]
     /// Back to the start at the end (otherwise it ends at the last stop).
     public var returnToStart: Bool
+    /// How much road, woods and fields.
+    public var ground: GroundWish
 
-    public init(start: GeoPoint, distanceMeters: Double, terrain: Terrain = .any, stops: [GeoPoint] = [], returnToStart: Bool = true) {
+    public init(start: GeoPoint, distanceMeters: Double, terrain: Terrain = .any, stops: [GeoPoint] = [], returnToStart: Bool = true, ground: GroundWish = .any) {
         self.start = start
         self.distanceMeters = distanceMeters
         self.terrain = terrain
         self.stops = stops
         self.returnToStart = returnToStart
+        self.ground = ground
     }
 
     /// Whether the planner has to invent the shape of the route.
@@ -101,7 +104,7 @@ public enum LoopShape {
 }
 
 public enum RouteRanking {
-    /// Best first: close to the wanted length, and as hilly as asked.
+    /// Best first: close to the wanted length, as hilly as asked, and on the ground asked for.
     public static func ranked(_ routes: [Route], for request: RouteRequest) -> [Route] {
         routes.sorted { score($0, request) < score($1, request) }
     }
@@ -110,7 +113,9 @@ public enum RouteRanking {
         // 10 % off the wanted length weighs like 10 m of climb per km too many or too few.
         let lengthError = request.isOpenLoop ? abs(route.distanceMeters - request.distanceMeters) / max(1, request.distanceMeters) * 100 : 0
         let terrain = route.hasElevation ? request.terrain.penalty(climbPerKilometer: route.climbPerKilometer) : 0
-        return lengthError + terrain
+        // A third of the route on the wrong ground weighs like 13 % off the wanted length.
+        let ground = route.ground.map { request.ground.miss($0) * 40 } ?? 0
+        return lengthError + terrain + ground
     }
 
     /// The routes to show, best first. When some are close to the wanted length (within 15 %),
