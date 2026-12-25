@@ -148,10 +148,7 @@ final class ReplayPlayer: ObservableObject {
         if isFinished { time = 0 }
         isPlaying = true
         lastTick = nil
-        // The display link keeps its target alive, so give it one that does not keep the player.
-        let link = CADisplayLink(target: Ticker { [weak self] in self?.tick($0) }, selector: #selector(Ticker.tick))
-        link.add(to: .main, forMode: .common)
-        self.link = link
+        link = FrameTicker.start { [weak self] in self?.tick($0) }
     }
 
     func pause() {
@@ -177,13 +174,23 @@ final class ReplayPlayer: ObservableObject {
         time = min(replay.duration, time + passed * speed * replay.duration / (replay.playbackSeconds * stretch))
         if isFinished { pause() }
     }
+}
 
-    @MainActor
-    private final class Ticker: NSObject {
-        let action: @MainActor (CFTimeInterval) -> Void
-        init(action: @escaping @MainActor (CFTimeInterval) -> Void) { self.action = action }
-        @objc func tick(_ link: CADisplayLink) { action(link.timestamp) }
+/// Calls back on every screen refresh until the returned link is invalidated. A display link keeps
+/// its target alive, so this is the target instead of whoever wants the calls.
+@MainActor
+final class FrameTicker: NSObject {
+    private let action: @MainActor (CFTimeInterval) -> Void
+
+    private init(action: @escaping @MainActor (CFTimeInterval) -> Void) { self.action = action }
+
+    static func start(_ action: @escaping @MainActor (CFTimeInterval) -> Void) -> CADisplayLink {
+        let link = CADisplayLink(target: FrameTicker(action: action), selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        return link
     }
+
+    @objc private func tick(_ link: CADisplayLink) { action(link.timestamp) }
 }
 
 /// The hills of the run as a time slider: drag anywhere on it to jump there.

@@ -67,7 +67,10 @@ if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
   for _ in $(seq 120); do kill -0 "$RECORDER" 2>/dev/null || break; sleep 1; done
   kill -KILL "$RECORDER" 2>/dev/null || true
   # The recording is well over 100 MB, more than GitHub takes.
-  avconvert --preset Preset960x540 --source shots/replay-3d.mov --output shots/replay-3d.mp4 --replace || true
+  for _ in 1 2 3; do  # On a busy Mac the video decoder is sometimes not available.
+    avconvert --preset Preset960x540 --source shots/replay-3d.mov --output shots/replay-3d.mp4 --replace && break
+    sleep 5
+  done
   rm -f shots/replay-3d.mov
 fi
 shot 6-progress 5 progress
