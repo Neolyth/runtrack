@@ -2403,16 +2403,6 @@
         }
       }
     },
-    "First name": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorname"
-          }
-        }
-      }
-    },
     "Focus areas": {
       "localizations": {
         "de": {
@@ -6483,16 +6473,6 @@
         }
       }
     },
-    "Your name for friends": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein Name für Freunde"
-          }
-        }
-      }
-    },
     "Your own Strava API application": {
       "localizations": {
         "de": {
@@ -7439,6 +7419,76 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Friends see you as **%@**": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde sehen dich als **%@**"
+          }
+        }
+      }
+    },
+    "Friends see you under this name. They each pick their own name, so you don't name them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter diesem Namen sehen dich deine Freunde. Sie wählen ihren Namen selbst, du musst sie nicht benennen."
+          }
+        }
+      }
+    },
+    "This is the name your friends see for you. Each friend picks their own name.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter diesem Namen sehen dich deine Freunde. Jeder Freund wählt seinen eigenen Namen."
+          }
+        }
+      }
+    },
+    "Your first name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Vorname"
+          }
+        }
+      }
+    },
+    "Your name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name"
+          }
+        }
+      }
+    },
+    "Your own first name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein eigener Vorname"
+          }
+        }
+      }
+    },
+    "Your own name (friends see this)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein eigener Name (sehen deine Freunde)"
           }
         }
       }

@@ -126,7 +126,7 @@ struct SettingsView: View {
                                 .textSelection(.enabled)
                         }
                         HStack {
-                            TextField("Your name for friends", text: $friendName)
+                            TextField("Your own name (friends see this)", text: $friendName)
                                 .onSubmit { Task { await social.rename(to: friendName) } }
                             if friendName != me.name, !friendName.trimmingCharacters(in: .whitespaces).isEmpty {
                                 Button("Save") { Task { await social.rename(to: friendName) } }

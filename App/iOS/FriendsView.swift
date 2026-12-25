@@ -16,6 +16,8 @@ struct FriendsView: View {
     @EnvironmentObject private var plans: PlanStore
     @State private var path = NavigationPath()
     @State private var showInvite = false
+    @State private var showRename = false
+    @State private var newName = ""
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -76,6 +78,26 @@ struct FriendsView: View {
                 }
                 .padding(.top, 12)
 
+                if let me = social.me {
+                    // Your own name, as your friends see it. Friends' names are the ones they chose.
+                    Button {
+                        newName = me.name
+                        showRename = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Avatar(profile: me, size: 30)
+                            Text("Friends see you as **\(me.name)**")
+                                .font(.subheadline)
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Text("Change")
+                                .font(.subheadline)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .card(padding: 10)
+                }
+
                 if let error = social.lastError {
                     Label(error, systemImage: "exclamationmark.icloud")
                         .font(.subheadline)
@@ -129,6 +151,13 @@ struct FriendsView: View {
             .padding(.bottom, 24)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .alert("Your name", isPresented: $showRename) {
+            TextField("Your first name", text: $newName)
+            Button("Save") { Task { await social.rename(to: newName) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This is the name your friends see for you. Each friend picks their own name.")
+        }
         .refreshable {
             await health.reloadRuns()
             await social.sync(runs: health.runs, goal: plans.plan?.goal.title, health: health, force: true)
@@ -180,9 +209,12 @@ struct SocialIntroView: View {
                 .padding(.top, 24)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Your name for friends")
+                    Text("Your own first name")
                         .font(.subheadline.weight(.semibold))
-                    TextField("First name", text: $name)
+                    Text("Friends see you under this name. They each pick their own name, so you don't name them.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    TextField("Your first name", text: $name)
                         .textContentType(.givenName)
                         .focused($nameFocused)
                         .padding(12)
