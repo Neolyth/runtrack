@@ -4,6 +4,9 @@ import SwiftUI
 
 /// The map of a replay. This is MapKit's own view and not SwiftUI's `Map`, because the dot, the
 /// line behind it and the camera change on every screen refresh.
+///
+/// From above, the map draws the line. In 3D it would lay it on the ground, under the trees and
+/// buildings, where most of it is hidden. So there the line is drawn on top of the map instead.
 struct ReplayMap: UIViewRepresentable {
     let replay: RunReplay
     let frame: RunReplay.Frame
@@ -28,6 +31,10 @@ struct ReplayMap: UIViewRepresentable {
         context.coordinator.show(frame, isPlaying: isPlaying, isFinished: isFinished, is3D: is3D, on: map)
     }
 
+    static func dismantleUIView(_ map: MKMapView, coordinator: Coordinator) {
+        coordinator.stop()
+    }
+
     /// Tells when it first has a size: only then can the run be fitted into it.
     final class ReplayMapView: MKMapView {
         var onFirstLayout: (() -> Void)?
@@ -45,30 +52,35 @@ struct ReplayMap: UIViewRepresentable {
         private let course: MKPolyline
         private let trail: MKPolyline
         private var trailRenderer: MKPolylineRenderer?
-        private let runner = Marker(.runner)
+        private let start = Marker(.start), end = Marker(.end), runner = Marker(.runner)
+        private let line: ReplayLine
+        private let lineView = ReplayLineView()
+        /// The flight up at the end of the 3D replay.
+        private var rise: CADisplayLink?
         private var camera: ChaseCamera
         private var shown: RunReplay.Frame
         private var is3D: Bool?
         private var lastUpdate: CFTimeInterval = 0
         private var showsWholeRun = false
+        /// While the replay itself moves the camera, it also redraws the line itself.
+        private var isMovingCamera = false
 
         init(replay: RunReplay) {
             let coordinates = replay.profile.points.map(\.coordinate)
             course = MKPolyline(coordinates: coordinates, count: coordinates.count)
             trail = MKPolyline(coordinates: coordinates, count: coordinates.count)
+            line = ReplayLine(profile: replay.profile)
             shown = replay.frame(at: 0)
             camera = ChaseCamera(at: shown)
         }
 
         func setUp(_ map: ReplayMapView) {
-            // Above labels, MapKit switches 3D terrain off as soon as there is a line on the map.
-            map.addOverlay(course, level: .aboveRoads)
-            map.addOverlay(trail, level: .aboveRoads)
-            let start = Marker(.start), end = Marker(.end)
+            lineView.frame = map.bounds
+            lineView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            map.addSubview(lineView)
             start.coordinate = course.points()[0].coordinate
             end.coordinate = course.points()[course.pointCount - 1].coordinate
             runner.coordinate = shown.position.coordinate
-            map.addAnnotations([start, end, runner])
             map.onFirstLayout = { [weak self, weak map] in
                 guard let self, let map, self.is3D != true else { return }
                 self.showFromAbove(map, animated: false)
@@ -85,7 +97,18 @@ struct ReplayMap: UIViewRepresentable {
                 let first = self.is3D == nil
                 self.is3D = is3D
                 map.preferredConfiguration = configuration(is3D: is3D)
-                if !is3D, !first { showFromAbove(map, animated: true) }
+                stop()
+                showsWholeRun = false
+                lineView.isHidden = !is3D
+                if is3D {
+                    // Lines above the labels would also switch the 3D terrain off.
+                    map.removeOverlays([course, trail])
+                    map.removeAnnotations([start, end, runner])
+                } else {
+                    map.addOverlays([course, trail], level: .aboveRoads)
+                    map.addAnnotations([start, end, runner])
+                    if !first { showFromAbove(map, animated: true) }
+                }
             }
             // While the camera flies along, a finger on the map would only fight with it.
             let free = !(is3D && isPlaying)
@@ -114,7 +137,35 @@ struct ReplayMap: UIViewRepresentable {
                 camera = ChaseCamera(at: frame)
             }
             showsWholeRun = false
-            map.setCamera(MKMapCamera(lookingAtCenter: camera.center.coordinate, fromDistance: 1200, pitch: 62, heading: camera.heading), animated: false)
+            stop()
+            move(map, to: MKMapCamera(lookingAtCenter: camera.center.coordinate, fromDistance: 1200, pitch: 62, heading: camera.heading))
+        }
+
+        private func move(_ map: MKMapView, to camera: MKMapCamera) {
+            isMovingCamera = true
+            map.setCamera(camera, animated: false)
+            isMovingCamera = false
+            drawLine(on: map)
+        }
+
+        /// Puts the line where the ground of the run is on the screen right now.
+        private func drawLine(on map: MKMapView) {
+            guard is3D == true else { return }
+            let view = map.camera
+            let seen = line.parts(seenBy: ReplayLine.Camera(center: GeoPoint(latitude: view.centerCoordinate.latitude, longitude: view.centerCoordinate.longitude),
+                                                            distance: view.centerCoordinateDistance, pitch: view.pitch, heading: view.heading))
+            func point(_ position: GeoPoint) -> CGPoint { map.convert(position.coordinate, toPointTo: lineView) }
+            lineView.show(
+                parts: seen.map { part in part.map { (point($0.position), $0.fraction) } },
+                runner: point(shown.position),
+                progress: shown.lineFraction
+            )
+        }
+
+        /// Ends the flight up, if there is one.
+        func stop() {
+            rise?.invalidate()
+            rise = nil
         }
 
         /// Without shops and sights: this is about the run.
@@ -144,7 +195,24 @@ struct ReplayMap: UIViewRepresentable {
             let size = max(rect.width, rect.height) * MKMetersPerMapPointAtLatitude(center.latitude)
             // An upright phone sees about a quarter of the camera's distance from side to side.
             let overview = MKMapCamera(lookingAtCenter: center, fromDistance: size * 4.6 + 300, pitch: 45, heading: camera.heading)
-            UIView.animate(withDuration: 2.5, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) { map.camera = overview }
+            // Step by step and not as one map animation, so that the line can keep up.
+            let from = map.camera.copy() as? MKMapCamera ?? map.camera
+            let begin = CACurrentMediaTime()
+            stop()
+            rise = FrameTicker.start { [weak self, weak map] _ in
+                guard let self, let map else { return }
+                let t = min(1, (CACurrentMediaTime() - begin) / 2.5)
+                let eased = t * t * (3 - 2 * t)
+                func between(_ a: Double, _ b: Double) -> Double { a + (b - a) * eased }
+                self.move(map, to: MKMapCamera(
+                    lookingAtCenter: CLLocationCoordinate2D(latitude: between(from.centerCoordinate.latitude, overview.centerCoordinate.latitude),
+                                                            longitude: between(from.centerCoordinate.longitude, overview.centerCoordinate.longitude)),
+                    fromDistance: from.centerCoordinateDistance * pow(overview.centerCoordinateDistance / from.centerCoordinateDistance, eased),
+                    pitch: between(from.pitch, overview.pitch),
+                    heading: overview.heading
+                ))
+                if t >= 1 { self.stop() }
+            }
         }
 
         private var center: CLLocationCoordinate2D {
@@ -153,6 +221,19 @@ struct ReplayMap: UIViewRepresentable {
         }
 
         // MARK: MKMapViewDelegate
+
+        /// The runner moved the map by hand.
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            if !isMovingCamera { drawLine(on: mapView) }
+        }
+
+        /// More of the hills has loaded, which moves the ground.
+        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) { drawLine(on: mapView) }
+
+        /// A finger on the map ends the flight up.
+        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+            if mapView.gestureRecognizers(in: [.began, .changed]) { stop() }
+        }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
@@ -175,6 +256,67 @@ struct ReplayMap: UIViewRepresentable {
             guard let marker = annotation as? Marker else { return nil }
             return MarkerView(marker: marker)
         }
+    }
+}
+
+private extension MKMapView {
+    /// Whether one of the map's own gestures is in one of these states.
+    func gestureRecognizers(in states: Set<UIGestureRecognizer.State>) -> Bool {
+        subviews.contains { $0.gestureRecognizers?.contains { states.contains($0.state) } == true }
+    }
+}
+
+/// The line and the dot of the 3D replay, drawn on top of the map.
+private final class ReplayLineView: UIView {
+    private let ahead = CAShapeLayer(), edge = CAShapeLayer(), done = CAShapeLayer(), dot = CAShapeLayer()
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        // What is still to come is thin and pale, so it does not look like something already run.
+        style(ahead, UIColor.white.withAlphaComponent(0.55), width: 2.5)
+        style(edge, UIColor.white.withAlphaComponent(0.9), width: 8)
+        style(done, UIColor(Theme.blue), width: 5.5)
+        dot.path = UIBezierPath(ovalIn: CGRect(x: -12, y: -12, width: 24, height: 24)).cgPath
+        dot.fillColor = UIColor(Theme.flame).cgColor
+        dot.strokeColor = UIColor.white.cgColor
+        dot.lineWidth = 3
+        dot.shadowOpacity = 0.35
+        dot.shadowRadius = 4
+        dot.shadowOffset = CGSize(width: 0, height: 2)
+        [ahead, edge, done, dot].forEach(layer.addSublayer)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    private func style(_ layer: CAShapeLayer, _ color: UIColor, width: CGFloat) {
+        layer.strokeColor = color.cgColor
+        layer.fillColor = nil
+        layer.lineWidth = width
+        layer.lineCap = .round
+        layer.lineJoin = .round
+    }
+
+    /// - Parameter parts: the line in running order, as places on the screen and shares of the run.
+    func show(parts: [[(point: CGPoint, fraction: Double)]], runner: CGPoint, progress: Double) {
+        let past = CGMutablePath(), future = CGMutablePath()
+        for part in parts {
+            let split = part.firstIndex { $0.fraction > progress } ?? part.count
+            // The runner is on this part when it starts behind and ends ahead of them.
+            let before = part[..<split].map(\.point), after = part[split...].map(\.point)
+            let meets = !before.isEmpty && (!after.isEmpty || part.last?.fraction == progress)
+            if !before.isEmpty { past.addLines(between: before + (meets ? [runner] : [])) }
+            if !after.isEmpty { future.addLines(between: (meets ? [runner] : []) + after) }
+        }
+        // Layers fade to their new look by themselves, which would trail behind the map.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ahead.path = future
+        edge.path = past
+        done.path = past
+        dot.position = runner
+        CATransaction.commit()
     }
 }
 

@@ -89,4 +89,38 @@ final class RunReplayTests: XCTestCase {
         for _ in 0..<600 { camera.follow(to, seconds: 1.0 / 60) }
         XCTAssertEqual(camera.heading, 10, accuracy: 0.1)
     }
+
+    func testLineKeepsTheWholeCourse() {
+        let line = ReplayLine(profile: TrackProfile(track: north(seconds: 600)))
+        XCTAssertEqual(line.vertices.first?.fraction, 0)
+        XCTAssertEqual(line.vertices.last?.fraction, 1)
+        XCTAssertEqual(line.vertices.count, 201, accuracy: 2)
+        // Straight down, everything is in front of the camera.
+        let above = ReplayLine.Camera(center: GeoPoint(latitude: 52 + 900 * degree, longitude: 13), distance: 3000, pitch: 0, heading: 0)
+        XCTAssertEqual(line.parts(seenBy: above), [line.vertices])
+    }
+
+    func testLineIsCutBehindTheCamera() throws {
+        let line = ReplayLine(profile: TrackProfile(track: north(seconds: 1200)))
+        // Looking north from the south, 1000 m away from the runner at 2400 m.
+        let chase = ReplayLine.Camera(center: GeoPoint(latitude: 52 + 2400 * degree, longitude: 13), distance: 1000, pitch: 60, heading: 0)
+        let parts = line.parts(seenBy: chase)
+        XCTAssertEqual(parts.count, 1)
+        // The camera is 866 m back, and points right below it still count as in front of a tilted camera.
+        XCTAssertEqual(try XCTUnwrap(parts.first?.first).fraction * 3600, 2400 - 850 / 0.866, accuracy: 12)
+        XCTAssertEqual(parts.first?.last?.fraction, 1)
+        // Looking back south, the finish side is behind instead.
+        var back = chase
+        back.heading = 180
+        XCTAssertEqual(line.parts(seenBy: back).first?.first?.fraction, 0)
+        XCTAssertLessThan(try XCTUnwrap(line.parts(seenBy: back).first?.last).fraction, 1)
+    }
+
+    func testLongCourseIsThinnedOutFarAway() {
+        let line = ReplayLine(profile: TrackProfile(track: north(seconds: 14_000)))
+        let overview = ReplayLine.Camera(center: GeoPoint(latitude: 52, longitude: 13), distance: 1200, pitch: 0, heading: 0)
+        let count = line.parts(seenBy: overview).reduce(0) { $0 + $1.count }
+        XCTAssertGreaterThan(line.vertices.count, 4000)
+        XCTAssertLessThan(count, 600)
+    }
 }
