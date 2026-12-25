@@ -176,9 +176,12 @@ struct ReplayMap: UIViewRepresentable {
                 guard let view = map.view(for: probe), let parent = view.superview else { continue }
                 let place = parent.convert(view.center, to: map)
                 guard map.bounds.contains(place) else { continue }
-                let level = map.convert(place, toCoordinateFrom: map)
-                guard CLLocationCoordinate2DIsValid(level) else { continue }
-                seen[i] = viewpoint.height(of: ground.markers[i].position, seenAt: GeoPoint(latitude: level.latitude, longitude: level.longitude))
+                let marker = ground.markers[i]
+                // Not with the map's conversion from screen to ground: it does not match the one back.
+                seen[i] = viewpoint.height(of: marker.position, seenAt: (place.x, place.y), guess: ground.height(at: marker.fraction)) {
+                    let point = map.convert($0.coordinate, toPointTo: map)
+                    return (point.x, point.y)
+                }
             }
             ground.learn(seen, weight: weight)
         }

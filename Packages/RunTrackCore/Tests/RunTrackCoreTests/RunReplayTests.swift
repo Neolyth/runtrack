@@ -128,10 +128,21 @@ final class RunReplayTests: XCTestCase {
         let camera = ReplayLine.Camera(center: GeoPoint(latitude: 49.4, longitude: 8.7), distance: 1200, pitch: 62, heading: 130)
         let point = GeoPoint(latitude: 49.402, longitude: 8.703)
         XCTAssertEqual(camera.levelPoint(for: point, height: 0), point)
-        for height in [-150.0, 40, 300] {
-            let seen = camera.levelPoint(for: point, height: height)
-            XCTAssertEqual(try XCTUnwrap(camera.height(of: point, seenAt: seen)), height, accuracy: 0.01)
+        // A pinhole camera, 900 points of focal length, looking at the middle of the screen.
+        func project(_ ground: GeoPoint) -> (x: Double, y: Double) {
+            let north = (ground.latitude - camera.center.latitude) * 111_195
+            let east = (ground.longitude - camera.center.longitude) * 111_195 * cos(camera.center.latitude * .pi / 180)
+            let angle = camera.heading * .pi / 180, pitch = camera.pitch * .pi / 180
+            let ahead = north * cos(angle) + east * sin(angle), right = east * cos(angle) - north * sin(angle)
+            let depth = camera.distance + ahead * sin(pitch)
+            return (200 + 900 * right / depth, 400 - 900 * ahead * cos(pitch) / depth)
         }
+        for height in [-150.0, 40, 300] {
+            let seen = project(camera.levelPoint(for: point, height: height))
+            XCTAssertEqual(try XCTUnwrap(camera.height(of: point, seenAt: seen, project: project)), height, accuracy: 1)
+        }
+        // Somewhere no height of this point can be.
+        XCTAssertNil(camera.height(of: point, seenAt: (900, 400), project: project))
         // Straight down, something high appears further from the middle.
         let above = ReplayLine.Camera(center: GeoPoint(latitude: 52, longitude: 13), distance: 1000, pitch: 0, heading: 0)
         let north = GeoPoint(latitude: 52 + 100 * degree, longitude: 13)

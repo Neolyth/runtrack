@@ -46,14 +46,35 @@ public struct ReplayLine: Sendable {
                             longitude: point.longitude + east * stretch / (Self.metersPerDegree * cos(center.latitude * .pi / 180)))
         }
 
-        /// The other way round: how high something above `point` is when it appears at `seen`.
-        public func height(of point: GeoPoint, seenAt seen: GeoPoint) -> Double? {
-            let a = offset(of: point), b = offset(of: seen)
-            let length = a.north * a.north + a.east * a.east
-            guard eyeHeight > 0, length > 1 else { return nil }
-            let stretch = (a.north * b.north + a.east * b.east) / length
-            guard stretch > 0.2 else { return nil }
-            return eyeHeight * (1 - 1 / stretch)
+        /// The other way round: how high above `point` something is that the screen shows at
+        /// `seen`. Tries heights until one lands there.
+        /// - Parameters:
+        ///   - guess: a likely height, to start from.
+        ///   - project: where the map puts level ground on the screen.
+        public func height(of point: GeoPoint, seenAt seen: (x: Double, y: Double), guess: Double = 0,
+                           project: (GeoPoint) -> (x: Double, y: Double)) -> Double? {
+            guard eyeHeight > 0 else { return nil }
+            func miss(_ height: Double) -> (x: Double, y: Double) {
+                let place = project(levelPoint(for: point, height: height))
+                return (place.x - seen.x, place.y - seen.y)
+            }
+            var height = guess, error = miss(guess)
+            var other = guess + eyeHeight * 0.05
+            for _ in 0..<8 {
+                if error.x * error.x + error.y * error.y < 0.25 { return height }
+                // How the place on the screen moves with the height, and the step that gets closest.
+                let shifted = miss(other), step = other - height
+                let dx = (shifted.x - error.x) / step, dy = (shifted.y - error.y) / step
+                let speed = dx * dx + dy * dy
+                guard speed > 1e-9 else { return nil }
+                let change = -(error.x * dx + error.y * dy) / speed
+                guard change.isFinite, abs(change) > 0.01 else { break }
+                height = min(eyeHeight * 0.7, max(-eyeHeight * 3, height + change))
+                error = miss(height)
+                other = height + max(1, abs(change) * 0.1)
+            }
+            // Close is good enough: the marker may be a frame behind.
+            return error.x * error.x + error.y * error.y < 400 ? height : nil
         }
     }
 
