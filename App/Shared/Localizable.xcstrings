@@ -7172,6 +7172,36 @@
           }
         }
       }
+    },
+    "Open RunTrack to continue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne RunTrack, um weiterzumachen"
+          }
+        }
+      }
+    },
+    "Run finished": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauf beendet"
+          }
+        }
+      }
+    },
+    "Pause or resume the run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauf pausieren oder fortsetzen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

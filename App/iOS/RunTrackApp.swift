@@ -60,7 +60,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if showWelcome {
+            if AppMode.isDemo, AppMode.screen == "live" {
+                DemoLiveView()
+            } else if showWelcome {
                 WelcomeView { onboarded = true }
             } else {
                 tabs

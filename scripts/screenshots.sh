@@ -25,6 +25,25 @@ shot() { # name, seconds to settle, screen
   done
 }
 
+# The run on the lock screen and in the Dynamic Island: first all cards inside the app, then the
+# real thing, with a test that also taps Pause on the lock screen. It is slow, so on request only.
+if [ "${SHOTS_ONLY:-}" = live ]; then
+  shot 26-live 6 live
+  LANG_ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE)
+  shot 26-live-de 6 live
+  TEST_RUNNER_SHOTS_DIR="$PWD/shots" xcodebuild test \
+    -project RunTrack.xcodeproj -scheme RunTrackLiveTests \
+    -destination "id=$IPHONE_UDID" -derivedDataPath build \
+    CODE_SIGN_IDENTITY=- > live-test.log 2>&1
+  RESULT=$?
+  # The Pause button needs this list of actions inside the app.
+  ls "$APP/Metadata.appintents" && grep -c PauseRunIntent "$APP/Metadata.appintents/extract.actionsdata"
+  grep -E "error:|Test Case|\*\* TEST" live-test.log | sort -u | head -n 40
+  for f in shots/*.png; do sips -Z 1400 "$f" >/dev/null 2>&1 || true; done
+  ls -la shots
+  exit $RESULT
+fi
+
 shot 1-welcome 6 welcome
 shot 2-home 8 home
 shot 3-run 12 run
