@@ -22,9 +22,18 @@ final class PlanStore: ObservableObject {
     private let planURL: URL
     private let chatURL: URL
 
-    init() {
-        let folder = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+    private static var folder: URL {
+        (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
+    }
+
+    /// The plan as last saved, for the widget update in the background.
+    static var savedPlan: TrainingPlan? {
+        load(TrainingPlan.self, from: folder.appendingPathComponent("plan.json"))
+    }
+
+    init() {
+        let folder = Self.folder
         planURL = folder.appendingPathComponent("plan.json")
         chatURL = folder.appendingPathComponent("coach-chat.json")
         if AppMode.isDemo {
