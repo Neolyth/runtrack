@@ -123,4 +123,33 @@ final class RunReplayTests: XCTestCase {
         XCTAssertGreaterThan(line.vertices.count, 4000)
         XCTAssertLessThan(count, 600)
     }
+
+    func testHeightAndBack() throws {
+        let camera = ReplayLine.Camera(center: GeoPoint(latitude: 49.4, longitude: 8.7), distance: 1200, pitch: 62, heading: 130)
+        let point = GeoPoint(latitude: 49.402, longitude: 8.703)
+        XCTAssertEqual(camera.levelPoint(for: point, height: 0), point)
+        for height in [-150.0, 40, 300] {
+            let seen = camera.levelPoint(for: point, height: height)
+            XCTAssertEqual(try XCTUnwrap(camera.height(of: point, seenAt: seen)), height, accuracy: 0.01)
+        }
+        // Straight down, something high appears further from the middle.
+        let above = ReplayLine.Camera(center: GeoPoint(latitude: 52, longitude: 13), distance: 1000, pitch: 0, heading: 0)
+        let north = GeoPoint(latitude: 52 + 100 * degree, longitude: 13)
+        XCTAssertEqual(above.levelPoint(for: north, height: 500).latitude, 52 + 200 * degree, accuracy: 1e-6)
+    }
+
+    func testLearnsTheHills() {
+        let line = ReplayLine(profile: TrackProfile(track: north(seconds: 1000)))
+        var ground = ReplayGround(line: line, meters: 3000)
+        XCTAssertEqual(ground.markers.count, 60, accuracy: 6)
+        XCTAssertEqual(ground.height(at: 0.5), 0, "nothing known yet")
+        ground.learn([0: 100, 10: 200], weight: 1)
+        let middle = (ground.markers[0].fraction + ground.markers[10].fraction) / 2
+        XCTAssertEqual(ground.height(at: middle), 150, accuracy: 0.01)
+        XCTAssertEqual(ground.height(at: 1), 200, accuracy: 0.01)
+        // The map's level rises by 80 m: everything looks lower, also what is out of sight.
+        ground.learn([10: 120, 20: 220], weight: 0.3)
+        XCTAssertEqual(ground.height(at: ground.markers[0].fraction), 20, accuracy: 0.01)
+        XCTAssertEqual(ground.height(at: ground.markers[20].fraction), 220, accuracy: 0.01)
+    }
 }

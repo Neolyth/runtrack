@@ -55,6 +55,10 @@ struct ReplayMap: UIViewRepresentable {
         private let start = Marker(.start), end = Marker(.end), runner = Marker(.runner)
         private let line: ReplayLine
         private let lineView = ReplayLineView()
+        /// The map tells where level ground is on the screen, but not where a hill is. It does put
+        /// markers on the hills, so invisible ones along the run show how high the ground is.
+        private var ground: ReplayGround
+        private let probes: [Marker]
         /// The flight up at the end of the 3D replay.
         private var rise: CADisplayLink?
         private var camera: ChaseCamera
@@ -70,6 +74,12 @@ struct ReplayMap: UIViewRepresentable {
             course = MKPolyline(coordinates: coordinates, count: coordinates.count)
             trail = MKPolyline(coordinates: coordinates, count: coordinates.count)
             line = ReplayLine(profile: replay.profile)
+            ground = ReplayGround(line: line, meters: replay.profile.distanceMeters)
+            probes = ground.markers.map { vertex in
+                let probe = Marker(.probe)
+                probe.coordinate = vertex.position.coordinate
+                return probe
+            }
             shown = replay.frame(at: 0)
             camera = ChaseCamera(at: shown)
         }
@@ -104,7 +114,9 @@ struct ReplayMap: UIViewRepresentable {
                     // Lines above the labels would also switch the 3D terrain off.
                     map.removeOverlays([course, trail])
                     map.removeAnnotations([start, end, runner])
+                    map.addAnnotations(probes)
                 } else {
+                    map.removeAnnotations(probes)
                     map.addOverlays([course, trail], level: .aboveRoads)
                     map.addAnnotations([start, end, runner])
                     if !first { showFromAbove(map, animated: true) }
@@ -142,22 +154,45 @@ struct ReplayMap: UIViewRepresentable {
         }
 
         private func move(_ map: MKMapView, to camera: MKMapCamera) {
+            // Before moving: the markers are still where the last camera saw them.
+            learnGround(on: map, weight: 0.3)
             isMovingCamera = true
             map.setCamera(camera, animated: false)
             isMovingCamera = false
             drawLine(on: map)
         }
 
+        private func viewpoint(of map: MKMapView) -> ReplayLine.Camera {
+            let camera = map.camera
+            return ReplayLine.Camera(center: GeoPoint(latitude: camera.centerCoordinate.latitude, longitude: camera.centerCoordinate.longitude),
+                                     distance: camera.centerCoordinateDistance, pitch: camera.pitch, heading: camera.heading)
+        }
+
+        private func learnGround(on map: MKMapView, weight: Double) {
+            guard is3D == true else { return }
+            let viewpoint = viewpoint(of: map)
+            var seen: [Int: Double] = [:]
+            for (i, probe) in probes.enumerated() {
+                guard let view = map.view(for: probe), let parent = view.superview else { continue }
+                let place = parent.convert(view.center, to: map)
+                guard map.bounds.contains(place) else { continue }
+                let level = map.convert(place, toCoordinateFrom: map)
+                guard CLLocationCoordinate2DIsValid(level) else { continue }
+                seen[i] = viewpoint.height(of: ground.markers[i].position, seenAt: GeoPoint(latitude: level.latitude, longitude: level.longitude))
+            }
+            ground.learn(seen, weight: weight)
+        }
+
         /// Puts the line where the ground of the run is on the screen right now.
         private func drawLine(on map: MKMapView) {
             guard is3D == true else { return }
-            let view = map.camera
-            let seen = line.parts(seenBy: ReplayLine.Camera(center: GeoPoint(latitude: view.centerCoordinate.latitude, longitude: view.centerCoordinate.longitude),
-                                                            distance: view.centerCoordinateDistance, pitch: view.pitch, heading: view.heading))
-            func point(_ position: GeoPoint) -> CGPoint { map.convert(position.coordinate, toPointTo: lineView) }
+            let viewpoint = viewpoint(of: map)
+            func point(_ position: GeoPoint, _ fraction: Double) -> CGPoint {
+                map.convert(viewpoint.levelPoint(for: position, height: ground.height(at: fraction)).coordinate, toPointTo: lineView)
+            }
             lineView.show(
-                parts: seen.map { part in part.map { (point($0.position), $0.fraction) } },
-                runner: point(shown.position),
+                parts: line.parts(seenBy: viewpoint).map { part in part.map { (point($0.position, $0.fraction), $0.fraction) } },
+                runner: point(shown.position, shown.lineFraction),
                 progress: shown.lineFraction
             )
         }
@@ -224,11 +259,16 @@ struct ReplayMap: UIViewRepresentable {
 
         /// The runner moved the map by hand.
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
-            if !isMovingCamera { drawLine(on: mapView) }
+            guard !isMovingCamera else { return }
+            learnGround(on: mapView, weight: 0.3)
+            drawLine(on: mapView)
         }
 
         /// More of the hills has loaded, which moves the ground.
-        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) { drawLine(on: mapView) }
+        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) {
+            learnGround(on: mapView, weight: 1)
+            drawLine(on: mapView)
+        }
 
         /// A finger on the map ends the flight up.
         func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
@@ -322,7 +362,7 @@ private final class ReplayLineView: UIView {
 
 /// The runner, or one end of the run.
 private final class Marker: MKPointAnnotation {
-    enum Kind { case start, end, runner }
+    enum Kind { case start, end, runner, probe }
     let kind: Kind
 
     init(_ kind: Kind) {
@@ -334,11 +374,18 @@ private final class Marker: MKPointAnnotation {
 private final class MarkerView: MKAnnotationView {
     init(marker: Marker) {
         super.init(annotation: marker, reuseIdentifier: nil)
+        displayPriority = .required
+        isAccessibilityElement = false
+        guard marker.kind != .probe else {
+            frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+            isUserInteractionEnabled = false
+            return
+        }
         let color: UIColor, size: CGFloat
         switch marker.kind {
         case .start: (color, size) = (UIColor(Theme.teal), 16)
         case .end: (color, size) = (UIColor(Theme.heart), 16)
-        case .runner: (color, size) = (UIColor(Theme.flame), 26)
+        case .runner, .probe: (color, size) = (UIColor(Theme.flame), 26)
         }
         frame = CGRect(x: 0, y: 0, width: size, height: size)
         backgroundColor = color
@@ -349,14 +396,13 @@ private final class MarkerView: MKAnnotationView {
         layer.shadowOpacity = 0.35
         layer.shadowRadius = 4
         layer.shadowOffset = CGSize(width: 0, height: 2)
-        displayPriority = .required
         // On a loop, start and finish are in the same place: the start is on top.
         switch marker.kind {
         case .end: zPriority = .min
         case .start: zPriority = .defaultUnselected
         case .runner: zPriority = .max
+        case .probe: break
         }
-        isAccessibilityElement = false
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }

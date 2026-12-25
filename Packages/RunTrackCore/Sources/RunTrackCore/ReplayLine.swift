@@ -22,6 +22,39 @@ public struct ReplayLine: Sendable {
             self.pitch = pitch
             self.heading = heading
         }
+
+        private static let metersPerDegree = 111_195.0
+
+        /// Meters above the level the camera looks at.
+        private var eyeHeight: Double { distance * cos(pitch * .pi / 180) }
+
+        /// Meters north and east of the point right below the camera.
+        private func offset(of point: GeoPoint) -> (north: Double, east: Double) {
+            let back = distance * sin(pitch * .pi / 180), angle = heading * .pi / 180
+            return ((point.latitude - center.latitude) * Self.metersPerDegree + back * cos(angle),
+                    (point.longitude - center.longitude) * Self.metersPerDegree * cos(center.latitude * .pi / 180) + back * sin(angle))
+        }
+
+        /// Where on level ground something `height` meters above `point` appears to be. The map
+        /// only knows how to place level ground on the screen, and hills are not level.
+        public func levelPoint(for point: GeoPoint, height: Double) -> GeoPoint {
+            guard eyeHeight > 0 else { return point }
+            // Never closer to the camera than a fifth of the way, or it would be off to infinity.
+            let stretch = eyeHeight / (eyeHeight - min(height, eyeHeight * 0.8)) - 1
+            let (north, east) = offset(of: point)
+            return GeoPoint(latitude: point.latitude + north * stretch / Self.metersPerDegree,
+                            longitude: point.longitude + east * stretch / (Self.metersPerDegree * cos(center.latitude * .pi / 180)))
+        }
+
+        /// The other way round: how high something above `point` is when it appears at `seen`.
+        public func height(of point: GeoPoint, seenAt seen: GeoPoint) -> Double? {
+            let a = offset(of: point), b = offset(of: seen)
+            let length = a.north * a.north + a.east * a.east
+            guard eyeHeight > 0, length > 1 else { return nil }
+            let stretch = (a.north * b.north + a.east * b.east) / length
+            guard stretch > 0.2 else { return nil }
+            return eyeHeight * (1 - 1 / stretch)
+        }
     }
 
     public let vertices: [Vertex]
@@ -62,5 +95,59 @@ public struct ReplayLine: Sendable {
         }
         if !current.isEmpty { parts.append(current) }
         return parts
+    }
+}
+
+/// How high the map's ground is along a run, learned from where the map puts a few markers.
+///
+/// The map measures from a level of its own that it moves around, so heights seen at different
+/// times are lined up with each other first.
+public struct ReplayGround: Sendable {
+    /// Where the markers go.
+    public let markers: [ReplayLine.Vertex]
+    private var heights: [Double?]
+    /// The map's current level.
+    private var level = 0.0
+
+    public init(line: ReplayLine, count: Int = 200, meters: Double) {
+        let spacing = max(50 / max(meters, 1), 1 / Double(count))
+        var markers: [ReplayLine.Vertex] = []
+        for vertex in line.vertices where markers.isEmpty || vertex.fraction - markers[markers.count - 1].fraction >= spacing || vertex.fraction == 1 {
+            markers.append(vertex)
+        }
+        self.markers = markers
+        heights = markers.map { _ in nil }
+    }
+
+    /// - Parameters:
+    ///   - seen: heights of some markers above the map's current level.
+    ///   - weight: how much to trust them, 0 to 1. Low while everything moves.
+    public mutating func learn(_ seen: [Int: Double], weight: Double) {
+        let shifts = seen.compactMap { i, height in heights[i].map { $0 - height } }.sorted()
+        if !shifts.isEmpty { level = shifts[shifts.count / 2] }
+        for (i, height) in seen {
+            let now = height + level
+            heights[i] = heights[i].map { $0 + (now - $0) * weight } ?? now
+        }
+    }
+
+    /// Height above the map's current level at a share of the run, between the nearest known markers.
+    public func height(at fraction: Double) -> Double {
+        var low = 0, high = markers.count - 1
+        while low < high {
+            let mid = (low + high + 1) / 2
+            if markers[mid].fraction <= fraction { low = mid } else { high = mid - 1 }
+        }
+        let before = stride(from: low, through: 0, by: -1).first { heights[$0] != nil }
+        let after = (min(low + 1, markers.count)..<markers.count).first { heights[$0] != nil }
+        switch (before, after) {
+        case let (b?, a?):
+            let span = markers[a].fraction - markers[b].fraction
+            let share = span > 0 ? min(1, max(0, (fraction - markers[b].fraction) / span)) : 0
+            return heights[b]! + (heights[a]! - heights[b]!) * share - level
+        case let (b?, nil): return heights[b]! - level
+        case let (nil, a?): return heights[a]! - level
+        case (nil, nil): return 0
+        }
     }
 }
