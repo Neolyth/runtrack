@@ -148,6 +148,10 @@ struct HillsCard: View {
     private func explanation(_ difference: Double) -> String {
         let seconds = Int(abs(difference).rounded())
         if seconds < 3 {
+            // Gentle ups and downs can cancel out; that is not a flat run.
+            if profile.gainMeters >= 5 * profile.distanceMeters / 1000 {
+                return String(localized: "The climbs and descents evened out: your grade-adjusted pace is the same as your pace.")
+            }
             return String(localized: "Mostly flat: your grade-adjusted pace is the same as your pace.")
         } else if difference > 0 {
             return String(localized: "The hills cost you \(seconds) s per km. On flat ground the same effort would have been this fast.")

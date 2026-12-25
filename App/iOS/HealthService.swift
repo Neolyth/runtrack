@@ -82,8 +82,14 @@ final class HealthService: ObservableObject {
         if AppMode.isDemo, let run = runs.first(where: { $0.id == id }) {
             return DemoData.route(distanceMeters: run.distanceMeters, duration: run.duration, start: run.startDate)
         }
-        guard let workout = workoutsByID[id] else { return [] }
-        return await route(of: workout)
+        // When several apps saved the run, the kept copy may lack the GPS track another one has.
+        let copies = [id] + (duplicates.first { $0.kept.id == id }?.dropped.map(\.id) ?? [])
+        for copy in copies {
+            guard let workout = workoutsByID[copy] else { continue }
+            let locations = await route(of: workout)
+            if !locations.isEmpty { return locations }
+        }
+        return []
     }
 
     private func route(of workout: HKWorkout) async -> [CLLocation] {
