@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct RunTrackApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var health = HealthService()
     @StateObject private var session = RunSession()
     @StateObject private var strava = StravaService()
@@ -27,6 +28,15 @@ struct RunTrackApp: App {
     }
 }
 
+/// iOS starts the app in the background when the Watch has added a run, without showing a
+/// screen. Listening has to start here for that run to reach the widget.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        if UserDefaults.standard.bool(forKey: "onboarded") { WidgetUpdater.shared.watchForNewRuns() }
+        return true
+    }
+}
+
 enum AppTab: Hashable {
     case home, plan, routes, friends, progress
 }
@@ -41,6 +51,7 @@ struct RootView: View {
     @EnvironmentObject private var routes: RouteStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("onboarded") private var onboarded = false
+    @AppStorage("weeklyGoalKm") private var weeklyGoalKm = 20.0
     @State private var tab: AppTab = RootView.initialTab
     @State private var showRun = AppMode.isDemo && (AppMode.screen == "run" || AppMode.screen == "run-route")
 
@@ -62,6 +73,8 @@ struct RootView: View {
         Group {
             if AppMode.isDemo, AppMode.screen == "live" {
                 DemoLiveView()
+            } else if AppMode.isDemo, AppMode.screen.hasPrefix("widget") {
+                DemoWidgetView()
             } else if showWelcome {
                 WelcomeView { onboarded = true }
             } else {
@@ -69,6 +82,11 @@ struct RootView: View {
             }
         }
         .tint(Theme.blue)
+    }
+
+    private func updateWidget() {
+        guard health.lastLoaded != nil else { return }
+        WidgetUpdater.shared.update(runs: health.runs, plan: plans.plan, weeklyGoalKm: weeklyGoalKm)
     }
 
     private var tabs: some View {
@@ -127,6 +145,9 @@ struct RootView: View {
                 await reviews.refresh(runs: runs, plan: plans.plan, book: records.book(for: runs), analyses: records.analyses)
             }
         }
+        .onChange(of: health.lastLoaded) { _, _ in updateWidget() }
+        .onChange(of: plans.plan) { _, _ in updateWidget() }
+        .onChange(of: weeklyGoalKm) { _, _ in updateWidget() }
         .onChange(of: routes.routes.map(\.id)) { _, _ in
             // A newly saved route becomes a segment: time the runs along it.
             Task { await records.update(runs: health.runs, routes: routes.routes, health: health) }

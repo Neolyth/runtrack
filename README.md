@@ -5,7 +5,9 @@ A running app for iPhone and Apple Watch: track runs, see progress, get coached.
 ## Layout
 
 - `App/Live` is the extension that shows a run in progress on the lock screen and in the Dynamic
-  Island; `App/LiveShared` is what it shares with the iPhone app, which starts and updates it.
+  Island, and the home screen widget; `App/LiveShared` is what it shares with the iPhone app, which
+  starts and updates it. The widget gets its data through a shared keychain group
+  (`WidgetStore.swift`), because an App Group would need setup by hand on developer.apple.com.
 - `App/iOS` is the iPhone app, `App/Watch` is the Apple Watch app (works without the phone).
 - `Packages/RunTrackCore` holds shared logic and its unit tests.
 - `project.yml` describes the Xcode project. The `.xcodeproj` is generated with
