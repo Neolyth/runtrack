@@ -180,7 +180,7 @@ struct TrendsView: View {
                 guard AppMode.isDemo, path.isEmpty else { return }
                 if AppMode.screen == "history" {
                     path.append(AllRuns())
-                } else if AppMode.screen == "detail" || AppMode.screen == "intervals", health.runs.count > 1 {
+                } else if ["detail", "intervals", "replay", "replay-3d"].contains(AppMode.screen), health.runs.count > 1 {
                     path.append(AllRuns())
                     path.append(health.runs[1].id)
                 }

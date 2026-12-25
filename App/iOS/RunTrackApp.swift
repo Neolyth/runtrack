@@ -46,7 +46,7 @@ struct RootView: View {
 
     private static var initialTab: AppTab {
         switch AppMode.screen {
-        case "history", "detail", "intervals", "progress": return .progress
+        case "history", "detail", "intervals", "replay", "replay-3d", "progress": return .progress
         case "friends", "friend", "friends-invite", "friends-intro": return .friends
         case "plan", "plan-empty", "goal", "session", "coach": return .plan
         case "routes", "route-plan", "route-detail", "route-start": return .routes

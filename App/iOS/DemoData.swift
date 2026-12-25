@@ -124,7 +124,10 @@ enum DemoData {
 
     /// A loop through a city park whose length matches the run.
     static func route(distanceMeters: Double, duration: Double, start: Date) -> [CLLocation] {
-        let center = CLLocationCoordinate2D(latitude: 52.5139, longitude: 13.3570)
+        // The 3D replay runs in the hills of Heidelberg, to show the terrain.
+        let center = AppMode.screen == "replay-3d"
+            ? CLLocationCoordinate2D(latitude: 49.4085, longitude: 8.7180)
+            : CLLocationCoordinate2D(latitude: 52.5139, longitude: 13.3570)
         let count = max(40, Int(distanceMeters / 10))
         let shape: (Double) -> Double = { 1 + 0.22 * sin(3 * $0) + 0.12 * cos(5 * $0 + 1) }
         // The wobble makes the outline longer than a circle of the same radius: correct for it.

@@ -9,6 +9,7 @@ struct RunView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var camera: MapCameraPosition = AppMode.isDemo ? .automatic : .userLocation(fallback: .automatic)
     @State private var confirmFinish = false
+    @State private var playing: ReplayItem?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -75,6 +76,7 @@ struct RunView: View {
             }
             Button("Keep running", role: .cancel) {}
         }
+        .fullScreenCover(item: $playing) { ReplayView(replay: $0.replay) }
         .interactiveDismissDisabled(session.state != .idle)
     }
 
@@ -278,6 +280,19 @@ struct RunView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            if !session.isSaving, session.tracker.distanceMeters >= 100 {
+                Button {
+                    let profile = TrackProfile(track: session.tracker.points, measuredDistance: session.tracker.distanceMeters)
+                    playing = RunReplay(profile: profile).map(ReplayItem.init)
+                } label: {
+                    Label("Watch the replay", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle(radius: 18))
             }
             bigButton(title: "Done", icon: "checkmark", style: AnyShapeStyle(Theme.gradient)) {
                 session.reset()

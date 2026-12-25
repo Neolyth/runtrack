@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Screenshots: "live" for the lock screen only, empty for all'
+        description: 'Take only the screenshots whose name matches this pattern, such as "replay"; "live" is the lock screen; empty for all'
         type: string
         default: ''
 
@@ -63,7 +63,7 @@ jobs:
       - name: Take screenshots
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
         env:
-          SHOTS_ONLY: ${{ inputs.only }}
+          ONLY: ${{ inputs.only }}
         run: bash scripts/screenshots.sh
 
       - name: Publish screenshots
