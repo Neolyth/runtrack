@@ -184,13 +184,15 @@ public struct Route: Codable, Identifiable, Equatable, Sendable {
     public var isLoop: Bool
     /// Where the route came from, for example "Apple Maps".
     public var source: String
+    /// How much of it is on roads, in woods and through fields, when known.
+    public var ground: GroundMix?
 
     /// Distance from the start to each point, in meters.
     public private(set) var cumulativeDistances: [Double] = []
     public private(set) var ascentMeters: Double = 0
     public private(set) var descentMeters: Double = 0
 
-    private enum CodingKeys: String, CodingKey { case id, name, createdAt, points, maneuvers, isLoop, source }
+    private enum CodingKeys: String, CodingKey { case id, name, createdAt, points, maneuvers, isLoop, source, ground }
 
     public init(id: UUID = UUID(), name: String, createdAt: Date = Date(), points: [RoutePoint], maneuvers: [RouteManeuver] = [], isLoop: Bool, source: String) {
         self.id = id
@@ -212,6 +214,7 @@ public struct Route: Codable, Identifiable, Equatable, Sendable {
         maneuvers = try c.decode([RouteManeuver].self, forKey: .maneuvers)
         isLoop = try c.decode(Bool.self, forKey: .isLoop)
         source = try c.decode(String.self, forKey: .source)
+        ground = try c.decodeIfPresent(GroundMix.self, forKey: .ground)
         recompute()
     }
 

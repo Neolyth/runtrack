@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: Take only the screenshots whose name matches this pattern (for example "replay")
+        description: 'Take only the screenshots whose name matches this pattern, such as "replay"; "live" is the lock screen; empty for all'
+        type: string
         default: ''
 
 concurrency:
@@ -66,14 +67,15 @@ jobs:
         run: bash scripts/screenshots.sh
 
       - name: Publish screenshots
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')) }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.only && 'screenshots-live' || 'screenshots' }}
         run: |
           cd shots
           ls -la
           git init -q
-          git checkout -q -b screenshots
+          git checkout -q -b "$BRANCH"
           git add .
           git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -q -m "Screenshots of $GITHUB_SHA"
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"

@@ -326,13 +326,17 @@ public enum OverpassPaths {
 
     /// A POST request for the query.
     public static func urlRequest(around route: Route, radius: Int = 500) -> URLRequest {
-        var request = URLRequest(url: endpoint, timeoutInterval: 120)
+        urlRequest(query: query(around: route, radius: radius), timeout: 120)
+    }
+
+    static func urlRequest(query: String, timeout: TimeInterval) -> URLRequest {
+        var request = URLRequest(url: endpoint, timeoutInterval: timeout)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.setValue("RunTrack (running app)", forHTTPHeaderField: "User-Agent")
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
-        let body = "data=" + (query(around: route, radius: radius).addingPercentEncoding(withAllowedCharacters: allowed) ?? "")
+        let body = "data=" + (query.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")
         request.httpBody = Data(body.utf8)
         return request
     }

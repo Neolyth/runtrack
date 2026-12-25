@@ -6,7 +6,8 @@ disk. Instead every TestFlight run:
 
   1. checks that the bundle IDs exist (registers them if not) with HealthKit on,
   2. creates a fresh Apple Distribution certificate with a new private key,
-  3. creates App Store provisioning profiles for the iPhone and Watch apps,
+  3. creates App Store provisioning profiles for the iPhone app, its lock screen extension
+     and the Watch app,
   4. builds and uploads (done by the workflow),
   5. revokes the certificate again (`revoke`).
 
@@ -16,8 +17,8 @@ limit on distribution certificates.
 
 Install-link builds (for testers TestFlight turns away, such as under-16s in Germany) are
 signed for the registered devices instead ("Ad Hoc"). Those apps stop opening when their
-certificate is revoked, so `sign-adhoc` keeps its certificate: it is only revoked when Apple's
-certificate limit is hit and a newer install-link build has replaced it.
+certificate is revoked, so `sign-adhoc` keeps its certificate. When Apple's certificate limit is
+hit, the run stops and asks which old install-link build to give up (RETIRE_BUILD).
 
 Commands:
   check              verify the API key, bundle IDs and the App Store Connect app record
@@ -53,14 +54,21 @@ from cryptography.x509.oid import NameOID
 
 API = "https://api.appstoreconnect.apple.com/v1"
 
-# (bundle ID, name shown in the developer portal, profile name)
+# (bundle ID, name shown in the developer portal, profile name). The iPhone app comes first.
 BUNDLES = [
     ("com.neolyth.runtrack", "RunTrack", "RunTrack-iOS-AppStore-CI"),
     ("com.neolyth.runtrack.watchkitapp", "RunTrack Watch", "RunTrack-Watch-AppStore-CI"),
+    ("com.neolyth.runtrack.live", "RunTrack Live", "RunTrack-Live-AppStore-CI"),
 ]
-# Profile names for install-link builds, in the same order as BUNDLES.
-ADHOC_PROFILES = ["RunTrack-iOS-AdHoc", "RunTrack-Watch-AdHoc"]
-CAPABILITIES = ["HEALTHKIT"]
+# Profile names for install-link builds, in the same order as BUNDLES. The build number is added.
+ADHOC_PROFILES = ["RunTrack-iOS-AdHoc", "RunTrack-Watch-AdHoc", "RunTrack-Live-AdHoc"]
+# Build settings that carry the profile names, in the same order.
+PROFILE_SETTINGS = ["RT_PROFILE_IOS", "RT_PROFILE_WATCH", "RT_PROFILE_LIVE"]
+# The lock screen extension only draws what the app sends it, so it needs none.
+CAPABILITIES = {
+    "com.neolyth.runtrack": ["HEALTHKIT"],
+    "com.neolyth.runtrack.watchkitapp": ["HEALTHKIT"],
+}
 # Following and sharing use this iCloud container. It is made and given to the iPhone app's
 # bundle ID by hand on developer.apple.com (the API cannot), see README.md. Until then the
 # build leaves iCloud out (RT_SOCIAL=NO) instead of failing.
@@ -140,14 +148,15 @@ def ensure_bundles():
         ids[identifier] = bundle["id"]
         caps = call("GET", f"/bundleIds/{bundle['id']}/bundleIdCapabilities")
         have = {c["attributes"]["capabilityType"] for c in caps.get("data", [])}
-        for cap in CAPABILITIES:
+        wanted = CAPABILITIES.get(identifier, [])
+        for cap in wanted:
             if cap not in have:
                 print(f"Turning on {cap} for {identifier}")
                 call("POST", "/bundleIdCapabilities", {
                     "data": {"type": "bundleIdCapabilities",
                              "attributes": {"capabilityType": cap},
                              "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}}}}})
-        print(f"OK  {identifier} ({', '.join(sorted(have | set(CAPABILITIES)))})")
+        print(f"OK  {identifier} ({', '.join(sorted(have | set(wanted)))})")
     return ids
 
 
@@ -192,18 +201,48 @@ def report_builds(app_id):
             print(f"  build {version}: no TestFlight details yet ({e.status})")
 
 
-def adhoc_certificate_ids():
-    """Certificates used by the current install-link profiles. Revoking one would stop the app
-    installed from the install link from opening, so they are never cleaned up as leftovers."""
-    keep = set()
-    for name in ADHOC_PROFILES:
-        res = call("GET", "/profiles", query={"filter[name]": name, "limit": "200"})
-        for p in res.get("data", []):
-            if p["attributes"]["name"] != name:
+def install_link_builds():
+    """{certificate id: {"builds": labels, "profiles": profile ids}} of every install-link build
+    whose certificate is still in use. Testers may still have an older build on their phone, and
+    it stops opening when its certificate is revoked."""
+    found = {}
+    # Newer names end in the build number; the first ones had none ("unnumbered").
+    pattern = re.compile("(?:" + "|".join(map(re.escape, ADHOC_PROFILES)) + r")(?:-(\d+))?")
+    for p in call("GET", "/profiles", query={"filter[profileType]": "IOS_APP_ADHOC", "limit": "200"}).get("data", []):
+        match = pattern.fullmatch(p["attributes"]["name"])
+        if not match:
+            continue
+        for c in call("GET", f"/profiles/{p['id']}/certificates", query={"limit": "50"}).get("data", []):
+            entry = found.setdefault(c["id"], {"builds": set(), "profiles": []})
+            entry["builds"].add(match.group(1) or "unnumbered")
+            entry["profiles"].append(p["id"])
+    return found
+
+
+def make_room_for_certificate():
+    """Called when Apple's certificate limit is hit. Revokes leftovers of runs that could not clean
+    up, but an install-link build's certificate only when RETIRE_BUILD names that build."""
+    in_use = install_link_builds()
+    retire = os.environ.get("RETIRE_BUILD", "").strip()
+    revoked = 0
+    for kind in ("DISTRIBUTION", "IOS_DISTRIBUTION"):
+        old = call("GET", "/certificates", query={"filter[certificateType]": kind, "limit": "200"})
+        for c in old.get("data", []):
+            used = in_use.get(c["id"])
+            builds = ", ".join(sorted(used["builds"])) if used else ""
+            if used and retire not in used["builds"]:
+                print(f"Keeping {c['id']}: install-link build {builds} is signed with it")
                 continue
-            certs = call("GET", f"/profiles/{p['id']}/certificates", query={"limit": "50"})
-            keep |= {c["id"] for c in certs.get("data", [])}
-    return keep
+            print(f"Revoking {c['attributes'].get('name')} ({c['id']})" + (f", install-link build {builds}" if used else ""))
+            call("DELETE", f"/certificates/{c['id']}")
+            for profile in used["profiles"] if used else []:
+                call("DELETE", f"/profiles/{profile}")
+            revoked += 1
+    if not revoked:
+        builds = "; ".join(sorted(", ".join(sorted(e["builds"])) for e in in_use.values()))
+        fail("Apple's certificate limit is reached, and every certificate belongs to an install-link build "
+             f"that may still be on a phone (builds: {builds}). Check that the testers have the newest one, then "
+             "run again with \"Retire install-link build\" set to the old one. That build stops opening.")
 
 
 def create_certificate():
@@ -219,18 +258,9 @@ def create_certificate():
     except ApiError as e:
         if e.status != 409:
             raise
-        # Apple allows only a few distribution certificates. Nobody here signs on a Mac,
-        # so any left over are from earlier CI runs that could not clean up.
-        print("Distribution certificate limit reached; revoking leftovers from earlier runs.")
-        keep = adhoc_certificate_ids()
-        for kind in ("DISTRIBUTION", "IOS_DISTRIBUTION"):
-            old = call("GET", "/certificates", query={"filter[certificateType]": kind, "limit": "200"})
-            for c in old.get("data", []):
-                if c["id"] in keep:
-                    print(f"Keeping {c['id']}: the app from the install link is signed with it")
-                    continue
-                print(f"Revoking {c['attributes'].get('name')} ({c['id']})")
-                call("DELETE", f"/certificates/{c['id']}")
+        # Apple allows only a few distribution certificates.
+        print("Distribution certificate limit reached.")
+        make_room_for_certificate()
         cert = call("POST", "/certificates", body)["data"]
     der = base64.b64decode(cert["attributes"]["certificateContent"])
     return cert["id"], key, x509.load_der_x509_certificate(der)
@@ -336,9 +366,11 @@ def cmd_sign(out, adhoc=False):
     env = {"P12_PASSWORD": password}
     team = None
     profiles = {}
-    for (identifier, _, name), adhoc_name, var in zip(BUNDLES, ADHOC_PROFILES, ["RT_PROFILE_IOS", "RT_PROFILE_WATCH"]):
+    for (identifier, _, name), adhoc_name, var in zip(BUNDLES, ADHOC_PROFILES, PROFILE_SETTINGS):
         if adhoc:
-            name = adhoc_name
+            # One name per build, so the profiles of earlier builds stay and show which
+            # certificates are still in use.
+            name = f"{adhoc_name}-{os.environ.get('GITHUB_RUN_NUMBER', '0')}"
         uuid, content = create_profile(bundle_ids[identifier], name, cert_id, device_ids)
         with open(os.path.join(out, f"{uuid}.mobileprovision"), "wb") as f:
             f.write(content)

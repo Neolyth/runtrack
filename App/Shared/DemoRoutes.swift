@@ -37,6 +37,7 @@ enum DemoRoutes {
         maneuvers.append(RouteManeuver(kind: .arrive, pointIndex: points.count - 1))
         var route = Route(name: "", points: points, maneuvers: maneuvers, isLoop: true, source: "Demo").withClassifiedTurns()
         route.name = String(localized: "Tiergarten loop")
+        route.ground = GroundMix(road: 0.22, woods: 0.61, other: 0.17)
         return route
     }()
 
@@ -46,7 +47,10 @@ enum DemoRoutes {
         let river = variant(of: parkLoop, rotation: 250, scale: 0.92, hills: 0.4, name: "")
         return [parkLoop, hilly, river].map { route in
             var route = route
-            if route.source == "Demo-variant" { route.name = RouteRanking.name(for: route) }
+            if route.source == "Demo-variant" {
+                route.name = RouteRanking.name(for: route)
+                route.ground = GroundMix(road: 0.34, woods: 0.28, fields: 0.31, other: 0.07)
+            }
             return route
         }
     }

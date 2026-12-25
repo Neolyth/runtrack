@@ -63,6 +63,13 @@ final class RouteStore: ObservableObject {
         persist()
     }
 
+    /// Keeps what a saved route runs through, once known.
+    func setGround(_ ground: GroundMix, for id: UUID) {
+        guard let index = routes.firstIndex(where: { $0.id == id }), routes[index].ground != ground else { return }
+        routes[index].ground = ground
+        persist()
+    }
+
     private func replaceAll(with newRoutes: [Route]) {
         routes = newRoutes
         persist(send: false)
