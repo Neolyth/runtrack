@@ -72,6 +72,13 @@ targets:
       path: App/iOS/RunTrack.entitlements
       properties:
         com.apple.developer.healthkit: true
+        # Wakes the app when the Watch adds a run, to update the widget.
+        com.apple.developer.healthkit.background-delivery: true
+        # The app's own keychain group stays first (Strava, coach key); the second one hands the
+        # widget its data.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.neolyth.runtrack
+          - $(AppIdentifierPrefix)com.neolyth.runtrack.shared
         # Following and sharing (public iCloud database). Removed by the TestFlight workflow
         # while the container is not set up.
         com.apple.developer.icloud-container-identifiers: [iCloud.com.neolyth.runtrack]
@@ -83,7 +90,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         # Set only by the TestFlight workflow (scripts/asc_signing.py makes the profile).
         PROVISIONING_PROFILE_SPECIFIER: $(RT_PROFILE_IOS)
-  # Draws the run on the lock screen and in the Dynamic Island. The app sends it the numbers.
+  # Draws the run on the lock screen and in the Dynamic Island, and the home screen widget.
+  # The app sends it the numbers.
   RunTrackLive:
     type: app-extension
     platform: iOS
@@ -105,6 +113,11 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: App/Live/RunTrackLive.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.neolyth.runtrack.shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neolyth.runtrack.live

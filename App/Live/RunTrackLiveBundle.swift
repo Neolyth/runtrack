@@ -3,11 +3,13 @@ import RunTrackCore
 import SwiftUI
 import WidgetKit
 
-/// The extension that draws a run in progress on the lock screen and in the Dynamic Island.
+/// The extension that draws a run in progress on the lock screen and in the Dynamic Island,
+/// and the widget for the home screen.
 @main
 struct RunTrackLiveBundle: WidgetBundle {
     var body: some Widget {
         RunLiveActivity()
+        WeekWidget()
     }
 }
 

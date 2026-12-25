@@ -291,9 +291,29 @@ def team_id_from_profile(content):
     return m.group(1).decode()
 
 
+def report_widget_rights():
+    """The widget needs two rights that Apple puts in the profile by itself. Read-only: looks at
+    the profiles of earlier builds, so a missing one shows before a Mac build is spent on it."""
+    names = {BUNDLES[0][2], BUNDLES[2][2], ADHOC_PROFILES[0], ADHOC_PROFILES[2]}
+    for p in call("GET", "/profiles", query={"limit": "200"}).get("data", []):
+        name = p["attributes"]["name"]
+        if re.sub(r"-\d+$", "", name) not in names:
+            continue
+        content = base64.b64decode(p["attributes"]["profileContent"])
+        groups = re.search(rb"<key>keychain-access-groups</key>\s*<array>(.*?)</array>", content, re.S)
+        # The group list starts with "<team>.*", which covers every group of this team.
+        shared = bool(groups and b".*<" in groups.group(1))
+        background = b"com.apple.developer.healthkit.background-delivery" in content
+        print(f"  profile {name}: keychain sharing {shared}, Health updates in the background {background}")
+
+
 def cmd_check():
     ensure_bundles()
     app_id = check_app_record()
+    try:
+        report_widget_rights()
+    except ApiError as e:
+        print(f"::warning::Could not read the profiles: {e}")
     try:
         report_builds(app_id)
     except ApiError as e:

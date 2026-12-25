@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Take only the screenshots whose name matches this pattern, such as "replay"; "live" is the lock screen; empty for all'
+        description: 'Take only the screenshots whose name matches this pattern, such as "replay"; "live" is the lock screen, "widget" the home screen widget; empty for all'
         type: string
         default: ''
 
@@ -70,7 +70,7 @@ jobs:
         if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')) }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ inputs.only && 'screenshots-live' || 'screenshots' }}
+          BRANCH: ${{ inputs.only == 'widget' && 'screenshots-widget' || inputs.only && 'screenshots-live' || 'screenshots' }}
         run: |
           cd shots
           ls -la

@@ -10,6 +10,8 @@ final class HealthService: ObservableObject {
     @Published private(set) var runs: [RunSummary] = []
     @Published private(set) var isLoading = false
     @Published private(set) var lastError: String?
+    /// When the runs were last read without a problem, also when there were none.
+    @Published private(set) var lastLoaded: Date?
     /// The same run found more than once (Watch, Strava, Runna...), merged into one in `runs`.
     @Published private(set) var duplicates: [DuplicateGroup] = []
 
@@ -48,6 +50,7 @@ final class HealthService: ObservableObject {
         guard isAvailable, !AppMode.isDemo else { return }
         do {
             try await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+            WidgetUpdater.shared.watchForNewRuns()
         } catch {
             lastError = error.localizedDescription
         }
@@ -58,21 +61,30 @@ final class HealthService: ObservableObject {
         guard isAvailable, !AppMode.isDemo else { return }
         isLoading = true
         defer { isLoading = false }
-        let descriptor = HKSampleQueryDescriptor(
-            predicates: [.workout(HKQuery.predicateForWorkouts(with: .running))],
-            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
-            limit: 1000
-        )
         do {
-            let workouts = try await descriptor.result(for: store)
+            let workouts = try await Self.runningWorkouts(in: store)
             workoutsByID = Dictionary(workouts.map { ($0.uuid, $0) }, uniquingKeysWith: { first, _ in first })
             let merged = RunStats.mergeDuplicates(workouts.map(Self.summary))
             runs = merged.runs
             duplicates = merged.duplicates
             lastError = nil
+            lastLoaded = Date()
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    /// The runs as the app shows them, for the widget update in the background.
+    static func loadRuns(from store: HKHealthStore) async throws -> [RunSummary] {
+        RunStats.mergeDuplicates(try await runningWorkouts(in: store).map(summary)).runs
+    }
+
+    private static func runningWorkouts(in store: HKHealthStore) async throws -> [HKWorkout] {
+        try await HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForWorkouts(with: .running))],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
+            limit: 1000
+        ).result(for: store)
     }
 
     /// The GPS track of a run, or an empty list when it has none (for example a treadmill run).
