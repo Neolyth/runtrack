@@ -111,4 +111,10 @@ extension RunFormat {
     public static func kilometersShort(_ meters: Double) -> String {
         String(format: "%.1f", locale: Locale.current, max(0, meters) / 1000)
     }
+
+    /// A planned distance or goal, with a decimal only when it has one: "20" or "16.5".
+    public static func goalKilometers(_ km: Double) -> String {
+        let tenths = (max(0, km) * 10).rounded() / 10
+        return String(format: tenths == tenths.rounded() ? "%.0f" : "%.1f", locale: Locale.current, tenths)
+    }
 }

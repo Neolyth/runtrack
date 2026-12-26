@@ -197,7 +197,7 @@ private struct PlanContent: View {
 
                 if let week = thisWeek {
                     let done = plan.kilometersRun(in: week, runs: health.runs)
-                    SectionTitle(text: String(localized: "This week"), detail: String(localized: "\(RunFormat.kilometersShort(done * 1000)) of \(String(format: "%.0f", week.plannedKm)) km"))
+                    SectionTitle(text: String(localized: "This week"), detail: String(localized: "\(RunFormat.kilometersShort(done * 1000)) of \(RunFormat.goalKilometers(week.plannedKm)) km"))
                     WeekSessions(week: week, statuses: statuses)
                     if week.isRecoveryWeek {
                         Label("Easier week: lower distance so your body absorbs the work.", systemImage: "leaf.fill")
@@ -577,7 +577,7 @@ private struct WeekCardRow: View {
                         }
                     }
                     Spacer()
-                    Text(String(format: "%.0f km", week.plannedKm))
+                    Text(verbatim: "\(RunFormat.goalKilometers(week.plannedKm)) km")
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
                     Image(systemName: "chevron.down")

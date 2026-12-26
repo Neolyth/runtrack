@@ -44,7 +44,7 @@ private struct WeekSmall: View {
                         Text(verbatim: "\(next.dayText(from: date)) · \(next.lengthText)")
                     }
                 } else if day.hasReachedGoal {
-                    Label("Goal reached", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.teal)
+                    Label(day.isPlanDone ? String(localized: "All runs done") : String(localized: "Goal reached"), systemImage: "checkmark.seal.fill").foregroundStyle(Theme.teal)
                 } else {
                     Text("\(RunFormat.kilometersShort(day.metersToGo)) km to go")
                 }
@@ -85,7 +85,7 @@ private struct WeekMedium: View {
         if day.streak > 1 {
             Label("\(day.streak) week streak", systemImage: "flame.fill").foregroundStyle(Theme.flame)
         } else if day.hasReachedGoal {
-            Label("Goal reached", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.teal)
+            Label(day.isPlanDone ? String(localized: "All runs done") : String(localized: "Goal reached"), systemImage: "checkmark.seal.fill").foregroundStyle(Theme.teal)
         } else {
             Text("\(RunFormat.kilometersShort(day.metersToGo)) km to go").foregroundStyle(.secondary)
         }
@@ -155,7 +155,7 @@ private struct WeekRing: View {
                 Text(verbatim: RunFormat.kilometersShort(day.meters))
                     .font(.system(size: size * 0.27, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                Text("of \(Int(day.goalKm)) km")
+                Text("of \(RunFormat.goalKilometers(day.goalKm)) km")
                     .font(.system(size: size * 0.12))
                     .foregroundStyle(.secondary)
             }
@@ -232,7 +232,7 @@ private struct WeekRectangular: View {
             Gauge(value: day.progress) {
                 EmptyView()
             } currentValueLabel: {
-                Text("\(RunFormat.kilometersShort(day.meters)) of \(Int(day.goalKm)) km")
+                Text("\(RunFormat.kilometersShort(day.meters)) of \(RunFormat.goalKilometers(day.goalKm)) km")
             }
             .gaugeStyle(.accessoryLinearCapacity)
         }
@@ -247,7 +247,7 @@ private struct WeekInline: View {
     let day: WidgetDay
 
     var body: some View {
-        Label("\(RunFormat.kilometersShort(day.meters)) of \(Int(day.goalKm)) km", systemImage: "figure.run")
+        Label("\(RunFormat.kilometersShort(day.meters)) of \(RunFormat.goalKilometers(day.goalKm)) km", systemImage: "figure.run")
     }
 }
 

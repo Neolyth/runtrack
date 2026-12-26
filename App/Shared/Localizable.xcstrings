@@ -2843,6 +2843,16 @@
         }
       }
     },
+    "All runs done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Läufe geschafft"
+          }
+        }
+      }
+    },
     "Grade-adjusted": {
       "localizations": {
         "de": {
@@ -6803,12 +6813,12 @@
         }
       }
     },
-    "of %lld km": {
+    "of %@ km": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "von %lld km"
+            "value": "von %@ km"
           }
         }
       }
@@ -7349,16 +7359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bereit für deinen ersten Lauf?"
-          }
-        }
-      }
-    },
-    "%@ of %lld km": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ von %2$lld km"
           }
         }
       }
