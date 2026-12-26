@@ -48,6 +48,9 @@ final class WorkoutManager: NSObject, ObservableObject {
         didSet { RouteVoice.isEnabled = voiceOn; if !voiceOn { voice.stop() } }
     }
 
+    /// Called with every run that was saved, so the plan can mark the day's session as done.
+    var onRunSaved: ((RunSummary) -> Void)?
+
     private let store = HKHealthStore()
     private let locationManager = CLLocationManager()
     private var session: HKWorkoutSession?
@@ -408,7 +411,13 @@ final class WorkoutManager: NSObject, ObservableObject {
                 guard let self else { return }
                 let complete = {
                     DispatchQueue.main.async {
-                        if let error { self.errorMessage = error.localizedDescription }
+                        if let error {
+                            self.errorMessage = error.localizedDescription
+                        } else {
+                            // On a locked Watch there is no workout yet, but Health still saves it.
+                            self.onRunSaved?(RunSummary(id: workout?.uuid ?? UUID(), startDate: workout?.startDate ?? date.addingTimeInterval(-self.finalElapsed),
+                                                        duration: self.finalElapsed, distanceMeters: self.distanceMeters, sourceName: "RunTrack"))
+                        }
                         self.session = nil
                         self.builder = nil
                         self.routeBuilder = nil

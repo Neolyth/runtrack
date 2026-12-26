@@ -18,6 +18,9 @@ final class PlanStore: ObservableObject {
     @Published private(set) var builtBeforeDataCheck = false
     @Published private(set) var hasCoachKey = CoachService.apiKey != nil
 
+    /// The runs last read from Health, so the Watch learns which sessions are done. Nil until then.
+    private var knownRuns: [RunSummary]?
+
     private static let dataCheckKey = "planBuiltWithDataCheck"
     private let planURL: URL
     private let chatURL: URL
@@ -87,6 +90,7 @@ final class PlanStore: ObservableObject {
     /// moving a missed key session, and the coach's follow-up on the latest run.
     /// `review` looks up how the parts of a structured session went.
     func refresh(runs: [RunSummary], review: @escaping (RunSummary, PlannedSession?) async -> SessionReview?) {
+        knownRuns = runs
         guard var current = plan, !AppMode.isDemo, !isPreparing else { return }
         let now = Date()
         current = PlanGenerator.adapt(current, runs: runs, now: now)
@@ -270,7 +274,7 @@ final class PlanStore: ObservableObject {
 
     private func syncWatch() {
         guard !AppMode.isDemo else { return }
-        WatchSync.send(plan.map { WatchPlan(plan: $0, now: Date(), maxHeartRate: CoachVoice.maxHeartRate, voiceOptions: CoachVoice.options) })
+        WatchSync.send(plan.map { WatchPlan(plan: $0, now: Date(), runs: knownRuns, maxHeartRate: CoachVoice.maxHeartRate, voiceOptions: CoachVoice.options) })
     }
 
     private static func load<T: Decodable>(_ type: T.Type, from url: URL) -> T? {

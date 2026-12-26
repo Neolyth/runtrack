@@ -1,6 +1,7 @@
 #!/bin/bash
 # Launches the freshly built apps in simulators with demo data and saves screenshots to ./shots.
-# ONLY (optional) is a pattern of screenshot names to take, such as "replay"; it skips the Watch.
+# ONLY (optional) is a pattern of screenshot names to take, such as "replay". It skips the
+# Watch unless it starts with "watch", such as "watch-done".
 # Expects IPHONE_UDID and WATCH_UDID in the environment and the build in ./build.
 set -uo pipefail
 mkdir -p shots
@@ -133,16 +134,18 @@ LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
 # The Watch app. Best effort: a failure here should not fail the build.
-if [ -z "${ONLY:-}" ] && [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
+if [[ -z "${ONLY:-}" || "$ONLY" == watch* ]] && [ -d "$WATCH_APP" ] && [ -n "${WATCH_UDID:-}" ]; then
   xcrun simctl boot "$WATCH_UDID" || true
   xcrun simctl bootstatus "$WATCH_UDID" -b || true
   if xcrun simctl install "$WATCH_UDID" "$WATCH_APP"; then
-    for screen in start guided recover review live fuel summary nav map routes; do
+    for screen in start done guided recover review live fuel summary nav map routes; do
+      [[ "watch-$screen" =~ ${ONLY:-.} ]] || continue
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-$screen.png" >/dev/null 2>&1 || true
     done
-    for screen in start guided recover review nav; do
+    for screen in start done guided recover review nav; do
+      [[ "watch-$screen" =~ ${ONLY:-.} ]] || continue
       xcrun simctl launch --terminate-running-process "$WATCH_UDID" com.neolyth.runtrack.watchkitapp -demo YES -screen "$screen" -AppleLanguages "(de)" -AppleLocale de_DE >/dev/null || true
       sleep 6
       xcrun simctl io "$WATCH_UDID" screenshot "shots/watch-de-$screen.png" >/dev/null 2>&1 || true

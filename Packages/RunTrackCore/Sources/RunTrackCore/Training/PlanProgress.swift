@@ -13,12 +13,15 @@ public enum SessionStatus: Equatable, Sendable {
 }
 
 extension TrainingPlan {
+    /// A shorter run does not count as a planned session.
+    static let minimumRunMeters = 1000.0
+
     /// Which planned sessions were run. A run on the session's day counts, or one a day
     /// either side when that day has no session of its own. Each run counts once.
     public func statuses(runs: [RunSummary], now: Date, calendar: Calendar = .current) -> [UUID: SessionStatus] {
         let today = calendar.startOfDay(for: now)
         let sessions = allSessions
-        let candidates = runs.filter { $0.distanceMeters >= 1000 }.sorted { $0.startDate < $1.startDate }
+        let candidates = runs.filter { $0.distanceMeters >= Self.minimumRunMeters }.sorted { $0.startDate < $1.startDate }
         var used = Set<UUID>()
         var matched: [UUID: RunSummary] = [:]
         let plannedDays = Set(sessions.map { calendar.startOfDay(for: $0.date) })

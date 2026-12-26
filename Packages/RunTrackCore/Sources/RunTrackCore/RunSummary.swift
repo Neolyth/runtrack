@@ -1,7 +1,7 @@
 import Foundation
 
 /// A finished run as shown in history and charts.
-public struct RunSummary: Identifiable, Equatable, Sendable {
+public struct RunSummary: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let startDate: Date
     /// Moving time in seconds.
