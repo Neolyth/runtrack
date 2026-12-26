@@ -125,6 +125,7 @@ struct RaceTimesSection: View {
 
     private var chart: some View {
         let line = line, forecast = forecast
+        let domain = TrendChart.domain((line + forecast).map { -$0.value }, atLeast: 60)
         let shown = selected.flatMap { date in TrendChart.nearest(to: date, in: line + forecast.dropFirst()) }
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
@@ -157,22 +158,22 @@ struct RaceTimesSection: View {
                     PointMark(x: .value("Date", today.date), y: .value("Time", -today.value))
                         .foregroundStyle(Theme.blue)
                         .symbolSize(70)
-                        .annotation(position: .bottom, spacing: 4) { TrendChart.label(RunFormat.duration(today.value)) }
+                        .annotation(position: .bottomTrailing, spacing: 2) { TrendChart.label(RunFormat.duration(today.value)) }
                 }
                 if let last = forecast.last {
                     PointMark(x: .value("Date", last.date), y: .value("Time", -last.value))
                         .foregroundStyle(Theme.teal)
                         .symbolSize(70)
-                        .annotation(position: .top, alignment: .trailing, spacing: 4) { TrendChart.label(RunFormat.duration(last.value)) }
+                        .annotation(position: .topLeading, spacing: 2) { TrendChart.label(RunFormat.duration(last.value)) }
                 }
                 if let shown {
                     RuleMark(x: .value("Date", shown.date))
                         .foregroundStyle(.secondary.opacity(0.5))
                 }
             }
-            .chartYScale(domain: TrendChart.domain((line + forecast).map { -$0.value }, atLeast: 60))
+            .chartYScale(domain: domain)
             .chartYAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { mark in
+                AxisMarks(values: TrendChart.roundTimes(in: domain)) { mark in
                     AxisGridLine()
                     AxisValueLabel {
                         if let value = mark.as(Double.self) { Text(verbatim: RunFormat.duration(-value)) }
@@ -228,7 +229,7 @@ struct RaceTimesSection: View {
                 .frame(width: 34, height: 34)
                 .background(Theme.climb, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(goal.title), \(goal.raceDate.formatted(.dateTime.day().month(.wide)))")
+                Text(verbatim: "\(goal.title), \(goal.raceDate.formatted(.dateTime.day().month(.wide)))")
                     .font(.subheadline.weight(.semibold))
                 if range.slow - range.fast >= 30 {
                     Text("Between \(RunFormat.duration(range.fast)) if your trend goes on and \(RunFormat.duration(range.slow)) at today's level.")
@@ -264,6 +265,7 @@ struct HeartPaceSection: View {
     var body: some View {
         let line = report.heartPace.filter { report.now.timeIntervalSince($0.date) < 183 * 86_400 }
         if let reference = report.referenceHeartRate, line.count >= 3, let last = line.last {
+            let domain = TrendChart.domain(line.map { -$0.value }, atLeast: 30)
             let shown = selected.flatMap { TrendChart.nearest(to: $0, in: line) }
             HStack {
                 SectionTitle(text: String(localized: "Pace at the same heart rate"))
@@ -292,9 +294,9 @@ struct HeartPaceSection: View {
                         .foregroundStyle(Theme.heart)
                         .symbolSize(70)
                 }
-                .chartYScale(domain: TrendChart.domain(line.map { -$0.value }, atLeast: 30))
+                .chartYScale(domain: domain)
                 .chartYAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { mark in
+                    AxisMarks(values: TrendChart.roundTimes(in: domain)) { mark in
                         AxisGridLine()
                         AxisValueLabel {
                             if let value = mark.as(Double.self) { Text(verbatim: RunFormat.pace(Pace(secondsPerKilometer: -value))) }
@@ -477,21 +479,15 @@ struct ComparedTile: View {
     let change: Change?
 
     var body: some View {
-        StatTile(icon: icon, tint: tint, title: title, value: value, unit: unit)
-            .overlay(alignment: .topTrailing) {
-                if let change {
-                    Label(change.text, systemImage: change.up.map { $0 ? "arrow.up.right" : "arrow.down.right" } ?? "equal")
-                        .labelStyle(CompactLabel())
-                        .font(.caption2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(change.up == true ? AnyShapeStyle(Theme.teal) : AnyShapeStyle(.secondary))
-                        .padding(12)
+        StatTile(icon: icon, tint: tint, title: title, value: value, unit: unit) {
+            if let change {
+                HStack(spacing: 3) {
+                    Image(systemName: change.up.map { $0 ? "arrow.up.right" : "arrow.down.right" } ?? "equal")
+                    Text(verbatim: change.text)
                 }
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(change.up == true ? AnyShapeStyle(Theme.teal) : AnyShapeStyle(.secondary))
             }
-    }
-
-    private struct CompactLabel: LabelStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            HStack(spacing: 2) { configuration.icon; configuration.title }
         }
     }
 }
@@ -507,6 +503,13 @@ enum TrendChart {
         let low = values.min() ?? 0, high = values.max() ?? 1
         let extra = max((high - low) * 0.2, (atLeast - (high - low)) / 2)
         return (low - extra)...(high + extra)
+    }
+
+    /// Axis marks on full 5, 10, 15, 30 seconds or minutes, at most five of them.
+    static func roundTimes(in domain: ClosedRange<Double>) -> [Double] {
+        let span = domain.upperBound - domain.lowerBound
+        let step = [5.0, 10, 15, 30, 60, 120, 300].first { span / $0 <= 5 } ?? 600
+        return Array(stride(from: (domain.lowerBound / step).rounded(.up) * step, through: domain.upperBound, by: step))
     }
 
     static func label(_ text: String) -> some View {

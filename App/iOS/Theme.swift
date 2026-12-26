@@ -25,12 +25,22 @@ extension View {
 }
 
 /// A small titled number with an icon, used in grids.
-struct StatTile: View {
+struct StatTile<Footer: View>: View {
     let icon: String
     let tint: Color
     let title: String
     let value: String
-    var unit: String? = nil
+    var unit: String?
+    @ViewBuilder let footer: Footer
+
+    init(icon: String, tint: Color, title: String, value: String, unit: String? = nil, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
+        self.icon = icon
+        self.tint = tint
+        self.title = title
+        self.value = value
+        self.unit = unit
+        self.footer = footer()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -51,6 +61,7 @@ struct StatTile: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            footer
         }
         .card(padding: 14)
     }

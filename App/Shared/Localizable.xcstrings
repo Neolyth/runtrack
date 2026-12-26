@@ -1993,6 +1993,26 @@
         }
       }
     },
+    "Date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "de": {
@@ -3533,6 +3553,16 @@
         }
       }
     },
+    "Line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linie"
+          }
+        }
+      }
+    },
     "Load is building up": {
       "localizations": {
         "de": {
@@ -3779,6 +3809,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minuten"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monat"
           }
         }
       }
@@ -4248,7 +4288,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tempo bei gleichem Puls"
+            "value": "Pace bei gleichem Puls"
           }
         }
       }

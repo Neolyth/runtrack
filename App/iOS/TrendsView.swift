@@ -45,22 +45,24 @@ struct TrendsView: View {
                         ProgressSummaryCard(report: report, best: Self.bestTimes(in: book))
 
                         RaceTimesSection(report: report, goal: plans.plan?.goal)
+                            .id("progress-2")
 
                         HeartPaceSection(report: report)
-                            .id("progress-2")
+                            .id("progress-3")
 
                         SectionTitle(text: String(localized: "Distance"))
                         if let load = report.load {
                             LoadCard(load: load)
                         }
                         MonthCard(report: report)
+                            .id("progress-4")
                         YearCard(report: report)
 
                         Picker("Range", selection: $range) {
                             ForEach(Span.allCases) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.segmented)
-                        .id("progress-3")
+                        .id("progress-5")
 
                         LazyVGrid(columns: columns, spacing: 12) {
                             ComparedTile(icon: "ruler", tint: Theme.blue, title: String(localized: "Distance"), value: RunFormat.kilometersShort(period.current.distanceMeters), unit: "km",
