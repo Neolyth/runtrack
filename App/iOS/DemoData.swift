@@ -124,10 +124,8 @@ enum DemoData {
 
     /// A loop through a city park whose length matches the run.
     static func route(distanceMeters: Double, duration: Double, start: Date) -> [CLLocation] {
-        // The 3D replay runs in the hills of Heidelberg, to show the terrain.
-        let center = AppMode.screen == "replay-3d"
-            ? CLLocationCoordinate2D(latitude: 49.4085, longitude: 8.7180)
-            : CLLocationCoordinate2D(latitude: 52.5139, longitude: 13.3570)
+        if AppMode.screen == "replay-3d" { return valleyRoute(distanceMeters: distanceMeters, duration: duration, start: start) }
+        let center = CLLocationCoordinate2D(latitude: 52.5139, longitude: 13.3570)
         let count = max(40, Int(distanceMeters / 10))
         let shape: (Double) -> Double = { 1 + 0.22 * sin(3 * $0) + 0.12 * cos(5 * $0 + 1) }
         // The wobble makes the outline longer than a circle of the same radius: correct for it.
@@ -144,6 +142,44 @@ enum DemoData {
                 horizontalAccuracy: 5,
                 verticalAccuracy: 4,
                 timestamp: start.addingTimeInterval(duration * fraction)
+            )
+        }
+    }
+
+    /// The river valley east of Heidelberg: latitude, longitude and height of the ground.
+    private static let valley: [(Double, Double, Double)] = [
+        (49.4035, 8.7788, 110), (49.4050, 8.7789, 110), (49.4065, 8.7790, 110), (49.4080, 8.7775, 110),
+        (49.4095, 8.7760, 114), (49.4108, 8.7748, 112), (49.4120, 8.7735, 115), (49.4130, 8.7713, 119),
+        (49.4140, 8.7690, 116), (49.4147, 8.7665, 114), (49.4155, 8.7640, 109), (49.4162, 8.7607, 109),
+        (49.4168, 8.7575, 109), (49.4167, 8.7553, 109), (49.4165, 8.7530, 109), (49.4162, 8.7503, 108),
+        (49.4160, 8.7475, 108), (49.4162, 8.7453, 108), (49.4165, 8.7430, 107), (49.4172, 8.7410, 107),
+        (49.4180, 8.7390, 107), (49.4186, 8.7370, 109), (49.4192, 8.7350, 112), (49.4190, 8.7323, 107),
+        (49.4187, 8.7297, 107), (49.4185, 8.7270, 107), (49.4177, 8.7243, 107), (49.4168, 8.7217, 106),
+        (49.4160, 8.7190, 107),
+    ]
+
+    /// Out and back along a winding valley, for the 3D replay: there are hills, and much of the
+    /// way is out of sight or far away at the start.
+    private static func valleyRoute(distanceMeters: Double, duration: Double, start: Date) -> [CLLocation] {
+        let places = valley.map { CLLocation(coordinate: CLLocationCoordinate2D(latitude: $0.0, longitude: $0.1), altitude: $0.2, horizontalAccuracy: 5, verticalAccuracy: 4, timestamp: start) }
+        var lengths = [0.0]
+        for (a, b) in zip(places, places.dropFirst()) { lengths.append(lengths[lengths.count - 1] + b.distance(from: a)) }
+        let count = max(40, Int(distanceMeters / 10))
+        return (0...count).map { step in
+            let run = distanceMeters * Double(step) / Double(count)
+            let along = min(run, distanceMeters - run)
+            let i = min(lengths.lastIndex { $0 <= along } ?? 0, places.count - 2)
+            let share = min(1, (along - lengths[i]) / (lengths[i + 1] - lengths[i]))
+            func between(_ a: Double, _ b: Double) -> Double { a + (b - a) * share }
+            // GPS is never quite on the path, nor quite at the right height.
+            let drift = 4 * sin(run / 70) + 2 * sin(run / 23)
+            return CLLocation(
+                coordinate: CLLocationCoordinate2D(latitude: between(valley[i].0, valley[i + 1].0) + drift / 111_195,
+                                                   longitude: between(valley[i].1, valley[i + 1].1)),
+                altitude: between(valley[i].2, valley[i + 1].2) + 6 + 3 * sin(run / 400),
+                horizontalAccuracy: 5,
+                verticalAccuracy: 4,
+                timestamp: start.addingTimeInterval(duration * Double(step) / Double(count))
             )
         }
     }
