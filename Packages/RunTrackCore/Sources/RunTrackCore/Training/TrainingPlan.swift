@@ -173,6 +173,8 @@ public struct TrainingPlan: Codable, Equatable, Sendable, Identifiable {
     public var lastRunFeedback: RunFeedback?
     /// Days the runner skipped a session on. The weekly rebuild leaves them free.
     public var skippedDays: [Date]?
+    /// What earlier plans asked for, so the coach still knows it after a new plan was made.
+    public var pastWeeks: [PlanWeek]?
 
     public var allSessions: [PlannedSession] { weeks.flatMap(\.sessions) }
 

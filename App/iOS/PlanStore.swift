@@ -24,6 +24,9 @@ final class PlanStore: ObservableObject {
     private static let dataCheckKey = "planBuiltWithDataCheck"
     private let planURL: URL
     private let chatURL: URL
+    private let pastURL: URL
+    /// What plans before the current one asked for, while there is no plan to keep it in.
+    private var pastWeeks: [PlanWeek] = []
 
     private static var folder: URL {
         (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
@@ -39,6 +42,7 @@ final class PlanStore: ObservableObject {
         let folder = Self.folder
         planURL = folder.appendingPathComponent("plan.json")
         chatURL = folder.appendingPathComponent("coach-chat.json")
+        pastURL = folder.appendingPathComponent("past-plan-weeks.json")
         if AppMode.isDemo {
             if AppMode.screen != "plan-empty" {
                 plan = DemoData.plan(now: Date())
@@ -49,8 +53,17 @@ final class PlanStore: ObservableObject {
         }
         plan = Self.load(TrainingPlan.self, from: planURL)
         chat = Self.load([CoachMessage].self, from: chatURL) ?? []
+        pastWeeks = Self.load([PlanWeek].self, from: pastURL) ?? []
         builtBeforeDataCheck = plan != nil && !UserDefaults.standard.bool(forKey: Self.dataCheckKey)
         syncWatch()
+    }
+
+    // MARK: What the coach knows
+
+    /// What the coach asked for, now and in earlier plans, matched with the runs. Everything
+    /// that judges runs should start from this.
+    func knowledge(runs: [RunSummary]) -> CoachKnowledge {
+        CoachKnowledge(plan: plan, earlier: pastWeeks, runs: runs, now: Date())
     }
 
     // MARK: Plan
@@ -70,7 +83,7 @@ final class PlanStore: ObservableObject {
         let merged = duplicates.reduce(0) { $0 + $1.dropped.count }
         var calibration: PlanCalibration?
         if CoachService.apiKey != nil {
-            let raw = FitnessAssessor.assess(runs: runs, goal: goal, now: now, duplicatesMerged: merged)
+            let raw = FitnessAssessor.assess(runs: runs, goal: goal, now: now, duplicatesMerged: merged, knowledge: knowledge(runs: runs))
             let context = Coach.dataContext(runs: runs, duplicates: duplicates, goal: goal, assessment: raw, now: now)
             do {
                 calibration = try await CoachService.calibrate(context: context)
@@ -79,7 +92,8 @@ final class PlanStore: ObservableObject {
                 coachError = String(localized: "The coach could not check your runs, so the plan uses the app's own numbers. (\(error.localizedDescription))")
             }
         }
-        plan = PlanGenerator.makePlan(goal: goal, runs: runs, now: now, duplicatesMerged: merged, calibration: calibration)
+        plan = PlanGenerator.makePlan(goal: goal, runs: runs, now: now, duplicatesMerged: merged, calibration: calibration,
+                                      pastWeeks: plan?.weeksBehind(runs: runs, now: now) ?? pastWeeks)
         builtBeforeDataCheck = false
         UserDefaults.standard.set(true, forKey: Self.dataCheckKey)
         save()
@@ -199,6 +213,11 @@ final class PlanStore: ObservableObject {
     }
 
     func endPlan() {
+        // The coach still knows what it asked for.
+        if let plan, !AppMode.isDemo {
+            pastWeeks = plan.weeksBehind(runs: knownRuns ?? [], now: Date())
+            Self.store(pastWeeks, at: pastURL)
+        }
         plan = nil
         chat = []
         save()

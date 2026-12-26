@@ -31,7 +31,8 @@ struct GoalSetupView: View {
 
     var body: some View {
         let assessment = FitnessAssessor.assess(runs: health.runs, goal: goal, now: Date(),
-                                                duplicatesMerged: health.duplicates.reduce(0) { $0 + $1.dropped.count })
+                                                duplicatesMerged: health.duplicates.reduce(0) { $0 + $1.dropped.count },
+                                                knowledge: store.knowledge(runs: health.runs))
         let weeks = max(0, Calendar.current.dateComponents([.weekOfYear], from: Date(), to: raceDate).weekOfYear ?? 0)
 
         NavigationStack {

@@ -175,8 +175,10 @@ public enum FitnessAssessor {
     /// Looks at the last 12 weeks of runs before `now` and judges them against the goal.
     /// `duplicatesMerged` is how many extra copies of runs were removed before (shown to the
     /// runner and the coach). A coach calibration replaces the numbers it covers.
+    /// `knowledge` tells which runs were meant to be easy, so they do not count as lost speed.
     public static func assess(runs: [RunSummary], goal: TrainingGoal, now: Date, calendar: Calendar = .current,
-                              duplicatesMerged: Int = 0, calibration: PlanCalibration? = nil) -> FitnessAssessment {
+                              duplicatesMerged: Int = 0, calibration: PlanCalibration? = nil,
+                              knowledge: CoachKnowledge = .none) -> FitnessAssessment {
         let runs = RunStats.mergeDuplicates(runs).runs
         let day = 86_400.0
         let real = runs.filter { $0.distanceMeters >= 1000 && $0.duration >= 300 && $0.startDate <= now }
@@ -192,15 +194,11 @@ public enum FitnessAssessor {
         }
         let consistentWeeks = weekCounts.values.filter { $0 >= 2 }.count
 
-        // Fitness from the best effort of the last 8 weeks. Training runs are rarely
-        // all-out, so a small allowance is added; a recent race says more and wins.
-        var bestVDOT: Double?
-        var bestRun: RunSummary?
-        for run in last8 where run.distanceMeters >= 3000 && run.duration >= 12 * 60 {
-            guard let v = VDOT.from(meters: run.distanceMeters, seconds: run.duration), v > 20, v < 85 else { continue }
-            if v > (bestVDOT ?? 0) { bestVDOT = v; bestRun = run }
-        }
-        var effortText = bestRun.map { L10n.tr("your %@ km in %@", RunFormat.kilometersShort($0.distanceMeters), RunFormat.duration($0.duration)) }
+        // Fitness from the best effort of the last 8 weeks, or an older one that was not
+        // tested since. Training runs are rarely all-out, so a small allowance is added; a recent race says more and wins.
+        let best = SpeedEvidence(runs: real, knowledge: knowledge).level(at: now)
+        var bestVDOT = best?.vdot
+        var effortText = (best?.run).map { L10n.tr("your %@ km in %@", RunFormat.kilometersShort($0.distanceMeters), RunFormat.duration($0.duration)) }
         bestVDOT = bestVDOT.map { $0 * trainingEffortAllowance }
         if let meters = goal.recentRaceMeters, let seconds = goal.recentRaceSeconds,
            let race = VDOT.from(meters: meters, seconds: seconds), race > 20, race < 85 {
