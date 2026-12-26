@@ -111,6 +111,36 @@
         }
       }
     },
+    "%@ km in the last 7 days. Your usual week: %@ km.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ km in den letzten 7 Tagen. Deine übliche Woche: %2$@ km."
+          }
+        }
+      }
+    },
+    "%@ km less than at this point in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ km weniger als zum gleichen Zeitpunkt im %2$@."
+          }
+        }
+      }
+    },
+    "%@ km more than at this point in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ km mehr als zum gleichen Zeitpunkt im %2$@."
+          }
+        }
+      }
+    },
     "%@ km to go": {
       "localizations": {
         "de": {
@@ -1083,6 +1113,16 @@
         }
       }
     },
+    "5 km time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5-km-Zeit"
+          }
+        }
+      }
+    },
     "5 × 1 km at about your 5K pace, 2 min jog between.": {
       "localizations": {
         "de": {
@@ -1129,6 +1169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "8 km: 4 locker, 2 zügig, 2 kräftig."
+          }
+        }
+      }
+    },
+    "8 weeks ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor 8 Wochen"
           }
         }
       }
@@ -1213,6 +1263,16 @@
         }
       }
     },
+    "A rule of thumb, not medical advice. If something hurts, rest.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Faustregel, kein medizinischer Rat. Wenn etwas wehtut, mach Pause."
+          }
+        }
+      }
+    },
     "A strong, steady month: 13 runs, almost every planned session done, and your weekly distance grew without big jumps. Your new 5K best shows the faster sessions are working, and your easy runs finally stayed easy, about 10 beats lower than in October. This month, keep the long run growing by a kilometer every second week and protect the easy days, especially after the Tuesday intervals.": {
       "localizations": {
         "de": {
@@ -1229,6 +1289,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "ABCD-EFGH"
+          }
+        }
+      }
+    },
+    "About %@ at today's level.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %@ auf heutigem Niveau."
+          }
+        }
+      }
+    },
+    "After about three months of regular runs you see here how you develop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach etwa drei Monaten mit regelmäßigen Läufen siehst du hier, wie du dich entwickelst."
           }
         }
       }
@@ -1393,12 +1473,32 @@
         }
       }
     },
+    "An estimate, not a promise: heat, hills and the day itself matter too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Schätzung, kein Versprechen: Hitze, Hügel und die Tagesform zählen auch."
+          }
+        }
+      }
+    },
     "Anthropic API key": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Anthropic-API-Schlüssel"
+          }
+        }
+      }
+    },
+    "Arrows compare with the same length of time before.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pfeile vergleichen mit dem gleich langen Zeitraum davor."
           }
         }
       }
@@ -1429,6 +1529,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frag deinen Coach"
+          }
+        }
+      }
+    },
+    "at heart rate %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bei Puls %lld"
           }
         }
       }
@@ -1523,12 +1633,52 @@
         }
       }
     },
+    "Between %@ if your trend goes on and %@ at today's level.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischen %1$@, wenn dein Trend anhält, und %2$@ auf heutigem Niveau."
+          }
+        }
+      }
+    },
+    "Big jump in load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Großer Sprung bei der Belastung"
+          }
+        }
+      }
+    },
     "Biggest week": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Stärkste Woche"
+          }
+        }
+      }
+    },
+    "by the end of the month": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bis Monatsende"
+          }
+        }
+      }
+    },
+    "by the end of the year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bis Jahresende"
           }
         }
       }
@@ -1833,6 +1983,16 @@
         }
       }
     },
+    "Dashed: the next 8 weeks if your trend goes on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestrichelt: die nächsten 8 Wochen, wenn dein Trend anhält."
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "de": {
@@ -2009,6 +2169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zu jedem Lauf werden GPS-Positionen, gesprochene Ansagen, Streckenänderungen und Audioprobleme protokolliert. Tippe auf einen Lauf, um sein Protokoll zu teilen, zum Beispiel im Chat mit Claude, wenn die Navigation etwas Seltsames getan hat. Protokolle von der Watch kommen nach dem Lauf hier an. Die letzten 20 Läufe werden aufbewahrt."
+          }
+        }
+      }
+    },
+    "Each run of 3 km or more with a heart rate is converted to your usual heart rate, with hills evened out. Each point is the middle value of four weeks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Lauf ab 3 km mit Puls wird auf deinen üblichen Puls umgerechnet, Hügel werden ausgeglichen. Jeder Punkt ist der mittlere Wert aus vier Wochen."
           }
         }
       }
@@ -2533,6 +2703,16 @@
         }
       }
     },
+    "Forecast": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prognose"
+          }
+        }
+      }
+    },
     "Free run": {
       "localizations": {
         "de": {
@@ -2853,6 +3033,16 @@
         }
       }
     },
+    "Good now and then: recovery weeks and the weeks before a race are meant to be light.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab und zu gut: Erholungswochen und die Wochen vor einem Wettkampf sollen leicht sein."
+          }
+        }
+      }
+    },
     "Grade-adjusted": {
       "localizations": {
         "de": {
@@ -2943,6 +3133,16 @@
         }
       }
     },
+    "Heat, little sleep, stress or a cold raise your heart rate. Look at the direction over weeks, not at single dips.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitze, wenig Schlaf, Stress oder eine Erkältung erhöhen den Puls. Achte auf die Richtung über Wochen, nicht auf einzelne Dellen."
+          }
+        }
+      }
+    },
     "Heavy legs two days after your longest run in weeks is normal, and a good sign the long run did its job.\n\nDo today's run, but make it truly easy: start at 6:30 /km or slower and only speed up if the legs loosen. If they still feel heavy after 15 minutes, cut it to 4 km and call it a win.\n\nReal warning signs are different: sharp or one-sided pain, or pain that gets worse as you run. If that happens, stop and rest.": {
       "localizations": {
         "de": {
@@ -2979,6 +3179,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blendet die Erinnerung aus"
+          }
+        }
+      }
+    },
+    "higher is faster": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "höher ist schneller"
           }
         }
       }
@@ -3043,6 +3253,16 @@
         }
       }
     },
+    "How it is worked out": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So wird es berechnet"
+          }
+        }
+      }
+    },
     "How well a route fits": {
       "localizations": {
         "de": {
@@ -3079,6 +3299,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Im %@ bist du gelaufen:"
+          }
+        }
+      }
+    },
+    "In 8 weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In 8 Wochen"
           }
         }
       }
@@ -3203,6 +3433,16 @@
         }
       }
     },
+    "last year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "letztes Jahr"
+          }
+        }
+      }
+    },
     "Latest runs": {
       "localizations": {
         "de": {
@@ -3273,6 +3513,36 @@
         }
       }
     },
+    "Lighter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leichter"
+          }
+        }
+      }
+    },
+    "Lighter week than usual": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leichtere Woche als sonst"
+          }
+        }
+      }
+    },
+    "Load is building up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belastung steigt"
+          }
+        }
+      }
+    },
     "Loading from Apple Health": {
       "localizations": {
         "de": {
@@ -3309,6 +3579,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langer Lauf am"
+          }
+        }
+      }
+    },
+    "Longer races": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Längere Strecken"
           }
         }
       }
@@ -3523,6 +3803,16 @@
         }
       }
     },
+    "More than usual": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr als üblich"
+          }
+        }
+      }
+    },
     "Most climb in one run": {
       "localizations": {
         "de": {
@@ -3569,6 +3859,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start verschieben"
+          }
+        }
+      }
+    },
+    "Muscles and tendons need longer than your lungs to get used to more. After a big jump, plan a few easy days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muskeln und Sehnen brauchen länger als die Lunge, um sich an mehr zu gewöhnen. Plane nach einem großen Sprung ein paar lockere Tage ein."
           }
         }
       }
@@ -3943,6 +4243,16 @@
         }
       }
     },
+    "Pace at the same heart rate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo bei gleichem Puls"
+          }
+        }
+      }
+    },
     "PAUSED": {
       "localizations": {
         "de": {
@@ -4139,6 +4449,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Flott und locker, für kurze Wiederholungen und Steigerungen."
+          }
+        }
+      }
+    },
+    "Race times": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wettkampfzeiten"
           }
         }
       }
@@ -4953,6 +5273,16 @@
         }
       }
     },
+    "so far this year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bisher dieses Jahr"
+          }
+        }
+      }
+    },
     "Splits": {
       "localizations": {
         "de": {
@@ -5079,6 +5409,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beginnt dort, wo du stehst"
+          }
+        }
+      }
+    },
+    "Steady training load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleichmäßige Belastung"
           }
         }
       }
@@ -5263,12 +5603,72 @@
         }
       }
     },
+    "The distance of your last 7 days against a usual week, the average of the four weeks before. The green part is steady training: 80 to 130 percent of usual.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Distanz deiner letzten 7 Tage gegen eine übliche Woche, den Schnitt der vier Wochen davor. Der grüne Bereich ist gleichmäßiges Training: 80 bis 130 Prozent des Üblichen."
+          }
+        }
+      }
+    },
+    "The fairest sign of better endurance: how fast you run while your heart works equally hard. You don't need to race to see it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das fairste Zeichen für bessere Ausdauer: wie schnell du läufst, während dein Herz gleich viel arbeitet. Dafür brauchst du keinen Wettkampf."
+          }
+        }
+      }
+    },
+    "The same as at this point in %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genauso viel wie zum gleichen Zeitpunkt im %@."
+          }
+        }
+      }
+    },
+    "The trend of your last 12 weeks, carried on. Gains get smaller with time, so the line flattens. Without an upward trend there is no forecast.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Trend deiner letzten 12 Wochen, fortgesetzt. Die Fortschritte werden mit der Zeit kleiner, deshalb flacht die Linie ab. Ohne Aufwärtstrend gibt es keine Prognose."
+          }
+        }
+      }
+    },
+    "They appear once your long runs can carry them: 10 km from a 5 km run, the half marathon from 10 km, the marathon from 20 km.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie erscheinen, sobald deine langen Läufe dafür reichen: 10 km ab einem 5-km-Lauf, der Halbmarathon ab 10 km, der Marathon ab 20 km."
+          }
+        }
+      }
+    },
     "TODAY": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "HEUTE"
+          }
+        }
+      }
+    },
+    "Today compared with 8 weeks ago": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute verglichen mit vor 8 Wochen"
           }
         }
       }
@@ -5793,12 +6193,32 @@
         }
       }
     },
+    "Training load": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trainingsbelastung"
+          }
+        }
+      }
+    },
     "Training phases": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Trainingsphasen"
+          }
+        }
+      }
+    },
+    "Training runs are rarely all-out, so a little is added. If you only ran easily, you can probably do better than shown.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Training läuft man selten am Limit, deshalb kommt etwas dazu. Wenn du nur locker gelaufen bist, schaffst du wahrscheinlich mehr als angezeigt."
           }
         }
       }
@@ -6103,6 +6523,16 @@
         }
       }
     },
+    "What else moves it": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was es sonst beeinflusst"
+          }
+        }
+      }
+    },
     "What friends see": {
       "localizations": {
         "de": {
@@ -6129,6 +6559,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Woran der Plan arbeitet, etwa Ausdauer, zu schnelle lockere Läufe oder ein großer Sprung in der Strecke."
+          }
+        }
+      }
+    },
+    "What you could run in a race, worked out from your fastest run or 5 km stretch of the last 8 weeks with a well-known running formula (Jack Daniels' VDOT).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du im Wettkampf laufen könntest, berechnet aus deinem schnellsten Lauf oder 5-km-Abschnitt der letzten 8 Wochen mit einer bekannten Laufformel (VDOT von Jack Daniels)."
           }
         }
       }
@@ -6309,6 +6749,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein %@"
+          }
+        }
+      }
+    },
+    "Your goal of %@ is already within reach.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Ziel von %@ ist schon erreichbar."
+          }
+        }
+      }
+    },
+    "Your goal of %@ is still faster than that.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Ziel von %@ ist noch schneller."
+          }
+        }
+      }
+    },
+    "Your goal of %@ lies in between: keep going like this.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Ziel von %@ liegt dazwischen: weiter so."
           }
         }
       }
