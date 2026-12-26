@@ -34,9 +34,11 @@ struct TrendsView: View {
             ScrollViewReader { scroller in
                 ScrollView {
                     let book = self.records.book(for: health.runs)
-                    let assessment = plans.plan?.assessment
+                    // The coach's side of the story: which runs were meant to be slow, and how far the plan went.
+                    let knowledge = plans.knowledge(runs: health.runs)
                     let report = ProgressReport(runs: health.runs, analyses: book.analyses,
-                                                anchor: assessment.flatMap { a in a.vdot.map { (a.assessedAt, $0) } })
+                                                anchor: plans.plan?.fitnessAnchor(runs: health.runs, knowledge: knowledge),
+                                                knowledge: knowledge)
                     let weeks = RunStats.weeklyTotals(for: health.runs, weeks: range.rawValue, endingAt: Date())
                     let period = report.period(weeks: range.rawValue)
                     let records = RunStats.records(for: health.runs)
@@ -52,7 +54,7 @@ struct TrendsView: View {
 
                         SectionTitle(text: String(localized: "Distance"))
                         if let load = report.load {
-                            LoadCard(load: load)
+                            LoadCard(load: load, note: report.loadNote)
                         }
                         MonthCard(report: report)
                             .id("progress-4")
@@ -78,6 +80,10 @@ struct TrendsView: View {
                             Text("Arrows compare with the same length of time before.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                        }
+                        if let note = report.paceNote(weeks: range.rawValue) {
+                            CoachLine(text: note)
+                                .id("progress-coach-pace")
                         }
 
                         SectionTitle(text: String(localized: "Weekly distance"), detail: String(localized: "goal \(Int(weeklyGoalKm)) km"))
@@ -190,7 +196,7 @@ struct TrendsView: View {
                     // Demo screenshots of the lower parts.
                     guard AppMode.isDemo, AppMode.screen.hasPrefix("progress-") else { return }
                     try? await Task.sleep(for: .seconds(3))
-                    scroller.scrollTo(AppMode.screen, anchor: .top)
+                    scroller.scrollTo(AppMode.screen, anchor: AppMode.screen == "progress-coach-pace" ? .bottom : .top)
                 }
             }
             .navigationTitle("Progress")

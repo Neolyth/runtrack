@@ -326,3 +326,17 @@
 "You run %@ km a week now, %@ %% less than the month before." = "Du läufst jetzt %1$@ km pro Woche, %2$@ %% weniger als im Monat davor.";
 "Your long run has grown to %@ km, from %@ km before." = "Dein langer Lauf ist auf %1$@ km gewachsen, vorher waren es %2$@ km.";
 "You ran at least twice in %@ of the last 12 weeks. That regularity is what makes you better." = "Du bist in %@ der letzten 12 Wochen mindestens zweimal gelaufen. Genau diese Regelmäßigkeit macht dich besser.";
+"Your runs are slower lately, and that is on purpose: %@ of your last %@ planned runs were meant to be easy or long. That builds endurance." = "Deine Läufe sind zurzeit langsamer, und das ist Absicht: %1$@ deiner letzten %2$@ geplanten Läufe sollten locker oder lang sein. So entsteht Ausdauer.";
+"Your top speed has not been tested since %@, so it counts as unchanged." = "Dein Spitzentempo wurde seit dem %@ nicht getestet und gilt deshalb als unverändert.";
+"The next faster session in your plan: %@ on %@." = "Die nächste schnellere Einheit in deinem Plan: %1$@ am %2$@.";
+"Your plan had %@ km for these days, so this is as it should be." = "Dein Plan sah für diese Tage %@ km vor, es passt also genau.";
+"The average pace is slower on purpose: your plan asked for %@ of these %@ runs to be easy or long." = "Das Durchschnittstempo ist mit Absicht langsamer: %1$@ dieser %2$@ Läufe sollten laut Plan locker oder lang sein.";
+"You're building endurance" = "Du baust Ausdauer auf";
+"Your heart works a little harder right now" = "Dein Herz arbeitet gerade etwas mehr";
+"You ran %@ %% more in the last 7 days than in a usual week, just as your plan asked. Keep the easy runs easy, so your legs can catch up." = "Du bist in den letzten 7 Tagen %@ %% mehr gelaufen als in einer üblichen Woche, genau wie dein Plan es wollte. Lauf die lockeren Läufe wirklich locker, damit deine Beine nachkommen.";
+"Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. That is normal while your plan puts easy running first. Its faster sessions bring the speed back." = "Deine schnellsten Läufe der letzten Zeit sprechen für eine um %@ min langsamere 5-km-Zeit als vor 8 Wochen. Das ist normal, solange dein Plan auf lockere Läufe setzt. Seine schnelleren Einheiten bringen das Tempo zurück.";
+"Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. The faster sessions in your plan are there to bring the speed back." = "Deine schnellsten Läufe der letzten Zeit sprechen für eine um %@ min langsamere 5-km-Zeit als vor 8 Wochen. Die schnelleren Einheiten in deinem Plan bringen das Tempo zurück.";
+"At a heart rate of %@ you run %@ s per km slower than 8 weeks ago. Your weekly distance has grown with your plan, and tired legs can do that. So can heat or a cold." = "Bei Puls %1$@ läufst du %2$@ s pro km langsamer als vor 8 Wochen. Dein Wochenumfang ist mit dem Plan gewachsen, und müde Beine können der Grund sein. Hitze oder eine Erkältung auch.";
+"Your plan is holding you back on purpose right now, so save the attempt for later." = "Dein Plan bremst dich gerade mit Absicht, heb dir den Versuch also für später auf.";
+"You run %@ km a week now, %@ %% less than the month before. That is what your plan asked for." = "Du läufst jetzt %1$@ km pro Woche, %2$@ %% weniger als im Monat davor. Genau das sah dein Plan vor.";
+"%@%% less than the month before, as your plan asked." = "%@ %% weniger als im Vormonat, wie dein Plan es vorsah.";

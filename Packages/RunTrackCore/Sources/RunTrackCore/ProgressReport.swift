@@ -73,7 +73,7 @@ public struct ProgressReport: Sendable {
 
     /// One thing worth knowing, in a sentence.
     public struct Insight: Equatable, Sendable, Identifiable {
-        public enum Topic: String, Sendable { case raceTime, heart, distance, longRun, consistency, load, tryRecord }
+        public enum Topic: String, Sendable { case coach, raceTime, heart, distance, longRun, consistency, load, tryRecord }
         public var topic: Topic
         /// False for something to watch out for.
         public var isGood: Bool
@@ -98,31 +98,39 @@ public struct ProgressReport: Sendable {
     public let previousMonthDays: [Double]
     public let load: Load?
 
+    /// The day of the run today's fitness comes from, when it is older than 8 weeks and every run
+    /// since was easy: the speed counts as unchanged. Nil otherwise.
+    public let speedHeldSince: Date?
+
     private let runs: [RunSummary]
     private let calendar: Calendar
+    private let knowledge: CoachKnowledge
     /// - Parameters:
     ///   - analyses: measured GPS tracks: a fast 5 km inside a longer run counts, and hills are evened out.
     ///   - anchor: the fitness the training plan started from. The estimate is scaled to it, so that
     ///     a race time the runner entered, or the coach's check, counts here too.
+    ///   - knowledge: what the coach asked for, so that planned easy runs are not taken for lost speed.
     public init(runs: [RunSummary], analyses: [UUID: RunAnalysis] = [:], anchor: (date: Date, vdot: Double)? = nil,
-                now: Date = Date(), calendar: Calendar = .current) {
+                knowledge: CoachKnowledge = .none, now: Date = Date(), calendar: Calendar = .current) {
         self.now = now
         self.calendar = calendar
+        self.knowledge = knowledge
         let real = runs.filter { $0.distanceMeters >= 1000 && $0.duration >= 300 && $0.startDate <= now }
             .sorted { $0.startDate < $1.startDate }
         self.runs = real
 
         // Fitness, one value a week over the last year.
-        let efforts = real.compactMap { run in Self.effort(of: run, analysis: analyses[run.id]).map { (run.startDate, $0) } }
+        let evidence = SpeedEvidence(runs: real, analyses: analyses, knowledge: knowledge)
+        let efforts = evidence.efforts.map(\.run.startDate)
         func level(at date: Date) -> Double? {
-            let window = efforts.filter { $0.0 <= date && date.timeIntervalSince($0.0) < 56 * Self.day }
-            guard window.count >= 3, let first = efforts.first, date.timeIntervalSince(first.0) >= 21 * Self.day else { return nil }
-            return window.map(\.1).max()
+            let window = efforts.filter { $0 <= date && date.timeIntervalSince($0) < SpeedEvidence.window }
+            guard window.count >= 3, let first = efforts.first, date.timeIntervalSince(first) >= 21 * Self.day else { return nil }
+            return evidence.level(at: date)?.vdot
         }
         let allowance = FitnessAssessor.trainingEffortAllowance
         var adjusted: (Double) -> Double = { $0 * allowance }
         if let anchor, anchor.vdot > 0,
-           let then = efforts.filter({ $0.0 <= anchor.date && anchor.date.timeIntervalSince($0.0) < 56 * Self.day }).map(\.1).max() {
+           let then = evidence.level(at: anchor.date)?.vdot {
             let scale = min(1.5, max(0.9, anchor.vdot / then))
             // Someone who only ran easily before a race is far above their training runs. A later fast
             // run must not be lifted as much, so past the anchor the usual allowance counts again.
@@ -132,9 +140,10 @@ public struct ProgressReport: Sendable {
         let fitness = dates.compactMap { date in level(at: date).map { TrendPoint(date: date, value: adjusted($0)) } }
         self.fitness = fitness
         fitnessSlope = Self.slope(fitness, now: now)
+        speedHeldSince = fitness.isEmpty ? nil : evidence.level(at: now).flatMap { $0.isHeld ? $0.run.startDate : nil }
 
-        // Pace at the same heart rate.
-        let withHeart = real.filter { ($0.averageHeartRate ?? 0) >= 100 && $0.distanceMeters >= 3000 && $0.duration >= 900 }
+        // Pace at the same heart rate. Sessions with breaks between fast parts would look slow.
+        let withHeart = real.filter { knowledge.session(for: $0.id)?.kind.mixesPaces != true && ($0.averageHeartRate ?? 0) >= 100 && $0.distanceMeters >= 3000 && $0.duration >= 900 }
         let recentRates = withHeart.filter { now.timeIntervalSince($0.startDate) < 84 * Self.day }.compactMap(\.averageHeartRate)
         if recentRates.count >= 3, let typical = Self.median(recentRates) {
             let reference = (typical / 5).rounded() * 5
@@ -264,16 +273,79 @@ public struct ProgressReport: Sendable {
         return today - before
     }
 
-    public var verdict: Verdict {
-        // Half a VDOT point is about 20 s over 5 km; 1.5 % of pace at the same heart rate is about 5 s per km.
-        let speed = fitnessGain.map { $0 >= 0.5 ? 1 : ($0 <= -0.7 ? -1 : 0) }
-        let heart = heartPaceGain.flatMap { gain in
+    // Half a VDOT point is about 20 s over 5 km; 1.5 % of pace at the same heart rate is about 5 s per km.
+    private var speedSign: Int? { fitnessGain.map { $0 >= 0.5 ? 1 : ($0 <= -0.7 ? -1 : 0) } }
+    private var heartSign: Int? {
+        heartPaceGain.flatMap { gain in
             heartPace.last.map { gain >= 0.015 * $0.value ? 1 : (gain <= -0.02 * $0.value ? -1 : 0) }
         }
-        let signs = [speed, heart].compactMap { $0 }
+    }
+
+    public var verdict: Verdict {
+        let signs = [speedSign, heartSign].compactMap { $0 }
         guard !signs.isEmpty else { return .notEnough }
         let sum = signs.reduce(0, +)
         return sum > 0 ? .improving : (sum < 0 ? .easing : .steady)
+    }
+
+    // MARK: What the coach asked for
+
+    /// The last four weeks were slower than the eight before them.
+    private var runsAreSlower: Bool {
+        func pace(_ days: Range<Double>) -> Double? {
+            let list = runs.filter { days.contains(now.timeIntervalSince($0.startDate) / Self.day) }
+            return Pace(meters: list.reduce(0) { $0 + $1.distanceMeters }, seconds: list.reduce(0) { $0 + $1.duration })?.secondsPerKilometer
+        }
+        guard let recent = pace(0..<28), let before = pace(28..<84) else { return false }
+        return recent >= before + 5
+    }
+
+    /// The plan has the runner on easy runs, and nothing but those makes the runs slower.
+    public var isBuildingEndurance: Bool {
+        guard knowledge.hasPlan, knowledge.easyStretch != nil, heartSign != -1 else { return false }
+        return verdict == .easing || (verdict == .steady && (runsAreSlower || speedHeldSince != nil))
+    }
+
+    /// Why the runs are slower, when the coach knows the reason. Nil when there is nothing to explain.
+    private var coachReason: String? {
+        var parts: [String] = []
+        if let stretch = knowledge.easyStretch, runsAreSlower {
+            parts.append(L10n.tr("Your runs are slower lately, and that is on purpose: %@ of your last %@ planned runs were meant to be easy or long. That builds endurance.", "\(stretch.easy)", "\(stretch.all)"))
+        }
+        if let since = speedHeldSince {
+            parts.append(L10n.tr("Your top speed has not been tested since %@, so it counts as unchanged.", Self.dayText(since, calendar: calendar)))
+        }
+        if !parts.isEmpty, knowledge.easyStretch != nil, let next = knowledge.nextFastSession {
+            parts.append(L10n.tr("The next faster session in your plan: %@ on %@.", next.title, Self.dayText(next.date, calendar: calendar)))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    /// Set when the distance of the last 7 days is what the plan asked for.
+    public var loadNote: String? {
+        guard let load, knowledge.isAsPlanned(meters: load.lastWeek, lastDays: 7) else { return nil }
+        return L10n.tr("Your plan had %@ km for these days, so this is as it should be.", RunFormat.kilometersShort(knowledge.plannedMeters(lastDays: 7)))
+    }
+
+    /// Why the average pace of the last `weeks` weeks is slower than before, when the plan is the reason.
+    public func paceNote(weeks: Int) -> String? {
+        let (current, previous) = period(weeks: weeks)
+        guard let pace = current.pace, let before = previous?.pace, pace.secondsPerKilometer >= before.secondsPerKilometer + 3,
+              let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start,
+              let start = calendar.date(byAdding: .weekOfYear, value: -(weeks - 1), to: thisWeek) else { return nil }
+        let easy = knowledge.plannedRuns(from: start, to: now).easy
+        guard easy >= 3, easy * 3 >= current.runCount else { return nil }
+        return L10n.tr("The average pace is slower on purpose: your plan asked for %@ of these %@ runs to be easy or long.", "\(easy)", "\(current.runCount)")
+    }
+
+    /// "12 January".
+    static func dayText(_ date: Date, calendar: Calendar) -> String {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.locale = Locale(identifier: AppLanguage.current == .german ? "de_DE" : "en_GB")
+        f.setLocalizedDateFormatFromTemplate("dMMMM")
+        return f.string(from: date)
     }
 
     // MARK: Distance
@@ -331,6 +403,12 @@ public struct ProgressReport: Sendable {
         return days.map { sum += $0; return sum }
     }
 
+    /// Meters a week over a stretch of whole weeks, given in days before now.
+    private func weeklyMeters(_ days: Range<Double>) -> Double {
+        runs.filter { days.contains(now.timeIntervalSince($0.startDate) / Self.day) }.reduce(0) { $0 + $1.distanceMeters }
+            / ((days.upperBound - days.lowerBound) / 7)
+    }
+
     private func longestRun(daysAgo: Range<Double>) -> Double? {
         runs.filter { daysAgo.contains(now.timeIntervalSince($0.startDate) / Self.day) }.map(\.distanceMeters).max()
     }
@@ -338,10 +416,12 @@ public struct ProgressReport: Sendable {
     // MARK: In words
 
     public var headline: String {
+        if isBuildingEndurance { return L10n.tr("You're building endurance") }
         switch verdict {
         case .improving: return L10n.tr("You're getting fitter")
         case .steady: return L10n.tr("You're holding your level")
-        case .easing: return L10n.tr("Your speed has eased off a little")
+        case .easing:
+            return speedSign == -1 ? L10n.tr("Your speed has eased off a little") : L10n.tr("Your heart works a little harder right now")
         case .notEnough: return L10n.tr("Your trends are building up")
         }
     }
@@ -355,13 +435,20 @@ public struct ProgressReport: Sendable {
         }
         func percent(_ share: Double) -> String { String(Int((abs(share) * 100).rounded())) }
 
-        if let load, load.level == .jump {
+        if let load, load.level == .jump, loadNote != nil {
+            add(.load, L10n.tr("You ran %@ %% more in the last 7 days than in a usual week, just as your plan asked. Keep the easy runs easy, so your legs can catch up.", percent(load.ratio - 1)))
+        } else if let load, load.level == .jump {
             add(.load, good: false, L10n.tr("You ran %@ %% more in the last 7 days than in a usual week. Keep the next days easy, so your legs can catch up.", percent(load.ratio - 1)))
         }
+        if let reason = coachReason { add(.coach, reason) }
         if let race = raceTimes.first(where: { $0.distance == .fiveK }), let before = race.before {
             let gain = before - race.today
             if gain >= 5 {
                 add(.raceTime, L10n.tr("You could run 5 km about %@ min faster than 8 weeks ago.", RunFormat.duration(gain)))
+            } else if gain <= -10, knowledge.hasPlan, knowledge.easyStretch != nil {
+                add(.raceTime, L10n.tr("Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. That is normal while your plan puts easy running first. Its faster sessions bring the speed back.", RunFormat.duration(-gain)))
+            } else if gain <= -10, knowledge.nextFastSession != nil {
+                add(.raceTime, good: false, L10n.tr("Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. The faster sessions in your plan are there to bring the speed back.", RunFormat.duration(-gain)))
             } else if gain <= -10 {
                 add(.raceTime, good: false, L10n.tr("Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. One faster run a week brings the speed back.", RunFormat.duration(-gain)))
             }
@@ -369,6 +456,8 @@ public struct ProgressReport: Sendable {
         if let gain = heartPaceGain, let reference = referenceHeartRate {
             if gain >= 3 {
                 add(.heart, L10n.tr("At a heart rate of %@ you now run %@ s per km faster than 8 weeks ago. Your heart does the same work for more speed.", "\(reference)", String(Int(gain.rounded()))))
+            } else if gain <= -8, knowledge.hasPlan, weeklyMeters(0..<28) >= 1.1 * weeklyMeters(28..<56), weeklyMeters(28..<56) >= 3000 {
+                add(.heart, good: false, L10n.tr("At a heart rate of %@ you run %@ s per km slower than 8 weeks ago. Your weekly distance has grown with your plan, and tired legs can do that. So can heat or a cold.", "\(reference)", String(Int((-gain).rounded()))))
             } else if gain <= -8 {
                 add(.heart, good: false, L10n.tr("At a heart rate of %@ you run %@ s per km slower than 8 weeks ago. Heat, tiredness or a cold can do that; easy days help.", "\(reference)", String(Int((-gain).rounded()))))
             }
@@ -379,18 +468,18 @@ public struct ProgressReport: Sendable {
             return (race, time, race.today / time)
         }.min { $0.2 < $1.2 }
         if let (race, time, _) = due {
-            add(.tryRecord, L10n.tr("A best time is due: your best %@ is %@, and your runs point to about %@.", race.distance.shortName, RunFormat.duration(time), RunFormat.duration(race.today)))
+            let text = L10n.tr("A best time is due: your best %@ is %@, and your runs point to about %@.", race.distance.shortName, RunFormat.duration(time), RunFormat.duration(race.today))
+            add(.tryRecord, knowledge.isHoldingBack ? text + " " + L10n.tr("Your plan is holding you back on purpose right now, so save the attempt for later.") : text)
         }
         // Four weeks against the four before.
         if let first = runs.first, now.timeIntervalSince(first.startDate) >= 53 * Self.day {
-            func weekly(_ days: Range<Double>) -> Double {
-                runs.filter { days.contains(now.timeIntervalSince($0.startDate) / Self.day) }.reduce(0) { $0 + $1.distanceMeters } / 4
-            }
-            let recent = weekly(0..<28), earlier = weekly(28..<56)
+            let recent = weeklyMeters(0..<28), earlier = weeklyMeters(28..<56)
             if earlier >= 3000 {
                 let change = recent / earlier - 1
                 if change >= 0.08 {
                     add(.distance, L10n.tr("You run %@ km a week now, %@ %% more than the month before.", RunFormat.kilometersShort(recent), percent(change)))
+                } else if change <= -0.2, knowledge.covers(since: now.addingTimeInterval(-21 * Self.day)), knowledge.isAsPlanned(meters: recent * 4, lastDays: 28) {
+                    add(.distance, L10n.tr("You run %@ km a week now, %@ %% less than the month before. That is what your plan asked for.", RunFormat.kilometersShort(recent), percent(change)))
                 } else if change <= -0.2 {
                     add(.distance, good: false, L10n.tr("You run %@ km a week now, %@ %% less than the month before.", RunFormat.kilometersShort(recent), percent(change)))
                 }

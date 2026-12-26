@@ -21,6 +21,26 @@ extension TrainingPlan {
     public func statuses(runs: [RunSummary], now: Date, calendar: Calendar = .current) -> [UUID: SessionStatus] {
         let today = calendar.startOfDay(for: now)
         let sessions = allSessions
+        let matched = Self.match(sessions, to: runs, calendar: calendar)
+
+        var result: [UUID: SessionStatus] = [:]
+        for session in sessions {
+            let day = calendar.startOfDay(for: session.date)
+            if let run = matched[session.id] {
+                result[session.id] = .done(run)
+            } else if day < today {
+                result[session.id] = .missed
+            } else if day == today {
+                result[session.id] = .today
+            } else {
+                result[session.id] = .upcoming
+            }
+        }
+        return result
+    }
+
+    /// The run each session was done with, by session.
+    static func match(_ sessions: [PlannedSession], to runs: [RunSummary], calendar: Calendar) -> [UUID: RunSummary] {
         let candidates = runs.filter { $0.distanceMeters >= Self.minimumRunMeters }.sorted { $0.startDate < $1.startDate }
         var used = Set<UUID>()
         var matched: [UUID: RunSummary] = [:]
@@ -44,21 +64,7 @@ extension TrainingPlan {
                 matched[session.id] = run
             }
         }
-
-        var result: [UUID: SessionStatus] = [:]
-        for session in sessions {
-            let day = calendar.startOfDay(for: session.date)
-            if let run = matched[session.id] {
-                result[session.id] = .done(run)
-            } else if day < today {
-                result[session.id] = .missed
-            } else if day == today {
-                result[session.id] = .today
-            } else {
-                result[session.id] = .upcoming
-            }
-        }
-        return result
+        return matched
     }
 
     /// The planned session a run was, if any.
@@ -149,7 +155,8 @@ extension PlanGenerator {
         }
 
         var assessment = FitnessAssessor.assess(runs: runs, goal: plan.goal, now: now, calendar: calendar,
-                                                duplicatesMerged: plan.assessment.duplicatesMerged ?? 0)
+                                                duplicatesMerged: plan.assessment.duplicatesMerged ?? 0,
+                                                knowledge: CoachKnowledge(plan: plan, runs: runs, now: now, calendar: calendar))
         // Keep what the coach found in the data when the plan was made.
         if !assessment.has(.data), let data = plan.assessment.findings.first(where: { $0.area == .data }) {
             assessment.findings.insert(data, at: 0)

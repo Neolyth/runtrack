@@ -20,9 +20,7 @@ struct ProgressSummaryCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(report.headline)
                         .font(.title3.bold())
-                    Text(report.verdict == .notEnough
-                        ? String(localized: "After about three months of regular runs you see here how you develop.")
-                        : String(localized: "Today compared with 8 weeks ago"))
+                    Text(subtitle)
                         .font(.subheadline)
                         .opacity(0.9)
                 }
@@ -56,7 +54,14 @@ struct ProgressSummaryCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
+    private var subtitle: String {
+        if report.isBuildingEndurance { return String(localized: "Easy running first, as your plan asks") }
+        if report.verdict == .notEnough { return String(localized: "After about three months of regular runs you see here how you develop.") }
+        return String(localized: "Today compared with 8 weeks ago")
+    }
+
     private var icon: String {
+        if report.isBuildingEndurance { return "figure.run" }
         switch report.verdict {
         case .improving: return "arrow.up.right"
         case .steady: return "arrow.right"
@@ -67,6 +72,7 @@ struct ProgressSummaryCard: View {
 
     private static func symbol(_ topic: ProgressReport.Insight.Topic) -> String {
         switch topic {
+        case .coach: return "sparkles"
         case .raceTime: return "stopwatch.fill"
         case .heart: return "heart.fill"
         case .distance: return "ruler.fill"
@@ -75,6 +81,22 @@ struct ProgressSummaryCard: View {
         case .load: return "gauge.with.needle.fill"
         case .tryRecord: return "trophy.fill"
         }
+    }
+}
+
+/// A word from the coach below a number: why it is what it is.
+struct CoachLine: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(verbatim: text)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "sparkles")
+                .foregroundStyle(Theme.climb)
+        }
+        .font(.subheadline)
     }
 }
 
@@ -316,6 +338,8 @@ struct HeartPaceSection: View {
 /// The last 7 days against a usual week.
 struct LoadCard: View {
     let load: ProgressReport.Load
+    /// Set when the plan asked for this distance.
+    var note: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -347,6 +371,7 @@ struct LoadCard: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let note { CoachLine(text: note) }
         }
         .card()
     }
@@ -539,12 +564,14 @@ extension InfoTopic {
         InfoTopic(
             id: "raceTimes",
             title: String(localized: "Race times"),
-            intro: String(localized: "What you could run in a race, worked out from your fastest run or 5 km stretch of the last 8 weeks with a well-known running formula (Jack Daniels' VDOT)."),
+            intro: String(localized: "What you could run in a race, worked out from your fastest run or 5 km stretch, usually of the last 8 weeks, with a well-known running formula (Jack Daniels' VDOT)."),
             items: [
                 Item(symbol: "stopwatch.fill", tint: Theme.blue, title: String(localized: "Today"),
                      text: String(localized: "Training runs are rarely all-out, so a little is added. If you only ran easily, you can probably do better than shown."), example: nil),
                 Item(symbol: "arrow.up.right", tint: Theme.teal, title: String(localized: "In 8 weeks"),
                      text: String(localized: "The trend of your last 12 weeks, carried on. Gains get smaller with time, so the line flattens. Without an upward trend there is no forecast."), example: nil),
+                Item(symbol: "sparkles", tint: Theme.climb, title: String(localized: "Easy weeks"),
+                     text: String(localized: "Runs your plan wants easy or long say nothing about your speed. If you only ran those, your best earlier run keeps counting for up to half a year, until you run hard again."), example: nil),
                 Item(symbol: "arrow.left.and.right", tint: Theme.climb, title: String(localized: "Longer races"),
                      text: String(localized: "They appear once your long runs can carry them: 10 km from a 5 km run, the half marathon from 10 km, the marathon from 20 km."), example: nil),
             ],

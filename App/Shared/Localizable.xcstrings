@@ -6613,16 +6613,6 @@
         }
       }
     },
-    "What you could run in a race, worked out from your fastest run or 5 km stretch of the last 8 weeks with a well-known running formula (Jack Daniels' VDOT).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was du im Wettkampf laufen könntest, berechnet aus deinem schnellsten Lauf oder 5-km-Abschnitt der letzten 8 Wochen mit einer bekannten Laufformel (VDOT von Jack Daniels)."
-          }
-        }
-      }
-    },
     "What your recent runs predict for the race distance now. Training should bring it down.": {
       "localizations": {
         "de": {
@@ -8009,6 +7999,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dein eigener Name (sehen deine Freunde)"
+          }
+        }
+      }
+    },
+    "What you could run in a race, worked out from your fastest run or 5 km stretch, usually of the last 8 weeks, with a well-known running formula (Jack Daniels' VDOT).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du im Wettkampf laufen könntest, berechnet aus deinem schnellsten Lauf oder 5-km-Abschnitt (meist der letzten 8 Wochen) mit einer bekannten Laufformel (VDOT von Jack Daniels)."
+          }
+        }
+      }
+    },
+    "Easy running first, as your plan asks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erst locker laufen, so will es dein Plan"
+          }
+        }
+      }
+    },
+    "Easy weeks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lockere Wochen"
+          }
+        }
+      }
+    },
+    "Runs your plan wants easy or long say nothing about your speed. If you only ran those, your best earlier run keeps counting for up to half a year, until you run hard again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läufe, die laut Plan locker oder lang sein sollen, sagen nichts über dein Tempo. Bist du nur solche gelaufen, zählt dein bester früherer Lauf bis zu ein halbes Jahr weiter, bis du wieder hart läufst."
           }
         }
       }

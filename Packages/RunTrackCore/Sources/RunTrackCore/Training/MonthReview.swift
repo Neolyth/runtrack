@@ -33,6 +33,10 @@ public struct MonthRecap: Codable, Equatable, Sendable, Identifiable {
     /// Plan sessions done and planned in the month, when there was a plan.
     public var planDone: Int?
     public var planPlanned: Int?
+    /// Runs of the month the plan wanted easy or long.
+    public var planEasy: Int?
+    /// The distance was about what the plan asked for, over the whole month.
+    public var asPlanned: Bool?
     /// The coach's review, written once the month is over.
     public var coachText: String?
 
@@ -109,13 +113,21 @@ public enum MonthReview {
         let favorite = weekdays.max { $0.value == $1.value ? $0.key > $1.key : $0.value < $1.value }
             .flatMap { $0.value >= 2 ? $0.key : nil }
 
-        var planDone: Int?, planPlanned: Int?
+        var planDone: Int?, planPlanned: Int?, planEasy: Int?, asPlanned: Bool?
         if let plan {
             let planned = plan.allSessions.filter { interval.contains($0.date) && $0.date < now }
             if !planned.isEmpty {
                 let statuses = plan.statuses(runs: runs, now: now, calendar: calendar)
                 planPlanned = planned.count
                 planDone = planned.filter { statuses[$0.id]?.run != nil }.count
+            }
+            // Earlier plans count here too.
+            let end = min(now, interval.end)
+            let knowledge = CoachKnowledge(plan: plan, runs: runs.filter { $0.startDate < end }, now: end, calendar: calendar)
+            let easy = knowledge.plannedRuns(from: interval.start, to: end).easy
+            if easy > 0 { planEasy = easy }
+            if knowledge.covers(since: interval.start.addingTimeInterval(3 * 86_400)) {
+                asPlanned = knowledge.isAsPlanned(meters: inMonth.reduce(0) { $0 + $1.distanceMeters }, lastDays: end.timeIntervalSince(interval.start) / 86_400)
             }
         }
 
@@ -141,7 +153,9 @@ public enum MonthReview {
             previousRuns: previous.count,
             records: records,
             planDone: planDone,
-            planPlanned: planPlanned
+            planPlanned: planPlanned,
+            planEasy: planEasy,
+            asPlanned: asPlanned
         )
     }
 
@@ -159,6 +173,8 @@ public enum MonthReview {
         if let climb = recap.climbMeters { lines.append("- Climbed \(Int(climb)) m") }
         if !recap.records.isEmpty { lines.append("- Records and medals: " + recap.records.joined(separator: "; ")) }
         if let done = recap.planDone, let planned = recap.planPlanned { lines.append("- Plan sessions done: \(done) of \(planned)") }
+        if let easy = recap.planEasy { lines.append("- The plan asked for \(easy) of these runs to be easy or long, so their slower pace was intended") }
+        if recap.asPlanned == true { lines.append("- The month's distance is about what the plan asked for, also where it is less or more than the month before") }
         lines.append("""
         In about 150 words, in plain friendly sentences: what went well, what to watch (load jumps, consistency, easy runs too fast), \
         and one or two concrete focuses for this month that fit my plan. No headings or lists.
@@ -172,7 +188,9 @@ public enum MonthReview {
         parts.append(L10n.tr("%@: %@ runs and %@ km on %@ days.", recap.monthName, "\(recap.runs)",
                              String(format: "%.1f", locale: Locale.current, recap.kilometers), "\(recap.activeDays)"))
         if let change = recap.changePercent {
-            if change >= 25 {
+            if change < 0, recap.asPlanned == true {
+                parts.append(L10n.tr("%@%% less than the month before, as your plan asked.", "\(-change)"))
+            } else if change >= 25 {
                 parts.append(L10n.tr("That is %@%% more than the month before. A big jump: keep easy runs truly easy so your body keeps up.", "\(change)"))
             } else if change >= 0 {
                 parts.append(L10n.tr("Up %@%% on the month before: steady growth.", "\(change)"))

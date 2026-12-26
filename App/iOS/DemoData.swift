@@ -11,8 +11,33 @@ enum AppMode {
 }
 
 enum DemoData {
+    /// The Progress tab for a runner whose plan has them on easy runs after a faster summer.
+    static var showsEasyPlan: Bool { AppMode.screen == "progress-coach" || AppMode.screen == "progress-coach-pace" }
+    private static let easyPlanDays = 37
+
+    /// Fast runs until the plan started, then every planned session at an easy pace.
+    private static func easyPlanRuns(now: Date, plan: TrainingPlan?) -> [RunSummary] {
+        let calendar = Calendar.current
+        var runs: [RunSummary] = []
+        func add(_ day: Date, km: Double, pace: Double, heart: Double) {
+            guard let start = calendar.date(bySettingHour: 7, minute: 20, second: 0, of: day), start <= now else { return }
+            let wobble = sin(Double(runs.count) * 1.7)
+            runs.append(RunSummary(id: UUID(uuidString: String(format: "00000000-0000-0000-0001-%012d", runs.count)) ?? UUID(), startDate: start,
+                                   duration: km * (pace + wobble * 4), distanceMeters: km * 1000, averageHeartRate: heart + wobble * 2,
+                                   activeEnergyKilocalories: km * 67, sourceName: "Apple Watch"))
+        }
+        for week in 0..<24 {
+            for (day, km, pace, heart) in [(1, 6.0, week < 4 ? 338.0 : 305.0, week < 4 ? 152.0 : 168.0), (3, 8.0, 335.0, 154.0), (5, 11.0, 345.0, 152.0)] {
+                if let date = calendar.date(byAdding: .day, value: -(easyPlanDays + week * 7 + day), to: now) { add(date, km: km, pace: pace, heart: heart) }
+            }
+        }
+        for session in plan?.allSessions ?? [] where session.date <= now { add(session.date, km: session.distanceKm, pace: 382, heart: 138) }
+        return runs.sorted { $0.startDate > $1.startDate }
+    }
+
     /// About four months of runs: three a week, slowly getting longer and faster.
     static func runs(now: Date) -> [RunSummary] {
+        if showsEasyPlan { return easyPlanRuns(now: now, plan: plan(now: now)) }
         let calendar = Calendar.current
         var runs: [RunSummary] = []
         var index = 0
@@ -49,8 +74,8 @@ enum DemoData {
     /// A half-marathon plan started nine days ago, already adapted once.
     static func plan(now: Date) -> TrainingPlan {
         let calendar = Calendar.current
-        let history = runs(now: now)
-        let start = calendar.date(byAdding: .day, value: -9, to: now) ?? now
+        let history = showsEasyPlan ? easyPlanRuns(now: now, plan: nil) : runs(now: now)
+        let start = calendar.date(byAdding: .day, value: showsEasyPlan ? -easyPlanDays : -9, to: now) ?? now
         // A Sunday about 22 weeks away.
         var race = calendar.date(byAdding: .weekOfYear, value: 22, to: now) ?? now
         while calendar.component(.weekday, from: race) != 1 {
@@ -63,6 +88,7 @@ enum DemoData {
         ])
         var plan = PlanGenerator.makePlan(goal: goal, runs: history.filter { $0.startDate < start }, now: start,
                                           duplicatesMerged: 6, calibration: calibration)
+        if showsEasyPlan { return plan }
         plan = PlanGenerator.adapt(plan, runs: history, now: now)
         if let last = history.first {
             plan.lastRunFeedback = RunFeedback(runID: last.id, date: now.addingTimeInterval(-3600), text: String(localized: """

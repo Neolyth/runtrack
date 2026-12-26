@@ -35,6 +35,9 @@ public enum Coach {
     - Plain text only: no markdown headings, no tables, no bold. Short paragraphs; a few "- " bullets are fine.
     - Keep to what is asked and keep it short (the runner reads this on a phone).
     - Explain the why behind sessions in simple words. Most runners are not experts.
+    - Judge every run against what the plan asked for on that day. Runs planned as easy or long are meant to be slow: \
+    a slower average pace in a phase of easy running is the plan working, never a sign of lost fitness. Only a race or a \
+    hard run without a pace limit says something about speed.
     - Stay within safe training practice: gradual increases, easy days easy, rest when sick or injured. For pain, \
     injury or medical questions, advise seeing a doctor or physiotherapist rather than diagnosing.
     - Fueling: runs under an hour need nothing on the way. Longer runs: a gel or a few gulps of sports drink at \
@@ -111,12 +114,19 @@ public enum Coach {
             lines.append("Adjustments the app made:")
             for note in plan.adjustments.suffix(4) { lines.append("- \(day(note.date)): \(note.text)") }
         }
+        let knowledge = CoachKnowledge(plan: plan, runs: runs, now: now, calendar: calendar)
+        if let stretch = knowledge.easyStretch {
+            lines.append("")
+            lines.append("Of the \(stretch.all) planned runs done in the last 4 weeks, \(stretch.easy) were meant to be easy or long, so slower paces are intended." +
+                         (knowledge.nextFastSession.map { " Next faster session: \($0.title) on \(day($0.date))." } ?? ""))
+        }
         let recent = runs.filter { $0.startDate <= now }.sorted { $0.startDate > $1.startDate }.prefix(10)
         if !recent.isEmpty {
             lines.append("")
             lines.append("Last \(recent.count) runs:")
             for run in recent {
-                lines.append("- \(day(run.startDate)): \(RunFormat.kilometersShort(run.distanceMeters)) km in \(RunFormat.duration(run.duration)), \(RunFormat.pace(run.pace)) /km" + (run.averageHeartRate.map { ", avg HR \(Int($0))" } ?? ""))
+                lines.append("- \(day(run.startDate)): \(RunFormat.kilometersShort(run.distanceMeters)) km in \(RunFormat.duration(run.duration)), \(RunFormat.pace(run.pace)) /km" + (run.averageHeartRate.map { ", avg HR \(Int($0))" } ?? "")
+                             + " [" + (knowledge.session(for: run.id).map { "planned: \($0.title)" } ?? "not planned") + "]")
             }
         }
         return lines.joined(separator: "\n")

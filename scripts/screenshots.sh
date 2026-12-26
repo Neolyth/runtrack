@@ -98,6 +98,8 @@ shot 6-progress-2 8 progress-2
 shot 6-progress-3 8 progress-3
 shot 6-progress-4 8 progress-4
 shot 6-progress-5 8 progress-5
+shot 6-progress-coach 8 progress-coach
+shot 6-progress-coach-pace 8 progress-coach-pace
 shot 7-settings 5 settings
 shot 10-routes 6 routes
 shot 14-route-start 8 route-start
@@ -137,6 +139,7 @@ shot de-10-intervals 8 intervals
 shot de-11-replay 16 replay
 shot de-13-progress 8 progress
 shot de-13-progress-2 8 progress-2
+shot de-13-progress-coach 8 progress-coach
 LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
