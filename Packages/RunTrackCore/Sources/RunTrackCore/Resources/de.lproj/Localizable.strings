@@ -214,6 +214,7 @@
 "10 seconds." = "Noch 10 Sekunden.";
 "A bit fast: %@ per kilometer. Ease off to about %@." = "Etwas zu schnell: %1$@ pro Kilometer. Geh runter auf etwa %2$@.";
 "A bit slow: %@ per kilometer. Pick it up to about %@." = "Etwas zu langsam: %1$@ pro Kilometer. Zieh an auf etwa %2$@.";
+"Well below the plan: %@ per kilometer. Speed up a little, to about %@." = "Deutlich langsamer als geplant: %1$@ pro Kilometer. Lauf etwas schneller, etwa %2$@.";
 "Good, that's the pace." = "Gut, genau das Tempo.";
 "Heart rate %@, above your easy limit of %@. Slow down a little." = "Puls %1$@, über deiner lockeren Grenze von %2$@. Etwas langsamer.";
 "Heart rate %@, above your threshold zone. Ease off a little." = "Puls %@, über deinem Schwellenbereich. Etwas Tempo raus.";
