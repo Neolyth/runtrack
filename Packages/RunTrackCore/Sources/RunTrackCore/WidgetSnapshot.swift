@@ -28,6 +28,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public struct WeekGoal: Codable, Equatable, Sendable {
         public var weekStart: Date
         public var km: Double
+        /// Every planned session is done. Optional, so a snapshot saved by an older version still loads.
+        public var isComplete: Bool?
     }
 
     /// The runs of the current week, newest first.
@@ -68,7 +70,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             .map { Session(date: $0.date, kind: $0.kind, title: $0.title, distanceKm: $0.distanceKm) }
         weekGoals = (plan?.weeks ?? [])
             .filter { $0.startDate >= (week?.start ?? today) && $0.startDate < horizon }
-            .map { WeekGoal(weekStart: $0.startDate, km: $0.plannedKm.rounded()) }
+            .map { WeekGoal(weekStart: $0.startDate, km: $0.plannedKm,
+                            isComplete: plan?.isComplete($0, runs: runs, now: now, calendar: calendar)) }
         raceTitle = plan?.goal.title
         raceDate = plan?.goal.raceDate
     }
@@ -94,11 +97,13 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         if let raceDate, raceDate >= today {
             daysToRace = calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: raceDate)).day
         }
+        let weekGoal = weekGoals.first { calendar.isDate($0.weekStart, inSameDayAs: week?.start ?? now) }
         return WidgetDay(
             meters: runs.reduce(0) { $0 + $1.meters },
             seconds: runs.reduce(0) { $0 + $1.seconds },
             runCount: runs.count,
-            goalKm: weekGoals.first { calendar.isDate($0.weekStart, inSameDayAs: week?.start ?? now) }?.km ?? goalKm,
+            goalKm: weekGoal?.km ?? goalKm,
+            isPlanDone: weekGoal?.isComplete ?? false,
             dayMeters: days,
             todayIndex: calendar.dateComponents([.day], from: week?.start ?? today, to: today).day ?? 0,
             streak: isStreakAlive ? streak : 0,
@@ -133,6 +138,8 @@ public struct WidgetDay: Equatable, Sendable {
     public var seconds: Double
     public var runCount: Int
     public var goalKm: Double
+    /// Every planned run of the week is done, even if the distance is a little below the goal.
+    public var isPlanDone = false
     /// Meters per day of the week, first weekday first.
     public var dayMeters: [Double]
     public var todayIndex: Int
@@ -142,10 +149,10 @@ public struct WidgetDay: Equatable, Sendable {
     public var daysToRace: Int?
     public var raceTitle: String?
 
-    /// Share of the weekly goal, 0 to 1.
-    public var progress: Double { goalKm > 0 ? min(1, max(0, meters / (goalKm * 1000))) : 0 }
-    public var hasReachedGoal: Bool { goalKm > 0 && meters >= goalKm * 1000 }
-    public var metersToGo: Double { max(0, goalKm * 1000 - meters) }
+    /// Share of the weekly goal, 0 to 1. A finished plan week is full.
+    public var progress: Double { isPlanDone ? 1 : goalKm > 0 ? min(1, max(0, meters / (goalKm * 1000))) : 0 }
+    public var hasReachedGoal: Bool { isPlanDone || (goalKm > 0 && meters >= goalKm * 1000) }
+    public var metersToGo: Double { isPlanDone ? 0 : max(0, goalKm * 1000 - meters) }
 }
 
 extension WidgetDay {

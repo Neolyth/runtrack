@@ -70,6 +70,19 @@ extension TrainingPlan {
         return runs.filter { interval.contains($0.startDate) }.reduce(0) { $0 + $1.distanceMeters } / 1000
     }
 
+    /// Every planned session of the week was run, and the distance is about what was planned.
+    /// The planned kilometers of sessions with timed parts are an estimate, so a runner who did
+    /// everything can end up a little below them. The share is the one the weekly check calls "on track".
+    public func isComplete(_ week: PlanWeek, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> Bool {
+        guard !week.sessions.isEmpty else { return false }
+        let statuses = statuses(runs: runs, now: now, calendar: calendar)
+        return week.sessions.allSatisfy { statuses[$0.id]?.run != nil }
+            && kilometersRun(in: week, runs: runs, calendar: calendar) >= week.plannedKm * Self.onTrackShare
+    }
+
+    /// Share of the planned kilometers from which a week counts as run as planned.
+    static let onTrackShare = 0.85
+
     /// Whole weeks until race day.
     public func weeksToGo(from now: Date, calendar: Calendar = .current) -> Int {
         max(0, calendar.dateComponents([.weekOfYear], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: goal.raceDate)).weekOfYear ?? 0)
@@ -112,7 +125,7 @@ extension PlanGenerator {
         let doneText = L10n.tr("%@ of %@ km, %@ of %@ sessions", String(format: "%.0f", done), String(format: "%.0f", planned), "\(doneSessions)", "\(previous.sessions.count)")
         var notes: [String] = []
 
-        if compliance >= 0.85 {
+        if compliance >= TrainingPlan.onTrackShare {
             if !longDone {
                 rampLong = false
                 notes.append(L10n.tr("Week %@: %@, but no long run. This week's long run stays the same length instead of growing.", "\(previous.number)", "\(doneText)"))

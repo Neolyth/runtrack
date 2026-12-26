@@ -62,7 +62,7 @@ final class WidgetSnapshotTests: XCTestCase {
 
         let snapshot = WidgetSnapshot(runs: [], plan: plan, weeklyGoalKm: 20, now: now, calendar: calendar)
         let day = snapshot.day(now, calendar: calendar)
-        XCTAssertEqual(day.goalKm, week.plannedKm.rounded())
+        XCTAssertEqual(day.goalKm, week.plannedKm)
         XCTAssertEqual(day.next?.date, first.date)
         XCTAssertEqual(day.next?.title, first.title)
         XCTAssertEqual(day.daysToRace, plan.daysToGo(from: now, calendar: calendar))
@@ -74,8 +74,51 @@ final class WidgetSnapshotTests: XCTestCase {
         // Next week has its own goal, and yesterday's session is no longer next.
         let later = date(2026, 12, 29)
         let next = snapshot.day(later, calendar: calendar)
-        XCTAssertEqual(next.goalKm, plan.week(containing: later, calendar: calendar)?.plannedKm.rounded())
+        XCTAssertEqual(next.goalKm, plan.week(containing: later, calendar: calendar)?.plannedKm)
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(next.next).date, calendar.startOfDay(for: later))
+    }
+
+    /// Three planned runs of 16.5 km together, all done, with 16.2 km on the watch.
+    func testWeekIsCompleteOnceEveryPlannedRunIsDone() throws {
+        let goal = TrainingGoal(distance: .half, raceDate: date(2027, 5, 16), runsPerWeek: 3, longRunWeekday: 7)
+        var plan = PlanGenerator.makePlan(goal: goal, runs: [], now: date(2026, 12, 14), calendar: calendar)
+        let w = try XCTUnwrap(plan.weeks.firstIndex { calendar.isDate($0.startDate, inSameDayAs: date(2026, 12, 21)) })
+        let days = [date(2026, 12, 22), date(2026, 12, 24), date(2026, 12, 26)]
+        plan.weeks[w].sessions = zip(days, [6, 3.5, 7]).map { day, km in
+            PlannedSession(date: calendar.startOfDay(for: day), kind: .easy, title: "Run", summary: "", purpose: "", distanceKm: km, steps: [])
+        }
+        let saturday = date(2026, 12, 26, hour: 12)
+        func day(_ kms: [Double]) -> WidgetDay {
+            WidgetSnapshot(runs: zip(days, kms).map { run($0, km: $1) }, plan: plan, weeklyGoalKm: 20, now: saturday, calendar: calendar)
+                .day(saturday, calendar: calendar)
+        }
+
+        let done = day([5.5, 3.7, 7])
+        XCTAssertEqual(done.goalKm, 16.5)
+        XCTAssertTrue(done.isPlanDone)
+        XCTAssertTrue(done.hasReachedGoal)
+        XCTAssertEqual(done.progress, 1)
+        XCTAssertEqual(done.metersToGo, 0)
+
+        let oneLeft = day([6, 3.5])
+        XCTAssertFalse(oneLeft.hasReachedGoal, "The long run is still to come")
+        XCTAssertEqual(oneLeft.metersToGo, 7000, accuracy: 0.1)
+
+        XCTAssertFalse(day([5.5, 3.7, 2]).hasReachedGoal, "Cutting the long run short does not finish the week")
+
+        plan.weeks[w].sessions = []
+        XCTAssertFalse(day([]).isPlanDone, "A week without sessions has nothing to finish")
+    }
+
+    func testSnapshotFromAnOlderVersionStillLoads() {
+        let json = #"{"goalKm":20,"sessions":[],"streak":0,"weekGoals":[{"km":17,"weekStart":0}],"weekRuns":[]}"#
+        XCTAssertEqual(WidgetSnapshot.decode(Data(json.utf8))?.weekGoals.first?.km, 17)
+    }
+
+    func testGoalKilometers() {
+        XCTAssertEqual(RunFormat.goalKilometers(20), "20")
+        XCTAssertEqual(RunFormat.goalKilometers(16.96), "17")
+        XCTAssertEqual(RunFormat.goalKilometers(16.5).filter(\.isNumber), "165")
     }
 
     func testZeroGoalAndSavedCopy() {

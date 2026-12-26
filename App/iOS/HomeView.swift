@@ -28,7 +28,7 @@ struct HomeView: View {
                         }
                     }
                     NewRecordsCard(records: records.book(for: health.runs).recentRecords(since: Date().addingTimeInterval(-3 * 86_400)))
-                    WeekCard(runs: health.runs, goalKm: plans.plan?.week(containing: Date())?.plannedKm.rounded() ?? weeklyGoalKm)
+                    weekCard
                     startButton
                     if plans.plan == nil {
                         Button(action: openPlan) {
@@ -70,6 +70,13 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await health.reloadRuns() }
         }
+    }
+
+    private var weekCard: some View {
+        let now = Date()
+        let week = plans.plan?.week(containing: now)
+        let isPlanDone = week.flatMap { plans.plan?.isComplete($0, runs: health.runs, now: now) } ?? false
+        return WeekCard(runs: health.runs, goalKm: week?.plannedKm ?? weeklyGoalKm, isPlanDone: isPlanDone)
     }
 
     private var header: some View {
@@ -194,12 +201,14 @@ struct TodayCard: View {
 struct WeekCard: View {
     let runs: [RunSummary]
     let goalKm: Double
+    /// Every planned run of the week is done, even if the distance is a little below the goal.
+    var isPlanDone = false
 
     var body: some View {
         let now = Date()
         let week = RunStats.weeklyTotals(for: runs, weeks: 1, endingAt: now).first
         let distance = week?.distanceMeters ?? 0
-        let progress = goalKm > 0 ? distance / (goalKm * 1000) : 0
+        let progress = isPlanDone ? 1 : goalKm > 0 ? distance / (goalKm * 1000) : 0
         let streak = RunStats.weekStreak(for: runs, endingAt: now)
         let days = RunStats.dailyDistances(for: runs, weekOf: now)
 
@@ -216,7 +225,7 @@ struct WeekCard: View {
                         Text(RunFormat.kilometersShort(distance))
                             .font(.system(size: 30, weight: .bold, design: .rounded))
                             .monospacedDigit()
-                        Text("of \(Int(goalKm)) km")
+                        Text("of \(RunFormat.goalKilometers(goalKm)) km")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -227,7 +236,7 @@ struct WeekCard: View {
                     Text("This week")
                         .font(.headline)
                     if progress >= 1 {
-                        Label("Goal reached", systemImage: "checkmark.seal.fill")
+                        Label(isPlanDone ? String(localized: "All runs done") : String(localized: "Goal reached"), systemImage: "checkmark.seal.fill")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Theme.teal)
                     } else {
