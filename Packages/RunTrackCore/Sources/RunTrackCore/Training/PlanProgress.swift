@@ -106,9 +106,10 @@ extension PlanGenerator {
     /// Once a week, looks at what was actually run last week and reshapes the rest of the
     /// plan: hold the load after a light week, ease back after a missed one, and update
     /// paces when the runs show more speed. Sessions already in the past stay as they were.
-    public static func adapt(_ plan: TrainingPlan, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> TrainingPlan {
+    public static func adapt(_ plan: TrainingPlan, notes: [CoachNote] = [], runs: [RunSummary], now: Date, calendar: Calendar = .current) -> TrainingPlan {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return plan }
         if let last = plan.lastAdaptedWeek, last >= thisWeek { return plan }
+        let knowledge = CoachKnowledge(plan: plan, notes: notes, runs: runs, now: now, calendar: calendar)
         var plan = plan
         plan.lastAdaptedWeek = thisWeek
         guard let current = plan.weeks.firstIndex(where: { calendar.isDate($0.startDate, inSameDayAs: thisWeek) }), current > 0 else { return plan }
@@ -132,31 +133,36 @@ extension PlanGenerator {
         let levelLong = levelWeek.sessions.first { $0.kind == .long }?.distanceKm ?? 5
         var rampKm = true, rampLong = true
         let doneText = L10n.tr("%@ of %@ km, %@ of %@ sessions", String(format: "%.0f", done), String(format: "%.0f", planned), "\(doneSessions)", "\(previous.sessions.count)")
-        var notes: [String] = []
+        var texts: [String] = []
 
         if compliance >= TrainingPlan.onTrackShare {
             if !longDone {
                 rampLong = false
-                notes.append(L10n.tr("Week %@: %@, but no long run. This week's long run stays the same length instead of growing.", "\(previous.number)", "\(doneText)"))
+                texts.append(L10n.tr("Week %@: %@, but no long run. This week's long run stays the same length instead of growing.", "\(previous.number)", "\(doneText)"))
             } else if compliance > 1.3 {
-                notes.append(L10n.tr("Week %@: %@. More than planned, nice! The plan still builds gradually to keep injuries away.", "\(previous.number)", "\(doneText)"))
+                texts.append(L10n.tr("Week %@: %@. More than planned, nice! The plan still builds gradually to keep injuries away.", "\(previous.number)", "\(doneText)"))
             } else {
-                notes.append(L10n.tr("Week %@: %@. On track, so the plan builds as intended.", "\(previous.number)", "\(doneText)"))
+                texts.append(L10n.tr("Week %@: %@. On track, so the plan builds as intended.", "\(previous.number)", "\(doneText)"))
             }
         } else if compliance >= 0.55 {
             rampKm = false
             rampLong = longDone
-            notes.append(L10n.tr("Week %@: %@. This week repeats the same load instead of building, so nothing gets rushed.", "\(previous.number)", "\(doneText)"))
+            texts.append(L10n.tr("Week %@: %@. This week repeats the same load instead of building, so nothing gets rushed.", "\(previous.number)", "\(doneText)"))
         } else {
             rampKm = false
             rampLong = false
             levelKm *= 0.8
-            notes.append(L10n.tr("Week %@ was light (%@). This week eases back in at about 80%% before building again.", "\(previous.number)", "\(doneText)"))
+            texts.append(L10n.tr("Week %@ was light (%@). This week eases back in at about 80%% before building again.", "\(previous.number)", "\(doneText)"))
+        }
+
+        // The runner told the coach why the week was light.
+        if compliance < TrainingPlan.onTrackShare, let reason = knowledge.reason(from: previous.startDate, to: thisWeek.addingTimeInterval(-1)) {
+            texts[texts.count - 1] += " " + reason
         }
 
         var assessment = FitnessAssessor.assess(runs: runs, goal: plan.goal, now: now, calendar: calendar,
                                                 duplicatesMerged: plan.assessment.duplicatesMerged ?? 0,
-                                                knowledge: CoachKnowledge(plan: plan, runs: runs, now: now, calendar: calendar))
+                                                knowledge: knowledge)
         // Keep what the coach found in the data when the plan was made.
         if !assessment.has(.data), let data = plan.assessment.findings.first(where: { $0.area == .data }) {
             assessment.findings.insert(data, at: 0)
@@ -164,10 +170,10 @@ extension PlanGenerator {
         if let newVDOT = assessment.vdot {
             if newVDOT >= plan.paces.vdot + 0.5 {
                 plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)
-                notes.append(L10n.tr("Your recent runs show more speed, so session paces are a little quicker from now on (easy %@ /km).", "\(plan.paces.easy.formatted)"))
+                texts.append(L10n.tr("Your recent runs show more speed, so session paces are a little quicker from now on (easy %@ /km).", "\(plan.paces.easy.formatted)"))
             } else if newVDOT <= plan.paces.vdot - 2 && compliance < 0.55 {
                 plan.paces = TrainingPaces(vdot: newVDOT, raceMeters: plan.goal.distance.meters, targetTime: plan.goal.targetTime)
-                notes.append(L10n.tr("Paces are eased a little to match how your recent runs went."))
+                texts.append(L10n.tr("Paces are eased a little to match how your recent runs went."))
             }
         }
         plan.assessment = assessment
@@ -190,7 +196,7 @@ extension PlanGenerator {
         rebuilt = keepMoves(from: previousSessions, skipped: plan.skippedDays ?? [], in: rebuilt, from: today, calendar: calendar)
         plan.skippedDays = plan.skippedDays?.filter { $0 >= today }
         plan.weeks = Array(plan.weeks[..<current]) + rebuilt
-        plan.adjustments.append(contentsOf: notes.map { PlanAdjustment(date: now, text: $0) })
+        plan.adjustments.append(contentsOf: texts.map { PlanAdjustment(date: now, text: $0) })
         return plan
     }
 

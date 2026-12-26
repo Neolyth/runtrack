@@ -64,9 +64,11 @@ extension PlanGenerator {
 
     /// Moves a missed key session (tempo, intervals and so on) of this week onto a later
     /// easy day of the same week, in place of that easy run. Long runs are not squeezed in;
-    /// the weekly check takes care of them.
-    public static func rescheduleMissed(_ plan: TrainingPlan, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> (plan: TrainingPlan, notes: [String]) {
+    /// the weekly check takes care of them. `known` is what the runner told the coach.
+    public static func rescheduleMissed(_ plan: TrainingPlan, notes known: [CoachNote] = [], runs: [RunSummary], now: Date, calendar: Calendar = .current) -> (plan: TrainingPlan, notes: [String]) {
         guard let w = plan.weeks.firstIndex(where: { calendar.isDate($0.startDate, inSameDayAs: calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now) }) else { return (plan, []) }
+        // Nothing hard is squeezed in while the runner is ill or hurt.
+        if CoachKnowledge(weeks: [], notes: known, runs: [], now: now, calendar: calendar).wasUnwell(at: now) { return (plan, []) }
         var plan = plan
         let statuses = plan.statuses(runs: runs, now: now, calendar: calendar)
         let tomorrow = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)

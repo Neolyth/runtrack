@@ -7,8 +7,11 @@ public struct CoachMessage: Codable, Equatable, Sendable, Identifiable {
     public var role: Role
     public var text: String
     public var date: Date
+    /// What the coach noted with this answer. Optional, so chats saved before still load.
+    public var noted: [String]?
 
-    public init(id: UUID = UUID(), role: Role, text: String, date: Date = Date()) {
+    public init(id: UUID = UUID(), role: Role, text: String, date: Date = Date(), noted: [String]? = nil) {
+        self.noted = noted
         self.id = id
         self.role = role
         self.text = text
@@ -38,6 +41,8 @@ public enum Coach {
     - Judge every run against what the plan asked for on that day. Runs planned as easy or long are meant to be slow: \
     a slower average pace in a phase of easy running is the plan working, never a sign of lost fitness. Only a race or a \
     hard run without a pace limit says something about speed.
+    - The context lists what the runner told you before, with dates. Use it as the reason for slow, short or missing \
+    runs in that time, and when you suggest anything. Do not ask again for what is there, and do not invent reasons that are not.
     - Stay within safe training practice: gradual increases, easy days easy, rest when sick or injured. For pain, \
     injury or medical questions, advise seeing a doctor or physiotherapist rather than diagnosing.
     - Fueling: runs under an hour need nothing on the way. Longer runs: a gel or a few gulps of sports drink at \
@@ -48,7 +53,14 @@ public enum Coach {
     """
 
     /// The facts the coach works from, as compact text.
-    public static func context(plan: TrainingPlan, runs: [RunSummary], now: Date, calendar: Calendar = .current) -> String {
+    public static func context(plan: TrainingPlan?, notes: [CoachNote] = [], runs: [RunSummary], now: Date, calendar: Calendar = .current) -> String {
+        guard let plan else {
+            let today = DateFormatter()
+            today.timeZone = calendar.timeZone
+            today.locale = Locale(identifier: "en_US_POSIX")
+            today.dateFormat = "EEE d MMM yyyy"
+            return (["Today: \(today.string(from: now))", "The runner has no training plan right now."] + memoryLines(notes, calendar: calendar)).joined(separator: "\n")
+        }
         let a = plan.assessment
         let goal = plan.goal
         let day = { (date: Date) -> String in
@@ -77,6 +89,7 @@ public enum Coach {
         for finding in a.findings {
             lines.append("- \(finding.kind == .strength ? "Strength" : "Work on"): \(finding.title). \(finding.detail)")
         }
+        lines += memoryLines(notes, calendar: calendar)
         let p = plan.paces
         lines.append("")
         lines.append("Paces (min/km): easy \(p.easy.formatted), long \(p.long.formatted), marathon \(p.marathon.formatted), threshold \(p.threshold.formatted), interval \(p.interval.formatted), race \(p.race.formatted)")
@@ -114,7 +127,7 @@ public enum Coach {
             lines.append("Adjustments the app made:")
             for note in plan.adjustments.suffix(4) { lines.append("- \(day(note.date)): \(note.text)") }
         }
-        let knowledge = CoachKnowledge(plan: plan, runs: runs, now: now, calendar: calendar)
+        let knowledge = CoachKnowledge(plan: plan, notes: notes, runs: runs, now: now, calendar: calendar)
         if let stretch = knowledge.easyStretch {
             lines.append("")
             lines.append("Of the \(stretch.all) planned runs done in the last 4 weeks, \(stretch.easy) were meant to be easy or long, so slower paces are intended." +
@@ -205,7 +218,7 @@ public enum Coach {
     /// Every run of the last 12 weeks with its app and times, and the copies already merged,
     /// so the coach can spot what the numbers alone hide.
     public static func dataContext(runs: [RunSummary], duplicates: [DuplicateGroup], goal: TrainingGoal,
-                                   assessment: FitnessAssessment, now: Date, calendar: Calendar = .current) -> String {
+                                   assessment: FitnessAssessment, notes: [CoachNote] = [], now: Date, calendar: Calendar = .current) -> String {
         let f = DateFormatter()
         f.calendar = calendar
         f.timeZone = calendar.timeZone
@@ -218,6 +231,7 @@ public enum Coach {
             lines.append("Runner's recent race: \(RunFormat.kilometersShort(meters)) km in \(RunFormat.duration(seconds)).")
         }
         lines.append("App's numbers: \(f1(assessment.weeklyKmLast4)) km/week (last 4 weeks), longest run \(f1(assessment.longestRunKm)) km (last 8 weeks), VDOT \(assessment.vdot.map(f1) ?? "unknown").")
+        lines += memoryLines(notes, calendar: calendar)
         lines.append("")
         lines.append("Runs in Apple Health, last 12 weeks, after merging duplicates (start, km, moving time, pace, avg HR, app):")
         for run in recent {

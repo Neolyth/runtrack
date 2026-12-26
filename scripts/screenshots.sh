@@ -109,6 +109,7 @@ shot 13-run-route 12 run-route
 shot 14-plan 8 plan
 shot 15-session 8 session
 shot 16-coach 6 coach
+shot 16-coach-memory 6 coach-memory
 shot 17-goal 8 goal
 shot 18-plan-intro 5 plan-empty
 shot 20-friends 8 friends
@@ -133,6 +134,7 @@ shot de-12-route-plan 10 route-plan
 shot de-5-plan 8 plan
 shot de-6-session 8 session
 shot de-7-coach 6 coach
+shot de-7-coach-memory 6 coach-memory
 shot de-8-goal 8 goal
 shot de-9-friends 8 friends
 shot de-10-intervals 8 intervals

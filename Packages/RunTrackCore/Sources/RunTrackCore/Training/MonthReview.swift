@@ -37,6 +37,8 @@ public struct MonthRecap: Codable, Equatable, Sendable, Identifiable {
     public var planEasy: Int?
     /// The distance was about what the plan asked for, over the whole month.
     public var asPlanned: Bool?
+    /// What the runner told the coach about the month, such as a cold, as a sentence.
+    public var reason: String?
     /// The coach's review, written once the month is over.
     public var coachText: String?
 
@@ -74,7 +76,7 @@ public enum MonthReview {
 
     /// The numbers for the month that starts at `month`.
     /// `climb` gives meters climbed per run where known; `records` the titles of records set in the month.
-    public static func recap(month: Date, runs: [RunSummary], plan: TrainingPlan?, records: [String] = [],
+    public static func recap(month: Date, runs: [RunSummary], plan: TrainingPlan?, notes: [CoachNote] = [], records: [String] = [],
                              climb: [UUID: Double] = [:], now: Date = Date(), calendar: Calendar = .current) -> MonthRecap {
         let interval = calendar.dateInterval(of: .month, for: month) ?? DateInterval(start: month, duration: 30 * 86_400)
         let inMonth = runs.filter { interval.contains($0.startDate) }.sorted { $0.startDate < $1.startDate }
@@ -155,7 +157,9 @@ public enum MonthReview {
             planDone: planDone,
             planPlanned: planPlanned,
             planEasy: planEasy,
-            asPlanned: asPlanned
+            asPlanned: asPlanned,
+            reason: CoachKnowledge(weeks: [], notes: notes, runs: [], now: now, calendar: calendar)
+                .reason(from: interval.start, to: interval.end.addingTimeInterval(-1))
         )
     }
 
@@ -175,6 +179,7 @@ public enum MonthReview {
         if let done = recap.planDone, let planned = recap.planPlanned { lines.append("- Plan sessions done: \(done) of \(planned)") }
         if let easy = recap.planEasy { lines.append("- The plan asked for \(easy) of these runs to be easy or long, so their slower pace was intended") }
         if recap.asPlanned == true { lines.append("- The month's distance is about what the plan asked for, also where it is less or more than the month before") }
+        if let reason = recap.reason { lines.append("- From your notes on this month: \(reason)") }
         lines.append("""
         In about 150 words, in plain friendly sentences: what went well, what to watch (load jumps, consistency, easy runs too fast), \
         and one or two concrete focuses for this month that fit my plan. No headings or lists.
@@ -190,6 +195,8 @@ public enum MonthReview {
         if let change = recap.changePercent {
             if change < 0, recap.asPlanned == true {
                 parts.append(L10n.tr("%@%% less than the month before, as your plan asked.", "\(-change)"))
+            } else if change < 0, let reason = recap.reason {
+                parts.append(L10n.tr("%@%% less than the month before.", "\(-change)") + " " + reason)
             } else if change >= 25 {
                 parts.append(L10n.tr("That is %@%% more than the month before. A big jump: keep easy runs truly easy so your body keeps up.", "\(change)"))
             } else if change >= 0 {

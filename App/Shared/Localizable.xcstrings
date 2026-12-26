@@ -1503,16 +1503,6 @@
         }
       }
     },
-    "Ask about your plan, a session, or how a run felt. The coach sees your goal, your plan and your recent runs.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frag nach deinem Plan, einer Einheit oder wie sich ein Lauf angefühlt hat. Der Coach kennt dein Ziel, deinen Plan und deine letzten Läufe."
-          }
-        }
-      }
-    },
     "Ask the coach": {
       "localizations": {
         "de": {
@@ -5953,16 +5943,6 @@
         }
       }
     },
-    "The coach uses Claude (%@). Create a key at console.anthropic.com; usage is billed to that account, usually a few cents per answer. The key stays in this iPhone's keychain. Your goal, plan and recent run numbers are sent with each question.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Coach nutzt Claude (%@). Erstelle einen Schlüssel auf console.anthropic.com; die Nutzung wird über dieses Konto abgerechnet, meist ein paar Cent pro Antwort. Der Schlüssel bleibt im Schlüsselbund dieses iPhones. Dein Ziel, dein Plan und die Zahlen deiner letzten Läufe werden mit jeder Frage gesendet."
-          }
-        }
-      }
-    },
     "The hardest weeks: the longest long runs and sessions at race pace, so race day feels familiar.": {
       "localizations": {
         "de": {
@@ -8039,6 +8019,206 @@
           "stringUnit": {
             "state": "translated",
             "value": "Läufe, die laut Plan locker oder lang sein sollen, sagen nichts über dein Tempo. Bist du nur solche gelaufen, zählt dein bester früherer Lauf bis zu ein halbes Jahr weiter, bis du wieder hart läufst."
+          }
+        }
+      }
+    },
+    "Nothing yet. Tell your coach in the chat about a cold, a holiday or a sore knee, or add it here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts. Erzähl deinem Coach im Chat von einer Erkältung, einem Urlaub oder einem schmerzenden Knie, oder trag es hier ein."
+          }
+        }
+      }
+    },
+    "Add something": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas hinzufügen"
+          }
+        }
+      }
+    },
+    "What you told your coach": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du deinem Coach erzählt hast"
+          }
+        }
+      }
+    },
+    "Your coach uses this in every answer, and your progress and plan use it to explain slower or missing runs. It is saved on this iPhone and sent to Claude with each question to your coach.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Coach nutzt das in jeder Antwort, und dein Fortschritt und dein Plan erklären damit langsamere oder fehlende Läufe. Es wird auf diesem iPhone gespeichert und mit jeder Frage an deinen Coach an Claude gesendet."
+          }
+        }
+      }
+    },
+    "From your plan and runs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus deinem Plan und deinen Läufen"
+          }
+        }
+      }
+    },
+    "What your coach knows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dein Coach weiß"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art"
+          }
+        }
+      }
+    },
+    "In a few words, such as Cold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In wenigen Worten, zum Beispiel Erkältung"
+          }
+        }
+      }
+    },
+    "Has a start date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat einen Beginn"
+          }
+        }
+      }
+    },
+    "Has an end date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat ein Ende"
+          }
+        }
+      }
+    },
+    "Until": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis"
+          }
+        }
+      }
+    },
+    "Tell your coach": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deinem Coach erzählen"
+          }
+        }
+      }
+    },
+    "Change note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz ändern"
+          }
+        }
+      }
+    },
+    "Noted: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiert: %@"
+          }
+        }
+      }
+    },
+    "Heavy legs after the long run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwere Beine nach dem langen Lauf"
+          }
+        }
+      }
+    },
+    "Cold": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkältung"
+          }
+        }
+      }
+    },
+    "Left knee sore on downhills": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linkes Knie schmerzt bergab"
+          }
+        }
+      }
+    },
+    "Likes to run early in the morning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft gern früh am Morgen"
+          }
+        }
+      }
+    },
+    "Ask about your plan, a session, or how a run felt. The coach sees your goal, your plan and your recent runs, and remembers what you tell it about colds, holidays or sore legs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag nach deinem Plan, einer Einheit oder wie sich ein Lauf angefühlt hat. Der Coach kennt dein Ziel, deinen Plan und deine letzten Läufe. Er merkt sich auch, was du ihm über Erkältungen, Urlaub oder schwere Beine erzählst."
+          }
+        }
+      }
+    },
+    "The coach uses Claude (%@). Create a key at console.anthropic.com; usage is billed to that account, usually a few cents per answer. The key stays in this iPhone's keychain. Your goal, plan, recent run numbers and what you told your coach are sent with each question.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Coach nutzt Claude (%@). Erstelle einen Schlüssel auf console.anthropic.com; die Nutzung wird über dieses Konto abgerechnet, meist ein paar Cent pro Antwort. Der Schlüssel bleibt im Schlüsselbund dieses iPhones. Dein Ziel, dein Plan und die Zahlen deiner letzten Läufe werden mit jeder Frage gesendet. Auch was du deinem Coach erzählt hast, wird mitgesendet."
           }
         }
       }

@@ -59,7 +59,7 @@ struct RootView: View {
         switch AppMode.screen {
         case "history", "detail", "intervals", "replay", "replay-3d", "progress", "progress-2", "progress-3", "progress-4", "progress-5", "progress-coach", "progress-coach-pace": return .progress
         case "friends", "friend", "friends-invite", "friends-intro": return .friends
-        case "plan", "plan-empty", "goal", "session", "coach": return .plan
+        case "plan", "plan-empty", "goal", "session", "coach", "coach-memory": return .plan
         case "routes", "route-plan", "route-detail", "route-start": return .routes
         default: return .home
         }
@@ -142,7 +142,7 @@ struct RootView: View {
             // And look for personal records in them, then write last month's review if it is due.
             Task {
                 await records.update(runs: runs, routes: routes.routes, health: health)
-                await reviews.refresh(runs: runs, plan: plans.plan, book: records.book(for: runs), analyses: records.analyses)
+                await reviews.refresh(runs: runs, plan: plans.plan, notes: plans.memory, book: records.book(for: runs), analyses: records.analyses)
             }
         }
         .onChange(of: health.lastLoaded) { _, _ in updateWidget() }

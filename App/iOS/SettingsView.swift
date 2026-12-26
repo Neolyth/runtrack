@@ -46,6 +46,11 @@ struct SettingsView: View {
                         Label(CoachService.usesOwnKey || AppMode.isDemo ? String(localized: "Coach is ready") : String(localized: "Coach is ready (key built into this app)"), systemImage: "sparkles")
                             .foregroundStyle(Theme.climb)
                     }
+                    NavigationLink {
+                        CoachMemoryView()
+                    } label: {
+                        Label("What your coach knows", systemImage: "brain.head.profile")
+                    }
                     SecureField(plans.hasCoachKey ? String(localized: "Replace API key") : String(localized: "Anthropic API key"), text: $coachKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -60,7 +65,7 @@ struct SettingsView: View {
                 } header: {
                     Text("AI coach")
                 } footer: {
-                    Text("The coach uses Claude (\(Coach.model)). Create a key at console.anthropic.com; usage is billed to that account, usually a few cents per answer. The key stays in this iPhone's keychain. Your goal, plan and recent run numbers are sent with each question.")
+                    Text("The coach uses Claude (\(Coach.model)). Create a key at console.anthropic.com; usage is billed to that account, usually a few cents per answer. The key stays in this iPhone's keychain. Your goal, plan, recent run numbers and what you told your coach are sent with each question.")
                 }
 
                 Section {

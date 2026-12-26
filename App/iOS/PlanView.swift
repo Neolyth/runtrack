@@ -71,6 +71,9 @@ struct PlanView: View {
             .navigationDestination(for: CoachRoute.self) { _ in
                 CoachChatView()
             }
+            .navigationDestination(for: CoachMemoryRoute.self) { _ in
+                CoachMemoryView()
+            }
             .onAppear(perform: openDemoScreen)
         }
     }
@@ -85,6 +88,9 @@ struct PlanView: View {
             }
         case "coach":
             path.append(CoachRoute())
+        case "coach-memory":
+            path.append(CoachRoute())
+            path.append(CoachMemoryRoute())
         default:
             break
         }
