@@ -187,4 +187,20 @@ final class RunReplayTests: XCTestCase {
         XCTAssertEqual(ground.height(at: markers[40].fraction, elevation: markers[40].elevation) - start,
                        markers[40].elevation - markers[0].elevation, accuracy: 0.5)
     }
+
+    func testSingleWrongMarkersDoNotBendTheLine() {
+        var ground = ReplayGround(line: hills(), meters: 3000)
+        let markers = ground.markers
+        var seen = Dictionary(uniqueKeysWithValues: (0...20).map { ($0, markers[$0].elevation) })
+        seen[7] = markers[7].elevation + 260
+        ground.learn(seen, weight: 1)
+        XCTAssertEqual(ground.height(at: markers[7].fraction, elevation: markers[7].elevation), markers[7].elevation, accuracy: 15.1)
+        XCTAssertEqual(ground.height(at: markers[8].fraction, elevation: markers[8].elevation), markers[8].elevation, accuracy: 0.01)
+    }
+
+    func testRunWithoutHeightsGoesByTheMarkers() {
+        var ground = ReplayGround(line: ReplayLine(profile: TrackProfile(track: north(seconds: 1000))), meters: 3000)
+        ground.learn([0: 0, 10: 100, 20: 200], weight: 1)
+        XCTAssertEqual(ground.height(at: ground.markers[20].fraction, elevation: 40), 200, accuracy: 0.01)
+    }
 }

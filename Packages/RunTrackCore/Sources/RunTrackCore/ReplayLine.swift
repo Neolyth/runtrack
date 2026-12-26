@@ -144,6 +144,11 @@ public struct ReplayGround: Sendable {
     private var level = 0.0
     private var round = 0
     private static let memory = 30
+    /// What most markers in sight say the map is off by.
+    private var usual = 0.0
+    /// How far single markers may be from that, in meters. While the hills load, some markers
+    /// stand on ground that is far too high or low, and the line must not jump up to them.
+    private let leeway: Double
 
     public init(line: ReplayLine, count: Int = 200, meters: Double) {
         let spacing = max(50 / max(meters, 1), 1 / Double(count))
@@ -153,6 +158,9 @@ public struct ReplayGround: Sendable {
         }
         self.markers = markers
         sights = markers.map { _ in nil }
+        // A run without recorded heights has only the markers to go by.
+        let heights = markers.map(\.elevation)
+        leeway = (heights.max() ?? 0) - (heights.min() ?? 0) > 1 ? 15 : .infinity
     }
 
     /// - Parameters:
@@ -170,6 +178,8 @@ public struct ReplayGround: Sendable {
             let now = height + level - markers[i].elevation
             sights[i] = Sight(offset: sights[i].map { $0.offset + (now - $0.offset) * weight } ?? now, round: round)
         }
+        let offsets = sights.compactMap { $0?.offset }.sorted()
+        usual = offsets[offsets.count / 2]
     }
 
     /// Height above the map's current level at a share of the run where `elevation` was recorded.
@@ -190,6 +200,6 @@ public struct ReplayGround: Sendable {
         case let (nil, a?): offset = a
         case (nil, nil): return 0
         }
-        return elevation + offset - level
+        return elevation + min(usual + leeway, max(usual - leeway, offset)) - level
     }
 }

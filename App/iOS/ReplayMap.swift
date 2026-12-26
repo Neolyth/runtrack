@@ -173,6 +173,8 @@ struct ReplayMap: UIViewRepresentable {
             let viewpoint = viewpoint(of: map)
             var seen: [Int: Double] = [:]
             for (i, probe) in probes.enumerated() {
+                // Far away, a pixel is many meters of height, and the hills are still rough.
+                guard ground.markers[i].position.distance(to: viewpoint.center) < viewpoint.distance else { continue }
                 guard let view = map.view(for: probe), let parent = view.superview else { continue }
                 let place = parent.convert(view.center, to: map)
                 // Out of sight, or not placed yet.
