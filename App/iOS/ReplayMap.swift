@@ -175,10 +175,11 @@ struct ReplayMap: UIViewRepresentable {
             for (i, probe) in probes.enumerated() {
                 guard let view = map.view(for: probe), let parent = view.superview else { continue }
                 let place = parent.convert(view.center, to: map)
-                guard map.bounds.contains(place) else { continue }
+                // Out of sight, or not placed yet.
+                guard view.frame.origin != .zero, map.bounds.contains(place) else { continue }
                 let marker = ground.markers[i]
                 // Not with the map's conversion from screen to ground: it does not match the one back.
-                seen[i] = viewpoint.height(of: marker.position, seenAt: (place.x, place.y), guess: ground.height(at: marker.fraction)) {
+                seen[i] = viewpoint.height(of: marker.position, seenAt: (place.x, place.y), guess: ground.height(at: marker.fraction, elevation: marker.elevation)) {
                     let point = map.convert($0.coordinate, toPointTo: map)
                     return (point.x, point.y)
                 }
@@ -190,12 +191,18 @@ struct ReplayMap: UIViewRepresentable {
         private func drawLine(on map: MKMapView) {
             guard is3D == true else { return }
             let viewpoint = viewpoint(of: map)
-            func point(_ position: GeoPoint, _ fraction: Double) -> CGPoint {
-                map.convert(viewpoint.levelPoint(for: position, height: ground.height(at: fraction)).coordinate, toPointTo: lineView)
+            func point(_ position: GeoPoint, height: Double) -> CGPoint {
+                map.convert(viewpoint.levelPoint(for: position, height: height).coordinate, toPointTo: lineView)
+            }
+            let parts = line.parts(seenBy: viewpoint).flatMap { part in
+                // Cut where a mountain reaches up to the camera: that has no place on the screen.
+                part.map { ($0, ground.height(at: $0.fraction, elevation: $0.elevation)) }
+                    .split { !viewpoint.canPlace(height: $0.1) }
+                    .map { $0.map { (point: point($0.0.position, height: $0.1), fraction: $0.0.fraction) } }
             }
             lineView.show(
-                parts: line.parts(seenBy: viewpoint).map { part in part.map { (point($0.position, $0.fraction), $0.fraction) } },
-                runner: point(shown.position, shown.lineFraction),
+                parts: parts,
+                runner: point(shown.position, height: ground.height(at: shown.lineFraction, elevation: shown.elevation)),
                 progress: shown.lineFraction
             )
         }
@@ -380,7 +387,9 @@ private final class MarkerView: MKAnnotationView {
         displayPriority = .required
         isAccessibilityElement = false
         guard marker.kind != .probe else {
-            frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+            // The map leaves a marker that is far out of sight where it was made. At zero, that
+            // would look like a place in the corner of the screen.
+            frame = CGRect(x: -10_000, y: -10_000, width: 1, height: 1)
             isUserInteractionEnabled = false
             return
         }

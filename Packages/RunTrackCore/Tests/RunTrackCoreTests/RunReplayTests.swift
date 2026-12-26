@@ -149,18 +149,42 @@ final class RunReplayTests: XCTestCase {
         XCTAssertEqual(above.levelPoint(for: north, height: 500).latitude, 52 + 200 * degree, accuracy: 1e-6)
     }
 
+    /// Three kilometers north, climbing 10 m for every 100 m.
+    func hills() -> ReplayLine {
+        var track = north(seconds: 1000)
+        for i in track.indices { track[i].altitude = 40 + Double(i) * 0.3 }
+        return ReplayLine(profile: TrackProfile(track: track))
+    }
+
     func testLearnsTheHills() {
-        let line = ReplayLine(profile: TrackProfile(track: north(seconds: 1000)))
+        let line = hills()
         var ground = ReplayGround(line: line, meters: 3000)
-        XCTAssertEqual(ground.markers.count, 60, accuracy: 6)
-        XCTAssertEqual(ground.height(at: 0.5), 0, "nothing known yet")
-        ground.learn([0: 100, 10: 200], weight: 1)
-        let middle = (ground.markers[0].fraction + ground.markers[10].fraction) / 2
-        XCTAssertEqual(ground.height(at: middle), 150, accuracy: 0.01)
-        XCTAssertEqual(ground.height(at: 1), 200, accuracy: 0.01)
+        let markers = ground.markers
+        func height(_ i: Int) -> Double { ground.height(at: markers[i].fraction, elevation: markers[i].elevation) }
+        XCTAssertEqual(markers.count, 60, accuracy: 6)
+        XCTAssertEqual(height(30), 0, "nothing known yet")
+        // The map puts everything 25 m lower than recorded.
+        ground.learn([0: markers[0].elevation - 25, 10: markers[10].elevation - 25], weight: 1)
+        XCTAssertEqual(height(5), markers[5].elevation - 25, accuracy: 0.01)
+        // Far ahead and never seen: the recorded heights tell.
+        XCTAssertEqual(height(50), markers[50].elevation - 25, accuracy: 0.01)
         // The map's level rises by 80 m: everything looks lower, also what is out of sight.
-        ground.learn([10: 120, 20: 220], weight: 0.3)
-        XCTAssertEqual(ground.height(at: ground.markers[0].fraction), 20, accuracy: 0.01)
-        XCTAssertEqual(ground.height(at: ground.markers[20].fraction), 220, accuracy: 0.01)
+        ground.learn([10: markers[10].elevation - 105, 20: markers[20].elevation - 105], weight: 0.3)
+        XCTAssertEqual(height(0), markers[0].elevation - 105, accuracy: 0.01)
+        XCTAssertEqual(height(20), markers[20].elevation - 105, accuracy: 0.01)
+    }
+
+    func testForgetsWhatItSawBeforeTheHillsLoaded() {
+        var ground = ReplayGround(line: hills(), meters: 3000)
+        let markers = ground.markers
+        // At first the map is flat.
+        ground.learn(Dictionary(uniqueKeysWithValues: (0...40).map { ($0, 0.0) }), weight: 1)
+        // Then the hills are there, but only the start is still in sight.
+        for _ in 0..<40 {
+            ground.learn(Dictionary(uniqueKeysWithValues: (0...5).map { ($0, markers[$0].elevation) }), weight: 0.3)
+        }
+        let start = ground.height(at: 0, elevation: markers[0].elevation)
+        XCTAssertEqual(ground.height(at: markers[40].fraction, elevation: markers[40].elevation) - start,
+                       markers[40].elevation - markers[0].elevation, accuracy: 0.5)
     }
 }
