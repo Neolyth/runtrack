@@ -88,8 +88,17 @@ public enum Spurs {
 public extension Route {
     /// The route without its out-and-back detours. Turns are kept where the path still goes
     /// through them; where a detour was cut out, the turn there is worked out again from the shape.
-    func withoutSpurs() -> Route {
-        let spurs = Spurs.find(in: self)
+    ///
+    /// A detour that is the only way to one of the places in `keeping` stays.
+    func withoutSpurs(keeping places: [GeoPoint] = []) -> Route {
+        let spurs = Spurs.find(in: self).filter { spur in
+            let low = cumulativeDistances[spur.from], high = cumulativeDistances[spur.to]
+            let rest = places.isEmpty ? self : Route(name: "", points: Array(points[...spur.from]) + Array(points[spur.to...]), isLoop: isLoop, source: "")
+            return places.allSatisfy { place in
+                let near = RouteBend.nearest(to: place, on: self)
+                return near.along < low || near.along > high || RouteBend.nearest(to: place, on: rest).distance <= RouteBend.passes
+            }
+        }
         guard !spurs.isEmpty else { return self }
         var removed = [Bool](repeating: false, count: points.count)
         // Keep the point where the path comes back; drop where it left and everything in between,

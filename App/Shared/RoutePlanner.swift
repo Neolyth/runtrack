@@ -108,6 +108,22 @@ enum RoutePlanner {
         return nil
     }
 
+    /// The route changed so that it passes these places, with the rest of it kept.
+    /// `keeping` are places added before, which it goes on passing.
+    static func bend(_ route: Route, through stops: [GeoPoint], keeping: [GeoPoint] = []) async throws -> Route {
+        let key = openRouteServiceKey
+        return try await RouteBend.bend(route, through: stops, keeping: keeping) { points in
+            var way: Route?
+            if let key, let first = points.first {
+                let request = RouteRequest(start: first, distanceMeters: route.distanceMeters, terrain: .any, stops: Array(points.dropFirst()), returnToStart: false)
+                way = try? await fetchOpenRouteService(request, key: key, seed: 0)
+            }
+            let found: Route
+            if let way { found = way } else { found = try await appleMapsRoute(through: points, isLoop: false) }
+            return found.hasElevation || !route.hasElevation ? found : await addElevation(to: found)
+        }
+    }
+
     /// The single best loop of about `kilometers` from where the runner is now.
     static func loopFromHere(kilometers: Double, terrain: Terrain = .any) async throws -> Route {
         guard let here = await CurrentLocation.fetch() else { throw CurrentLocation.Failure.unavailable }

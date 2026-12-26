@@ -24,6 +24,9 @@ struct RoutePlannerView: View {
     @State private var start: GeoPoint?
     @State private var movingStart = false
     @State private var stops: [GeoPoint] = []
+    /// The chosen route as it was before it was bent through the stops.
+    @State private var unbent: Route?
+    @State private var bentID: UUID?
     @State private var candidates: [Route] = []
     @State private var selected = 0
     @State private var isLoading = false
@@ -144,7 +147,7 @@ struct RoutePlannerView: View {
             if !stops.isEmpty {
                 Button {
                     addingStops = false
-                    Task { await plan() }
+                    Task { await bendSelected() }
                 } label: {
                     Text("Route via \(stops.count) stops")
                         .font(.subheadline.weight(.semibold))
@@ -155,6 +158,9 @@ struct RoutePlannerView: View {
                 }
                 Button {
                     stops = []
+                    if let unbent, let index = candidates.firstIndex(where: { $0.id == bentID }) { candidates[index] = unbent }
+                    unbent = nil
+                    bentID = nil
                 } label: {
                     Image(systemName: "xmark")
                         .font(.subheadline.weight(.bold))
@@ -280,16 +286,25 @@ struct RoutePlannerView: View {
         }
         guard let start else { return }
         do {
-            let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, stops: stops, ground: ground)
+            let request = RouteRequest(start: start, distanceMeters: kilometers * 1000, terrain: terrain, ground: ground)
             let found = try await RoutePlanner.suggestions(request)
+            unbent = nil
+            bentID = nil
             candidates = found.routes
+            if !stops.isEmpty, let best = found.routes.first {
+                // Only the best loop is bent through the stops, so the others are not on offer.
+                let bent = try await RoutePlanner.bend(best, through: stops)
+                candidates = [bent]
+                unbent = best
+                bentID = bent.id
+            }
             note = found.note
             selected = 0
             camera = Self.framing(candidates, around: start)
             groundFailed = false
             // With a wish the mix is already there (or did not load); without one it follows after the routes.
             if candidates.contains(where: { $0.ground == nil }) {
-                if ground.isAny { Task { await loadGround() } } else { groundFailed = true }
+                if ground.isAny || !stops.isEmpty { Task { await loadGround() } } else { groundFailed = true }
             }
         } catch {
             errorText = error.localizedDescription
@@ -298,6 +313,31 @@ struct RoutePlannerView: View {
 }
 
 extension RoutePlannerView {
+    /// Changes the chosen route so that it passes the stops, and leaves the others as they are.
+    private func bendSelected() async {
+        guard candidates.indices.contains(selected) else { return await plan() }
+        isLoading = true
+        errorText = nil
+        note = nil
+        defer { isLoading = false }
+        let shown = candidates[selected], wanted = stops
+        // Always from the route as it was found, so stops do not pile up detours.
+        let base = shown.id == bentID ? unbent ?? shown : shown
+        do {
+            let bent = try await RoutePlanner.bend(base, through: wanted)
+            guard stops == wanted, let index = candidates.firstIndex(where: { $0.id == shown.id }) else { return }
+            // An earlier route that was bent goes back to how it was.
+            if shown.id != bentID, let unbent, let old = candidates.firstIndex(where: { $0.id == bentID }) { candidates[old] = unbent }
+            candidates[index] = bent
+            unbent = base
+            bentID = bent.id
+            groundFailed = false
+            if bent.ground == nil { Task { await loadGround() } }
+        } catch {
+            errorText = error.localizedDescription
+        }
+    }
+
     /// Fills in roads, woods and fields for the routes on screen.
     private func loadGround() async {
         let asked = candidates
