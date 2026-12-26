@@ -16,8 +16,9 @@ enum DemoData {
         let calendar = Calendar.current
         var runs: [RunSummary] = []
         var index = 0
-        for week in 0..<17 where week != 9 {
-            let fitness = Double(16 - week) / 16 // 1 for the latest week
+        // The Progress tab also compares with the months before.
+        for week in 0..<(AppMode.screen.hasPrefix("progress") ? 30 : 17) where week != 9 {
+            let fitness = max(0, Double(16 - week) / 16) // 1 for the latest week
             let plan: [(daysAgo: Int, hour: Int, minute: Int, km: Double, pace: Double, watch: Bool)] = [
                 (0, 7, 12, 5.1, 338, true),
                 (2, 18, 41, 8.3, 322, true),

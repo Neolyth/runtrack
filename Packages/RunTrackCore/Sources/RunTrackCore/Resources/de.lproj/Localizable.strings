@@ -312,3 +312,17 @@
 "%@ per kilometer, right on pace." = "%@ pro Kilometer, genau im Zieltempo.";
 "%@ per kilometer, a bit fast." = "%@ pro Kilometer, etwas zu schnell.";
 "%@ per kilometer, a bit slow." = "%@ pro Kilometer, etwas zu langsam.";
+"You're getting fitter" = "Du wirst fitter";
+"You're holding your level" = "Du hältst dein Niveau";
+"Your speed has eased off a little" = "Dein Tempo hat etwas nachgelassen";
+"Your trends are building up" = "Deine Trends entstehen gerade";
+"You ran %@ %% more in the last 7 days than in a usual week. Keep the next days easy, so your legs can catch up." = "Du bist in den letzten 7 Tagen %@ %% mehr gelaufen als in einer üblichen Woche. Lauf die nächsten Tage locker, damit deine Beine nachkommen.";
+"You could run 5 km about %@ min faster than 8 weeks ago." = "5 km könntest du heute etwa %@ min schneller laufen als vor 8 Wochen.";
+"Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. One faster run a week brings the speed back." = "Deine schnellsten Läufe der letzten Zeit sprechen für eine um %@ min langsamere 5-km-Zeit als vor 8 Wochen. Ein schnellerer Lauf pro Woche bringt das Tempo zurück.";
+"At a heart rate of %@ you now run %@ s per km faster than 8 weeks ago. Your heart does the same work for more speed." = "Bei Puls %1$@ läufst du jetzt %2$@ s pro km schneller als vor 8 Wochen. Dein Herz leistet dasselbe, und du bist schneller.";
+"At a heart rate of %@ you run %@ s per km slower than 8 weeks ago. Heat, tiredness or a cold can do that; easy days help." = "Bei Puls %1$@ läufst du %2$@ s pro km langsamer als vor 8 Wochen. Hitze, Müdigkeit oder eine Erkältung können der Grund sein; lockere Tage helfen.";
+"A best time is due: your best %@ is %@, and your runs point to about %@." = "Eine Bestzeit ist fällig: Deine Bestzeit über %1$@ ist %2$@, und deine Läufe sprechen für etwa %3$@.";
+"You run %@ km a week now, %@ %% more than the month before." = "Du läufst jetzt %1$@ km pro Woche, %2$@ %% mehr als im Monat davor.";
+"You run %@ km a week now, %@ %% less than the month before." = "Du läufst jetzt %1$@ km pro Woche, %2$@ %% weniger als im Monat davor.";
+"Your long run has grown to %@ km, from %@ km before." = "Dein langer Lauf ist auf %1$@ km gewachsen, vorher waren es %2$@ km.";
+"You ran at least twice in %@ of the last 12 weeks. That regularity is what makes you better." = "Du bist in %@ der letzten 12 Wochen mindestens zweimal gelaufen. Genau diese Regelmäßigkeit macht dich besser.";

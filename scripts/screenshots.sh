@@ -93,7 +93,11 @@ if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
   done
   rm -f shots/replay-3d.mov
 fi
-shot 6-progress 5 progress
+shot 6-progress 8 progress
+shot 6-progress-2 8 progress-2
+shot 6-progress-3 8 progress-3
+shot 6-progress-4 8 progress-4
+shot 6-progress-5 8 progress-5
 shot 7-settings 5 settings
 shot 10-routes 6 routes
 shot 14-route-start 8 route-start
@@ -114,6 +118,7 @@ xcrun simctl ui "$IPHONE_UDID" appearance dark || true
 shot 8-home-dark 5 home
 shot 9-detail-dark 10 detail
 shot 19-plan-dark 8 plan
+shot 19-progress-dark 8 progress
 xcrun simctl ui "$IPHONE_UDID" appearance light || true
 # A few screens in German.
 LANG_ARGS=(-AppleLanguages "(de)" -AppleLocale de_DE)
@@ -130,6 +135,8 @@ shot de-8-goal 8 goal
 shot de-9-friends 8 friends
 shot de-10-intervals 8 intervals
 shot de-11-replay 16 replay
+shot de-13-progress 8 progress
+shot de-13-progress-2 8 progress-2
 LANG_ARGS=()
 xcrun simctl shutdown "$IPHONE_UDID" || true
 
