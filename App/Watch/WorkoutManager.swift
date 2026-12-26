@@ -59,7 +59,6 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var guide: RouteGuide?
     private var guideRevision = 0
     private var ticker: Timer?
-    private var lastPaceAlert = Date.distantPast
     private let voice = RouteVoice()
     private var coach: LiveCoach?
     private var maxHeartRate: Double?
@@ -184,7 +183,6 @@ final class WorkoutManager: NSObject, ObservableObject {
         review = nil
         coach = LiveCoach(session: planned, maxHeartRate: maxHeartRate, options: voiceOptions ?? LiveCoach.Options())
         self.maxHeartRate = maxHeartRate
-        lastPaceAlert = .distantPast
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .running
         configuration.locationType = .outdoor
@@ -276,8 +274,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
     }
 
-    /// Once a second: move to the next step when this one is done, tap the wrist when the
-    /// pace is well off target, and let the coach speak.
+    /// Once a second: move to the next step when this one is done and let the coach speak.
+    /// The wrist is tapped for pace only when the coach says something about it.
     private func tick() {
         guard phase == .running else { return }
         var changed = false
@@ -285,19 +283,7 @@ final class WorkoutManager: NSObject, ObservableObject {
             changed = steps.update(elapsed: elapsed, meters: distanceMeters)
             if changed {
                 WKInterfaceDevice.current().play(steps.isFinished ? .success : .notification)
-                lastPaceAlert = Date()
-            } else if steps.current?.kind == .run, distanceMeters - steps.stepStartMeters >= 200,
-                      Date().timeIntervalSince(lastPaceAlert) > 45 {
-                switch steps.feedback(elapsed: elapsed, meters: distanceMeters) {
-                case .tooFast:
-                    WKInterfaceDevice.current().play(.directionDown)
-                    lastPaceAlert = Date()
-                case .tooSlow:
-                    WKInterfaceDevice.current().play(.directionUp)
-                    lastPaceAlert = Date()
-                default:
-                    break
-                }
+                RunLog.shared.event("tap", ["why": "step"])
             }
             sessionGuide = steps
             if changed { saveLastStep() }
@@ -308,6 +294,10 @@ final class WorkoutManager: NSObject, ObservableObject {
             for line in coach.update(elapsed: elapsed, meters: distanceMeters, heartRate: heartRate > 0 ? heartRate : nil,
                                      guide: sessionGuide, stepChanged: changed) {
                 voice.speak(line)
+            }
+            if let advice = coach.paceAdvice {
+                WKInterfaceDevice.current().play(advice == .easeOff ? .directionDown : .directionUp)
+                RunLog.shared.event("tap", ["why": advice == .easeOff ? "too fast" : "too slow"])
             }
             if coach.fuelCues > fuelBefore {
                 // Without earbuds the runner only feels this, so it gets its own tap and a card on screen.

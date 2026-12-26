@@ -42,6 +42,11 @@ public struct LiveCoach: Sendable {
     public let fuelPlan: FuelPlan?
     /// How many fuel reminders were given, so the Watch can tap the wrist and show it.
     public private(set) var fuelCues = 0
+    /// Set when the last `update` told the runner to change pace, so the Watch taps the wrist
+    /// together with the words and never without them.
+    public private(set) var paceAdvice: PaceAdvice?
+
+    public enum PaceAdvice: Equatable, Sendable { case easeOff, speedUp }
 
     private var fuel: FuelReminder
     private var samples: [Sample] = []
@@ -50,6 +55,7 @@ public struct LiveCoach: Sendable {
     private var lastCue: Double = -1000
     private var lastPaceCue: Double = -1000
     private var paceWarned = false
+    private var slowSince: Double?
     private var lastHeartRateCue: Double = -1000
     private var heartRateHighSince: Double?
     private var countdownStep: Int?
@@ -84,6 +90,7 @@ public struct LiveCoach: Sendable {
         samples.append(Sample(t: t, m: m))
         samples.removeAll { t - $0.t > 60 }
         var cues: [String] = []
+        paceAdvice = nil
 
         if stepChanged, let guide {
             resetStepState()
@@ -97,7 +104,8 @@ public struct LiveCoach: Sendable {
 
         if !stepChanged, let guide, let step = guide.current {
             if let countdown = countdownCue(step: step, guide: guide, t: t, m: m) { cues.append(countdown) }
-            if cues.isEmpty, let pace = paceCue(step: step, guide: guide, t: t, m: m) { cues.append(pace) }
+            let slow = isTooSlow(step: step, guide: guide, t: t, m: m, heartRate: heartRate)
+            if cues.isEmpty, let pace = paceCue(step: step, guide: guide, t: t, m: m, tooSlow: slow) { cues.append(pace) }
             if cues.isEmpty, let heart = heartRateCue(step: step, t: t, heartRate: heartRate) { cues.append(heart) }
         }
 
@@ -118,6 +126,7 @@ public struct LiveCoach: Sendable {
     private mutating func resetStepState() {
         paceWarned = false
         lastPaceCue = -1000
+        slowSince = nil
         heartRateHighSince = nil
         countdownStep = nil
     }
@@ -176,19 +185,63 @@ public struct LiveCoach: Sendable {
 
     // MARK: Pace
 
-    private mutating func paceCue(step: WorkoutStep, guide: SessionGuide, t: Double, m: Double) -> String? {
+    /// Whether a slow pace is part of the plan, as on easy and long runs. Then only a pace far
+    /// below the target is worth a word. A narrow range is a pace to hold, also inside a long run.
+    private func isRelaxed(_ range: PaceRange) -> Bool {
+        let quality = (sessionKind?.isQuality ?? false) || sessionKind == .race
+        return !quality && range.slow - range.fast > 12
+    }
+
+    /// Whether to ask for more speed. Called every second, so it knows how long the pace has been low.
+    private mutating func isTooSlow(step: WorkoutStep, guide: SessionGuide, t: Double, m: Double, heartRate: Double?) -> Bool {
+        guard step.kind == .run, let range = step.pace, m - guide.stepStartMeters >= 200, !stoodStill,
+              let pace = rollingPace() else {
+            slowSince = nil
+            return false
+        }
+        let relaxed = isRelaxed(range)
+        guard pace > (relaxed ? range.slow * 1.12 : range.slow + 8) else {
+            slowSince = nil
+            return false
+        }
+        let since = slowSince ?? t
+        slowSince = since
+        // Speeding up would push the heart rate over the limit (a climb, heat, a tired day), and
+        // the coach would ask for the opposite a minute later.
+        if let limit = heartRateLimit(step: step)?.limit, let hr = heartRate, hr > limit - 5 { return false }
+        // A short stop, such as at a road, still slows the last 40 seconds for a while.
+        return !relaxed || t - since >= 45
+    }
+
+    /// Whether the runner stopped for 15 seconds or more within the time the rolling pace looks at.
+    private var stoodStill: Bool {
+        guard let last = samples.last else { return false }
+        let recent = samples.filter { last.t - $0.t <= 40 }
+        var start = 0
+        for end in recent.indices {
+            while start + 1 < end, recent[end].t - recent[start + 1].t >= 15 { start += 1 }
+            if recent[end].t - recent[start].t >= 15, recent[end].m - recent[start].m < 10 { return true }
+        }
+        return false
+    }
+
+    private mutating func paceCue(step: WorkoutStep, guide: SessionGuide, t: Double, m: Double, tooSlow: Bool) -> String? {
         guard options.pace, step.kind != .recover, let range = step.pace,
               t - guide.stepStartSeconds >= 45, m - guide.stepStartMeters >= 200, t - lastCue >= 15,
               let pace = rollingPace() else { return nil }
         let quality = (sessionKind?.isQuality ?? false) || sessionKind == .race
-        let gap: Double = quality ? 45 : 75
+        let relaxed = isRelaxed(range)
+        let gap: Double = tooSlow && relaxed ? 180 : (quality ? 45 : 75)
         let tooFast = pace < range.fast - 8
-        let tooSlow = pace > range.slow + 8 && step.kind == .run && quality
         let target = Self.spokenTime((range.fast + range.slow) / 2)
         if tooFast || tooSlow {
             guard t - lastPaceCue >= gap else { return nil }
             lastPaceCue = t
             paceWarned = true
+            paceAdvice = tooFast ? .easeOff : .speedUp
+            if tooSlow, relaxed {
+                return L10n.tr("Well below the plan: %@ per kilometer. Speed up a little, to about %@.", Self.spokenTime(pace), Self.spokenTime(range.slow))
+            }
             return tooFast
                 ? L10n.tr("A bit fast: %@ per kilometer. Ease off to about %@.", Self.spokenTime(pace), target)
                 : L10n.tr("A bit slow: %@ per kilometer. Pick it up to about %@.", Self.spokenTime(pace), target)
@@ -210,23 +263,28 @@ public struct LiveCoach: Sendable {
 
     // MARK: Heart rate
 
-    private mutating func heartRateCue(step: WorkoutStep, t: Double, heartRate: Double?) -> String? {
-        guard options.heartRate, let hr = heartRate, hr > 0, let kind = sessionKind else { return nil }
+    /// The heart rate to stay under in a step, and whether that is the easy limit.
+    private func heartRateLimit(step: WorkoutStep) -> (limit: Double, easy: Bool)? {
+        guard let kind = sessionKind else { return nil }
         let easyDay: Set<SessionKind> = [.easy, .long, .shakeout, .strides]
-        let limit: Double?
-        var easy = true
         switch step.kind {
         case .warmup, .cooldown:
-            limit = easyLimit
+            return easyLimit.map { ($0, true) }
+        case .run where kind == .long && step.pace.map { !isRelaxed($0) } ?? false:
+            // The fast finish of a long run is meant to go above the easy limit.
+            return nil
         case .run where easyDay.contains(kind):
-            limit = easyLimit
+            return easyLimit.map { ($0, true) }
         case .run where kind == .threshold || kind == .tempo:
-            limit = thresholdLimit
-            easy = false
+            return thresholdLimit.map { ($0, false) }
         default:
-            limit = nil
+            return nil
         }
-        guard let limit, hr > limit else {
+    }
+
+    private mutating func heartRateCue(step: WorkoutStep, t: Double, heartRate: Double?) -> String? {
+        guard options.heartRate, let hr = heartRate, hr > 0, sessionKind != nil else { return nil }
+        guard let (limit, easy) = heartRateLimit(step: step), hr > limit else {
             heartRateHighSince = nil
             return nil
         }

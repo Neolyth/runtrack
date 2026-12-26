@@ -175,9 +175,66 @@ final class SessionToolsTests: XCTestCase {
         let said = simulate(session, fastPace: 360, heartRate: 160, maxHR: 190)
         XCTAssertTrue(said.contains("Heart rate 160, above your easy limit of 152. Slow down a little."), "\(said)")
         XCTAssertTrue(said.contains("Kilometer 1: 6 minutes. Average 6 minutes. 2 kilometers to go."), "\(said)")
-        // Slow on an easy day is fine.
+        // A bit slow on an easy day is fine.
         let slow = simulate(session, fastPace: 420, heartRate: 130)
-        XCTAssertFalse(slow.contains { $0.contains("A bit slow") })
+        XCTAssertFalse(slow.contains { $0.contains("slow") || $0.contains("below the plan") }, "\(slow)")
+    }
+
+    /// Runs an easy 5 km (5:40 to 6:20 per km) and returns the pace advice with its words.
+    /// `pace` gives seconds per km at a time, or nil to stand still. Distance arrives every 5 seconds, as on the Watch.
+    private func easyRun(heartRate: Double? = 130, options: LiveCoach.Options = .init(), seconds: Int = 1200,
+                         pace: (Int) -> Double?) -> [(t: Int, advice: LiveCoach.PaceAdvice, said: [String])] {
+        let session = PlannedSession(date: Date(), kind: .easy, title: "Easy", summary: "", purpose: "", distanceKm: 5,
+                                     steps: [WorkoutStep(id: 0, kind: .run, label: "Easy", meters: 5000, pace: PaceRange(fast: 340, slow: 380))])
+        var guide = SessionGuide(steps: session.steps)
+        var coach = LiveCoach(session: session, maxHeartRate: 190, options: options)
+        var run = 0.0, meters = 0.0
+        var advice: [(t: Int, advice: LiveCoach.PaceAdvice, said: [String])] = []
+        for t in 1...seconds {
+            if let pace = pace(t) { run += 1000 / pace }
+            if t % 5 == 0 { meters = run }
+            let changed = guide.update(elapsed: Double(t), meters: meters)
+            let said = coach.update(elapsed: Double(t), meters: meters, heartRate: heartRate, guide: guide, stepChanged: changed)
+            if let given = coach.paceAdvice { advice.append((t: t, advice: given, said: said)) }
+        }
+        return advice
+    }
+
+    func testFarTooSlowOnAnEasyRunIsSaid() {
+        let advice = easyRun { _ in 480 }
+        XCTAssertEqual(advice.first?.advice, .speedUp)
+        XCTAssertTrue(advice.first?.said.first?.hasPrefix("Well below the plan: ") ?? false, "\(advice)")
+        XCTAssertTrue(advice.first?.said.first?.hasSuffix("Speed up a little, to about 6 minutes 20.") ?? false, "\(advice)")
+        XCTAssertLessThan(advice.first?.t ?? .max, 200)
+        // Reminders stay rare, and every one has words.
+        XCTAssertLessThanOrEqual(advice.count, 7)
+        XCTAssertTrue(advice.allSatisfy { !$0.said.isEmpty })
+    }
+
+    func testNoPaceAdviceAfterASlowStartOrAtARoad() {
+        // The step's average stays slow long after the pace is right again: no more advice.
+        let slowStart = easyRun { $0 <= 240 ? 480 : 360 }
+        XCTAssertTrue(slowStart.allSatisfy { $0.t <= 300 }, "\(slowStart)")
+        for stop in [8, 14, 20, 30, 60] {
+            let advice = easyRun { (400..<400 + stop).contains($0) ? nil : 360 }
+            XCTAssertTrue(advice.isEmpty, "\(stop) s stop: \(advice)")
+        }
+    }
+
+    func testFastFinishOfALongRunHoldsItsPace() {
+        let session = PlannedSession(date: Date(), kind: .long, title: "Long", summary: "", purpose: "", distanceKm: 3,
+                                     steps: [WorkoutStep(id: 0, kind: .run, label: "Goal pace", meters: 3000, pace: PaceRange(around: 300))])
+        let onPace = simulate(session, fastPace: 300, heartRate: 165, maxHR: 190)
+        XCTAssertFalse(onPace.contains { $0.contains("Heart rate") }, "\(onPace)")
+        let slow = simulate(session, fastPace: 330, heartRate: 165, maxHR: 190)
+        XCTAssertTrue(slow.contains { $0.hasPrefix("A bit slow: 5 minutes 30") }, "\(slow)")
+    }
+
+    func testNoCallForSpeedWhenTheHeartRateIsUpOrPaceIsOff() {
+        XCTAssertTrue(easyRun(heartRate: 160) { _ in 480 }.isEmpty)
+        XCTAssertTrue(easyRun(heartRate: 149) { _ in 480 }.isEmpty)
+        XCTAssertTrue(easyRun(options: .init(pace: false)) { _ in 480 }.isEmpty)
+        XCTAssertEqual(easyRun(heartRate: nil) { _ in 300 }.first?.advice, .easeOff)
     }
 
     func testSpokenNumbers() {
