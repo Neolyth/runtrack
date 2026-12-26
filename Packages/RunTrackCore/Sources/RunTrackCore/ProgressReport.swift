@@ -321,9 +321,17 @@ public struct ProgressReport: Sendable {
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
-    /// Set when the distance of the last 7 days is what the plan asked for.
+    /// What the runner told the coach about the last `days` days that can explain them.
+    private func reason(lastDays days: Double) -> String? {
+        knowledge.reason(from: now.addingTimeInterval(-days * Self.day), to: now)
+    }
+
+    private var isLoadAsPlanned: Bool { load.map { knowledge.isAsPlanned(meters: $0.lastWeek, lastDays: 7) } ?? false }
+
+    /// Set when the distance of the last 7 days is what the plan asked for, or the coach knows why it is less.
     public var loadNote: String? {
-        guard let load, knowledge.isAsPlanned(meters: load.lastWeek, lastDays: 7) else { return nil }
+        guard let load else { return nil }
+        guard isLoadAsPlanned else { return load.level == .lighter ? reason(lastDays: 7) : nil }
         return L10n.tr("Your plan had %@ km for these days, so this is as it should be.", RunFormat.kilometersShort(knowledge.plannedMeters(lastDays: 7)))
     }
 
@@ -420,6 +428,7 @@ public struct ProgressReport: Sendable {
         switch verdict {
         case .improving: return L10n.tr("You're getting fitter")
         case .steady: return L10n.tr("You're holding your level")
+        case .easing where reason(lastDays: 28) != nil: return L10n.tr("A dip with a known reason")
         case .easing:
             return speedSign == -1 ? L10n.tr("Your speed has eased off a little") : L10n.tr("Your heart works a little harder right now")
         case .notEnough: return L10n.tr("Your trends are building up")
@@ -435,7 +444,7 @@ public struct ProgressReport: Sendable {
         }
         func percent(_ share: Double) -> String { String(Int((abs(share) * 100).rounded())) }
 
-        if let load, load.level == .jump, loadNote != nil {
+        if let load, load.level == .jump, isLoadAsPlanned {
             add(.load, L10n.tr("You ran %@ %% more in the last 7 days than in a usual week, just as your plan asked. Keep the easy runs easy, so your legs can catch up.", percent(load.ratio - 1)))
         } else if let load, load.level == .jump {
             add(.load, good: false, L10n.tr("You ran %@ %% more in the last 7 days than in a usual week. Keep the next days easy, so your legs can catch up.", percent(load.ratio - 1)))
@@ -445,6 +454,8 @@ public struct ProgressReport: Sendable {
             let gain = before - race.today
             if gain >= 5 {
                 add(.raceTime, L10n.tr("You could run 5 km about %@ min faster than 8 weeks ago.", RunFormat.duration(gain)))
+            } else if gain <= -10, let reason = reason(lastDays: 56) {
+                add(.raceTime, L10n.tr("Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago.", RunFormat.duration(-gain)) + " " + reason)
             } else if gain <= -10, knowledge.hasPlan, knowledge.easyStretch != nil {
                 add(.raceTime, L10n.tr("Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago. That is normal while your plan puts easy running first. Its faster sessions bring the speed back.", RunFormat.duration(-gain)))
             } else if gain <= -10, knowledge.nextFastSession != nil {
@@ -456,6 +467,8 @@ public struct ProgressReport: Sendable {
         if let gain = heartPaceGain, let reference = referenceHeartRate {
             if gain >= 3 {
                 add(.heart, L10n.tr("At a heart rate of %@ you now run %@ s per km faster than 8 weeks ago. Your heart does the same work for more speed.", "\(reference)", String(Int(gain.rounded()))))
+            } else if gain <= -8, let reason = reason(lastDays: 28) {
+                add(.heart, L10n.tr("At a heart rate of %@ you run %@ s per km slower than 8 weeks ago.", "\(reference)", String(Int((-gain).rounded()))) + " " + reason)
             } else if gain <= -8, knowledge.hasPlan, weeklyMeters(0..<28) >= 1.1 * weeklyMeters(28..<56), weeklyMeters(28..<56) >= 3000 {
                 add(.heart, good: false, L10n.tr("At a heart rate of %@ you run %@ s per km slower than 8 weeks ago. Your weekly distance has grown with your plan, and tired legs can do that. So can heat or a cold.", "\(reference)", String(Int((-gain).rounded()))))
             } else if gain <= -8 {
@@ -469,7 +482,7 @@ public struct ProgressReport: Sendable {
         }.min { $0.2 < $1.2 }
         if let (race, time, _) = due {
             let text = L10n.tr("A best time is due: your best %@ is %@, and your runs point to about %@.", race.distance.shortName, RunFormat.duration(time), RunFormat.duration(race.today))
-            add(.tryRecord, knowledge.isHoldingBack ? text + " " + L10n.tr("Your plan is holding you back on purpose right now, so save the attempt for later.") : text)
+            add(.tryRecord, knowledge.wasUnwell(at: now) ? text + " " + L10n.tr("Get well first, then go for it.") : knowledge.isHoldingBack ? text + " " + L10n.tr("Your plan is holding you back on purpose right now, so save the attempt for later.") : text)
         }
         // Four weeks against the four before.
         if let first = runs.first, now.timeIntervalSince(first.startDate) >= 53 * Self.day {
@@ -480,6 +493,8 @@ public struct ProgressReport: Sendable {
                     add(.distance, L10n.tr("You run %@ km a week now, %@ %% more than the month before.", RunFormat.kilometersShort(recent), percent(change)))
                 } else if change <= -0.2, knowledge.covers(since: now.addingTimeInterval(-21 * Self.day)), knowledge.isAsPlanned(meters: recent * 4, lastDays: 28) {
                     add(.distance, L10n.tr("You run %@ km a week now, %@ %% less than the month before. That is what your plan asked for.", RunFormat.kilometersShort(recent), percent(change)))
+                } else if change <= -0.2, let reason = reason(lastDays: 28) {
+                    add(.distance, L10n.tr("You run %@ km a week now, %@ %% less than the month before.", RunFormat.kilometersShort(recent), percent(change)) + " " + reason)
                 } else if change <= -0.2 {
                     add(.distance, good: false, L10n.tr("You run %@ km a week now, %@ %% less than the month before.", RunFormat.kilometersShort(recent), percent(change)))
                 }

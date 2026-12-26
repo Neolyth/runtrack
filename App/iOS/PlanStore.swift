@@ -7,6 +7,8 @@ import RunTrackCore
 final class PlanStore: ObservableObject {
     @Published private(set) var plan: TrainingPlan?
     @Published private(set) var chat: [CoachMessage] = []
+    /// What the runner told the coach. It outlives the plan and the chat.
+    @Published private(set) var memory: [CoachNote] = []
     @Published private(set) var isCoachThinking = false
     @Published private(set) var isReviewing = false
     /// The coach is checking the runs before a new plan is built.
@@ -25,6 +27,7 @@ final class PlanStore: ObservableObject {
     private let planURL: URL
     private let chatURL: URL
     private let pastURL: URL
+    private let memoryURL: URL
     /// What plans before the current one asked for, while there is no plan to keep it in.
     private var pastWeeks: [PlanWeek] = []
 
@@ -43,16 +46,19 @@ final class PlanStore: ObservableObject {
         planURL = folder.appendingPathComponent("plan.json")
         chatURL = folder.appendingPathComponent("coach-chat.json")
         pastURL = folder.appendingPathComponent("past-plan-weeks.json")
+        memoryURL = folder.appendingPathComponent("coach-memory.json")
         if AppMode.isDemo {
             if AppMode.screen != "plan-empty" {
                 plan = DemoData.plan(now: Date())
                 chat = DemoData.chat
+                memory = DemoData.memory(now: Date())
             }
             hasCoachKey = true
             return
         }
         plan = Self.load(TrainingPlan.self, from: planURL)
         chat = Self.load([CoachMessage].self, from: chatURL) ?? []
+        memory = Self.load([CoachNote].self, from: memoryURL) ?? []
         pastWeeks = Self.load([PlanWeek].self, from: pastURL) ?? []
         builtBeforeDataCheck = plan != nil && !UserDefaults.standard.bool(forKey: Self.dataCheckKey)
         syncWatch()
@@ -63,7 +69,22 @@ final class PlanStore: ObservableObject {
     /// What the coach asked for, now and in earlier plans, matched with the runs. Everything
     /// that judges runs should start from this.
     func knowledge(runs: [RunSummary]) -> CoachKnowledge {
-        CoachKnowledge(plan: plan, earlier: pastWeeks, runs: runs, now: Date())
+        CoachKnowledge(plan: plan, earlier: pastWeeks, notes: memory, runs: runs, now: Date())
+    }
+
+    /// Adds a note, or changes the one with the same id.
+    func remember(_ note: CoachNote) {
+        if let index = memory.firstIndex(where: { $0.id == note.id }) {
+            memory[index] = note
+        } else {
+            memory.append(note)
+        }
+        Self.store(memory, at: memoryURL)
+    }
+
+    func forget(_ note: CoachNote) {
+        memory.removeAll { $0.id == note.id }
+        Self.store(memory, at: memoryURL)
     }
 
     // MARK: Plan
@@ -84,7 +105,7 @@ final class PlanStore: ObservableObject {
         var calibration: PlanCalibration?
         if CoachService.apiKey != nil {
             let raw = FitnessAssessor.assess(runs: runs, goal: goal, now: now, duplicatesMerged: merged, knowledge: knowledge(runs: runs))
-            let context = Coach.dataContext(runs: runs, duplicates: duplicates, goal: goal, assessment: raw, now: now)
+            let context = Coach.dataContext(runs: runs, duplicates: duplicates, goal: goal, assessment: raw, notes: memory, now: now)
             do {
                 calibration = try await CoachService.calibrate(context: context)
                 coachError = nil
@@ -93,7 +114,7 @@ final class PlanStore: ObservableObject {
             }
         }
         plan = PlanGenerator.makePlan(goal: goal, runs: runs, now: now, duplicatesMerged: merged, calibration: calibration,
-                                      pastWeeks: plan?.weeksBehind(runs: runs, now: now) ?? pastWeeks)
+                                      pastWeeks: plan?.weeksBehind(runs: runs, now: now) ?? pastWeeks, notes: memory)
         builtBeforeDataCheck = false
         UserDefaults.standard.set(true, forKey: Self.dataCheckKey)
         save()
@@ -107,7 +128,7 @@ final class PlanStore: ObservableObject {
         knownRuns = runs
         guard var current = plan, !AppMode.isDemo, !isPreparing else { return }
         let now = Date()
-        current = PlanGenerator.adapt(current, runs: runs, now: now)
+        current = PlanGenerator.adapt(current, notes: memory, runs: runs, now: now)
         var latest: (run: RunSummary, session: PlannedSession?, notes: [String])?
         for run in PlanGenerator.unreviewedRuns(in: current, runs: runs, now: now) {
             let statuses = current.statuses(runs: runs, now: now)
@@ -116,7 +137,7 @@ final class PlanStore: ObservableObject {
             current = result.plan
             latest = (run, session, result.notes)
         }
-        current = PlanGenerator.rescheduleMissed(current, runs: runs, now: now).plan
+        current = PlanGenerator.rescheduleMissed(current, notes: memory, runs: runs, now: now).plan
         if current != plan {
             plan = current
             save()
@@ -140,7 +161,7 @@ final class PlanStore: ObservableObject {
             isFollowingUp = true
             defer { isFollowingUp = false }
             do {
-                let context = Coach.context(plan: current, runs: runs, now: Date())
+                let context = Coach.context(plan: current, notes: memory, runs: runs, now: Date())
                 let request = Coach.runFeedbackRequest(run: run, session: session, changes: changes, review: review)
                 text = try await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: request)])
             } catch {
@@ -201,7 +222,7 @@ final class PlanStore: ObservableObject {
     /// Asks the coach to rewrite a session. The runner sees the result before it is used.
     func proposeChange(to session: PlannedSession, wish: String, runs: [RunSummary]) async throws -> Coach.SessionProposal {
         guard let current = plan else { throw Coach.ResponseError.empty }
-        let context = Coach.context(plan: current, runs: runs, now: Date())
+        let context = Coach.context(plan: current, notes: memory, runs: runs, now: Date())
         let request = Coach.sessionEditRequest(session: session, paces: current.paces, wish: wish)
         let text = try await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: request)], schema: Coach.sessionSchema)
         return try Coach.parseSession(text, paces: current.paces)
@@ -236,7 +257,7 @@ final class PlanStore: ObservableObject {
         isReviewing = true
         defer { isReviewing = false }
         do {
-            let context = Coach.context(plan: current, runs: runs, now: Date())
+            let context = Coach.context(plan: current, notes: memory, runs: runs, now: Date())
             let note = try await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: Coach.planReviewRequest)])
             plan?.coachNote = note
             coachError = nil
@@ -258,9 +279,16 @@ final class PlanStore: ObservableObject {
             // The last few exchanges are enough context, and keep each request cheap.
             var conversation = Array(chat.suffix(12))
             while conversation.first?.role == .assistant { conversation.removeFirst() }
-            let context = Coach.context(plan: plan, runs: runs, now: Date())
-            let answer = try await CoachService.send(context: context, conversation: conversation)
-            chat.append(CoachMessage(role: .assistant, text: answer))
+            // The coach answers and says what to keep in mind, by the numbers of this list.
+            let known = memory
+            conversation[conversation.count - 1].text += "\n\n" + Coach.chatInstructions
+            let context = Coach.context(plan: plan, notes: known, runs: runs, now: Date())
+            let text = try await CoachService.send(context: context, conversation: conversation, schema: Coach.chatSchema)
+            let reply = try Coach.parseChat(text, notes: known, now: Date())
+            for note in known where !reply.notes.contains(where: { $0.id == note.id }) { forget(note) }
+            reply.noted.forEach(remember)
+            let noted = reply.noted.map { $0.sentencePart() }
+            chat.append(CoachMessage(role: .assistant, text: reply.answer, noted: noted.isEmpty ? nil : noted))
             coachError = nil
         } catch {
             coachError = error.localizedDescription

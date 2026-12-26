@@ -146,8 +146,17 @@ enum DemoData {
         If they still feel heavy after 15 minutes, cut it to 4 km and call it a win.
 
         Real warning signs are different: sharp or one-sided pain, or pain that gets worse as you run. If that happens, stop and rest.
-        """)),
+        """), noted: [String(localized: "Heavy legs after the long run")]),
     ]
+
+    static func memory(now: Date) -> [CoachNote] {
+        let day = { (ago: Int) in Calendar.current.date(byAdding: .day, value: -ago, to: now) ?? now }
+        return [
+            CoachNote(kind: .illness, text: String(localized: "Cold"), from: day(24), until: day(18), notedAt: day(23)),
+            CoachNote(kind: .injury, text: String(localized: "Left knee sore on downhills"), from: day(9), notedAt: day(8)),
+            CoachNote(kind: .preference, text: String(localized: "Likes to run early in the morning"), notedAt: day(12)),
+        ]
+    }
 
     /// A loop through a city park whose length matches the run.
     static func route(distanceMeters: Double, duration: Double, start: Date) -> [CLLocation] {

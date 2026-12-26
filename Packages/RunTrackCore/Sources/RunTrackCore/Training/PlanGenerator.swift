@@ -8,10 +8,10 @@ public enum PlanGenerator {
 
     /// `pastWeeks` is what earlier plans asked for.
     public static func makePlan(goal: TrainingGoal, runs: [RunSummary], now: Date, calendar: Calendar = .current,
-                                duplicatesMerged: Int = 0, calibration: PlanCalibration? = nil, pastWeeks: [PlanWeek] = []) -> TrainingPlan {
+                                duplicatesMerged: Int = 0, calibration: PlanCalibration? = nil, pastWeeks: [PlanWeek] = [], notes: [CoachNote] = []) -> TrainingPlan {
         let assessment = FitnessAssessor.assess(runs: runs, goal: goal, now: now, calendar: calendar,
                                                 duplicatesMerged: duplicatesMerged, calibration: calibration,
-                                                knowledge: CoachKnowledge(weeks: pastWeeks, runs: runs, now: now, calendar: calendar))
+                                                knowledge: CoachKnowledge(weeks: pastWeeks, notes: notes, runs: runs, now: now, calendar: calendar))
         let paces = TrainingPaces(vdot: assessment.planningVDOT, raceMeters: goal.distance.meters, targetTime: goal.targetTime)
         let starts = weekStarts(from: now, to: goal.raceDate, calendar: calendar)
         let layout = phases(weeks: starts.count, distance: goal.distance)

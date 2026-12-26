@@ -6,16 +6,19 @@ import Foundation
 public struct CoachKnowledge: Sendable {
     /// Weeks of the current plan and of plans before it, oldest first.
     public let weeks: [PlanWeek]
+    /// What the runner told the coach: illness, holidays, injuries, preferences.
+    public let notes: [CoachNote]
     private let now: Date
-    private let calendar: Calendar
+    let calendar: Calendar
     private let sessionByRun: [UUID: PlannedSession]
     private let runBySession: [UUID: RunSummary]
 
     /// Nothing planned: every run speaks for itself.
     public static let none = CoachKnowledge(weeks: [], runs: [], now: .distantPast)
 
-    public init(weeks: [PlanWeek], runs: [RunSummary], now: Date, calendar: Calendar = .current) {
+    public init(weeks: [PlanWeek], notes: [CoachNote] = [], runs: [RunSummary], now: Date, calendar: Calendar = .current) {
         self.weeks = weeks
+        self.notes = notes
         self.now = now
         self.calendar = calendar
         let sessions = weeks.flatMap(\.sessions).sorted { $0.date < $1.date }
@@ -34,8 +37,8 @@ public struct CoachKnowledge: Sendable {
     }
 
     /// - Parameter earlier: weeks of plans before, when there is no plan now.
-    public init(plan: TrainingPlan?, earlier: [PlanWeek] = [], runs: [RunSummary], now: Date, calendar: Calendar = .current) {
-        self.init(weeks: plan.map { ($0.pastWeeks ?? []) + $0.weeks } ?? earlier, runs: runs, now: now, calendar: calendar)
+    public init(plan: TrainingPlan?, earlier: [PlanWeek] = [], notes: [CoachNote] = [], runs: [RunSummary], now: Date, calendar: Calendar = .current) {
+        self.init(weeks: plan.map { ($0.pastWeeks ?? []) + $0.weeks } ?? earlier, notes: notes, runs: runs, now: now, calendar: calendar)
     }
 
     // MARK: Runs
@@ -224,6 +227,7 @@ struct SpeedEvidence {
 
     /// Whether `run` was hard enough to compare its speed with `best`.
     static func isTest(_ run: RunSummary, against best: RunSummary, knowledge: CoachKnowledge) -> Bool {
+        if knowledge.wasUnwell(at: run.startDate) { return false }
         // The coach sets the speed of planned sessions. Only the race is all-out.
         if let session = knowledge.session(for: run.id) { return session.kind == .race }
         guard let heart = run.averageHeartRate, let bestHeart = best.averageHeartRate else { return true }

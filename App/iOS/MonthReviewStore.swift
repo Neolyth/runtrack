@@ -34,21 +34,21 @@ final class MonthReviewStore: ObservableObject {
     }
 
     /// Writes the review of last month once there are runs for it and it has none yet.
-    func refresh(runs: [RunSummary], plan: TrainingPlan?, book: RecordBook, analyses: [UUID: RunAnalysis]) async {
+    func refresh(runs: [RunSummary], plan: TrainingPlan?, notes: [CoachNote], book: RecordBook, analyses: [UUID: RunAnalysis]) async {
         guard !AppMode.isDemo, !isWriting else { return }
         let month = MonthReview.lastFullMonth(before: Date())
         guard !recaps.contains(where: { Calendar.current.isDate($0.month, equalTo: month, toGranularity: .month) }) else { return }
         let end = Calendar.current.date(byAdding: .month, value: 1, to: month) ?? month
         let records = book.recentRecords(since: month).filter { $0.date < end }.map(\.title)
         let climb = analyses.compactMapValues { $0.hasTrack ? $0.gainMeters : nil }
-        var recap = MonthReview.recap(month: month, runs: runs, plan: plan, records: Array(Set(records)).sorted(), climb: climb)
+        var recap = MonthReview.recap(month: month, runs: runs, plan: plan, notes: notes, records: Array(Set(records)).sorted(), climb: climb)
         guard recap.runs > 0 else { return }
 
         isWriting = true
         defer { isWriting = false }
         recap.coachText = MonthReview.offlineText(for: recap)
         if CoachService.apiKey != nil {
-            let context = plan.map { Coach.context(plan: $0, runs: runs, now: Date()) } ?? "The runner has no training plan right now."
+            let context = Coach.context(plan: plan, notes: notes, runs: runs, now: Date())
             if let text = try? await CoachService.send(context: context, conversation: [CoachMessage(role: .user, text: MonthReview.coachRequest(for: recap))]) {
                 recap.coachText = text
             }

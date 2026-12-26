@@ -26,7 +26,7 @@ struct CoachChatView: View {
                     }
                     if store.chat.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Ask about your plan, a session, or how a run felt. The coach sees your goal, your plan and your recent runs.")
+                            Text("Ask about your plan, a session, or how a run felt. The coach sees your goal, your plan and your recent runs, and remembers what you tell it about colds, holidays or sore legs.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             ForEach(suggestions, id: \.self) { suggestion in
@@ -89,6 +89,9 @@ struct CoachChatView: View {
         .navigationTitle("Coach")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            NavigationLink(value: CoachMemoryRoute()) {
+                Label("What your coach knows", systemImage: "brain.head.profile")
+            }
             if !store.chat.isEmpty {
                 Button("Clear") { store.clearChat() }
             }
@@ -121,6 +124,12 @@ private struct Bubble: View {
                     .foregroundStyle(mine ? Color.white : Color.primary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                if let noted = message.noted {
+                    Label("Noted: \(noted.joined(separator: ", "))", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(12)
             .background(mine ? AnyShapeStyle(Theme.climb.gradient) : AnyShapeStyle(Theme.cardBackground),
