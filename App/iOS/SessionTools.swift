@@ -270,7 +270,7 @@ private struct RouteOption: View {
 }
 
 /// A suggested route on a full map, to look at before picking it. Tap the map to add places the
-/// route must pass (or tap a pin to drop it again), and the route is planned again through them.
+/// route must pass (or tap a pin to drop it again), and the route bends to go through them.
 struct SessionRoutePreview: View {
     @Environment(\.dismiss) private var dismiss
     let original: Route
@@ -278,6 +278,8 @@ struct SessionRoutePreview: View {
     let choose: (Route) -> Void
     @State private var route: Route?
     @State private var stops: [GeoPoint] = []
+    /// Places the shown route was already changed to pass.
+    @State private var passed: [GeoPoint] = []
     @State private var isPlanning = false
     @State private var error: String?
 
@@ -356,6 +358,7 @@ struct SessionRoutePreview: View {
                         if !stops.isEmpty || route != nil {
                             Button("Reset") {
                                 stops = []
+                                passed = []
                                 route = nil
                                 error = nil
                             }
@@ -401,17 +404,17 @@ struct SessionRoutePreview: View {
     }
 
     private func replan() async {
-        guard let start = original.start else { return }
+        let base = shown, wanted = stops
         isPlanning = true
         error = nil
         defer { isPlanning = false }
         do {
-            let request = RouteRequest(start: start, distanceMeters: session.distanceKm * 1000, terrain: RouteFit.terrain(for: session.kind),
-                                       stops: stops, returnToStart: original.isLoop)
-            if let best = try await RoutePlanner.suggest(request, count: 1).first {
-                route = best
-                stops = []
-            }
+            let bent = try await RoutePlanner.bend(base, through: wanted, keeping: passed)
+            // Reset or changed pins while this was on its way.
+            guard shown.id == base.id, stops == wanted else { return }
+            route = bent
+            passed += wanted
+            stops = []
         } catch {
             self.error = error.localizedDescription
         }
