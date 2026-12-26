@@ -291,6 +291,61 @@ final class TrainingPlanTests: XCTestCase {
         XCTAssertTrue(watch.sessions.allSatisfy { $0.date < now.addingTimeInterval(15 * 86_400) })
     }
 
+    // MARK: Today's session on the Watch
+
+    private func planned(_ day: Date, _ title: String) -> PlannedSession {
+        PlannedSession(date: calendar.startOfDay(for: day), kind: .easy, title: title, summary: "", purpose: "", distanceKm: 6, steps: [])
+    }
+
+    private func run(_ start: Date, km: Double = 6, source: String = "RunTrack") -> RunSummary {
+        RunSummary(id: UUID(), startDate: start, duration: km * 340, distanceMeters: km * 1000, sourceName: source)
+    }
+
+    func testWatchMarksTodaysSessionDoneAfterARun() throws {
+        let now = date(2026, 12, 26)
+        let watch = WatchPlan(goalTitle: "", raceDate: now, sessions: [planned(now, "Easy"), planned(date(2026, 12, 28), "Long")])
+
+        XCTAssertEqual(watch.today(now, runs: [], calendar: calendar)?.isDone, false)
+        // Yesterday's run and one of a few hundred meters do not count.
+        let others = [run(date(2026, 12, 25)), run(date(2026, 12, 26, hour: 8), km: 0.4)]
+        XCTAssertEqual(watch.today(now, runs: others, calendar: calendar)?.isDone, false)
+
+        let mine = run(date(2026, 12, 26, hour: 9))
+        let done = try XCTUnwrap(watch.today(now, runs: others + [mine], calendar: calendar))
+        XCTAssertTrue(done.isDone)
+        XCTAssertEqual(done.run, mine)
+        XCTAssertEqual(watch.next(after: now, calendar: calendar)?.title, "Long")
+        XCTAssertNil(watch.today(date(2026, 12, 27), runs: [mine], calendar: calendar))
+        XCTAssertEqual(watch.today(date(2026, 12, 28), runs: [mine], calendar: calendar)?.isDone, false)
+    }
+
+    func testOneRunCountsForOneOfTwoSessionsOnTheWatch() {
+        let now = date(2026, 12, 26)
+        let watch = WatchPlan(goalTitle: "", raceDate: now, sessions: [planned(now, "Morning"), planned(now, "Evening")])
+        let start = date(2026, 12, 26, hour: 8)
+        // The Watch's own record and its copy in Health are the same run.
+        let copies = [run(start), run(start.addingTimeInterval(5), source: "Health")]
+        XCTAssertEqual(watch.today(now, runs: copies, calendar: calendar)?.session.title, "Evening")
+        XCTAssertEqual(watch.today(now, runs: copies, calendar: calendar)?.isDone, false)
+        XCTAssertEqual(watch.today(now, runs: copies + [run(date(2026, 12, 26, hour: 17))], calendar: calendar)?.isDone, true)
+    }
+
+    func testWatchTakesDoneSessionsFromTheIPhone() throws {
+        let now = date(2026, 12, 9)
+        let plan = PlanGenerator.makePlan(goal: TrainingGoal(distance: .half, raceDate: date(2027, 5, 16)), runs: history(endingBefore: now), now: now, calendar: calendar)
+        let first = try XCTUnwrap(plan.allSessions.first { $0.date > now })
+        let runs = [run(first.date.addingTimeInterval(9 * 3600))]
+        let watch = WatchPlan(plan: plan, now: first.date, runs: runs, calendar: calendar)
+        XCTAssertEqual(watch.doneIDs, [first.id])
+        XCTAssertEqual(watch.today(first.date, runs: [], calendar: calendar)?.isDone, true)
+        XCTAssertNil(WatchPlan(plan: plan, now: now, calendar: calendar).doneIDs)
+
+        // A plan sent by an older iPhone app has no such list.
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(watch)) as? [String: Any])
+        json["doneIDs"] = nil
+        XCTAssertNil(try JSONDecoder().decode(WatchPlan.self, from: JSONSerialization.data(withJSONObject: json)).doneIDs)
+    }
+
     // MARK: Duplicates, calibration and reacting to each run
 
     func testDuplicatesDoNotDoubleTheVolume() {

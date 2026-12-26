@@ -436,8 +436,12 @@ public struct WatchPlan: Codable, Equatable, Sendable {
     public var maxHeartRate: Double?
     /// Which voice cues the runner wants, set on the iPhone.
     public var voiceOptions: LiveCoach.Options?
+    /// Sessions the iPhone knows were run, also on another day than planned. Nil when the iPhone
+    /// had not read the runs yet, or has an older app.
+    public var doneIDs: Set<UUID>?
 
-    public init(goalTitle: String, raceDate: Date, sessions: [PlannedSession], maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil) {
+    public init(goalTitle: String, raceDate: Date, sessions: [PlannedSession], maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil, doneIDs: Set<UUID>? = nil) {
+        self.doneIDs = doneIDs
         self.goalTitle = goalTitle
         self.raceDate = raceDate
         self.sessions = sessions
@@ -445,20 +449,49 @@ public struct WatchPlan: Codable, Equatable, Sendable {
         self.voiceOptions = voiceOptions
     }
 
-    public init(plan: TrainingPlan, now: Date, days: Int = 14, maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil, calendar: Calendar = .current) {
+    /// `runs` are the runs in Health, or nil when they have not been read yet.
+    public init(plan: TrainingPlan, now: Date, days: Int = 14, runs: [RunSummary]? = nil, maxHeartRate: Double? = nil, voiceOptions: LiveCoach.Options? = nil, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: now)
         let end = calendar.date(byAdding: .day, value: days, to: start) ?? start
-        self.init(goalTitle: plan.goal.title, raceDate: plan.goal.raceDate,
-                  sessions: plan.allSessions.filter { $0.date >= start && $0.date < end },
-                  maxHeartRate: maxHeartRate, voiceOptions: voiceOptions)
+        let sessions = plan.allSessions.filter { $0.date >= start && $0.date < end }
+        let doneIDs = runs.map { runs in
+            let statuses = plan.statuses(runs: runs, now: now, calendar: calendar)
+            return Set(sessions.map(\.id).filter { statuses[$0]?.run != nil })
+        }
+        self.init(goalTitle: plan.goal.title, raceDate: plan.goal.raceDate, sessions: sessions,
+                  maxHeartRate: maxHeartRate, voiceOptions: voiceOptions, doneIDs: doneIDs)
     }
 
-    public func session(on date: Date, calendar: Calendar = .current) -> PlannedSession? {
-        sessions.first { calendar.isDate($0.date, inSameDayAs: date) }
+    /// The day's session and whether it was run. `runs` are the runs the Watch knows itself, so
+    /// this is right straight after a run without the iPhone. As on the iPhone, any run of the
+    /// day counts, each for one session. With several sessions, the first one still to do is given.
+    public func today(_ date: Date, runs: [RunSummary], calendar: Calendar = .current) -> TodaysSession? {
+        let planned = sessions.filter { calendar.isDate($0.date, inSameDayAs: date) }
+        var unused = RunStats.mergeDuplicates(runs.filter { calendar.isDate($0.startDate, inSameDayAs: date) }).runs
+            .filter { $0.distanceMeters >= TrainingPlan.minimumRunMeters }
+            .sorted { $0.startDate < $1.startDate }
+        var last: TodaysSession?
+        for session in planned {
+            let run = unused.isEmpty ? nil : unused.removeFirst()
+            let isDone = run != nil || doneIDs?.contains(session.id) == true
+            last = TodaysSession(session: session, isDone: isDone, run: run)
+            if !isDone { break }
+        }
+        return last
     }
 
     public func next(after date: Date, calendar: Calendar = .current) -> PlannedSession? {
         let day = calendar.startOfDay(for: date)
-        return sessions.first { $0.date > day }
+        return sessions.first {
+            $0.date > day && !calendar.isDate($0.date, inSameDayAs: day) && doneIDs?.contains($0.id) != true
+        }
     }
+}
+
+/// The day's planned session on the Watch.
+public struct TodaysSession: Equatable, Sendable {
+    public var session: PlannedSession
+    public var isDone: Bool
+    /// The run that completed it. Nil when only the iPhone knows the run.
+    public var run: RunSummary?
 }

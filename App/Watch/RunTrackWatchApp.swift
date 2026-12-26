@@ -7,6 +7,7 @@ struct RunTrackWatchApp: App {
     @StateObject private var workout = WorkoutManager()
     @StateObject private var routes = RouteStore(demo: WorkoutManager.isDemo)
     @StateObject private var plan = PlanReceiver()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -14,7 +15,14 @@ struct RunTrackWatchApp: App {
                 .environmentObject(workout)
                 .environmentObject(routes)
                 .environmentObject(plan)
-                .onAppear { workout.requestAuthorization() }
+                .onAppear {
+                    workout.onRunSaved = { [weak plan = plan] in plan?.add($0) }
+                    workout.requestAuthorization()
+                    plan.refreshRuns()
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { plan.refreshRuns() }
+                }
         }
     }
 }
@@ -87,11 +95,75 @@ private struct StartView: View {
     @EnvironmentObject private var plan: PlanReceiver
 
     var body: some View {
-        if let session = plan.todaysSession {
-            PlannedStartView(session: session)
-        } else {
-            FreeStartView(next: plan.nextSession)
+        let today = plan.today
+        Group {
+            if let today, today.isDone {
+                DoneStartView(today: today, next: plan.nextSession)
+            } else if let today {
+                PlannedStartView(session: today.session)
+            } else {
+                FreeStartView(next: plan.nextSession)
+            }
         }
+        .onChange(of: today?.isDone) { _, isDone in
+            // The finished session's route should not carry over to a free run.
+            if isDone == true, let id = today?.session.routeID, workout.route?.id == id { workout.route = nil }
+        }
+    }
+}
+
+/// Today's session was run: what was done, what comes next, and a free run for those who want more.
+private struct DoneStartView: View {
+    @EnvironmentObject private var workout: WorkoutManager
+    @EnvironmentObject private var plan: PlanReceiver
+    let today: TodaysSession
+    let next: PlannedSession?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("TODAY · DONE", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(WatchTheme.teal)
+                Text(today.session.title)
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .lineLimit(2)
+                if let run = today.run {
+                    Text(verbatim: "\(RunFormat.kilometers(run.distanceMeters)) km  ·  \(RunFormat.duration(run.duration))")
+                        .font(.system(.body, design: .rounded))
+                        .monospacedDigit()
+                }
+                if let next {
+                    Text("Next: \("\(next.date.formatted(.dateTime.weekday(.abbreviated))), \(next.title)")")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                Button { start(nil) } label: {
+                    Label("Free run", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 42)
+                        .background(Color.white.opacity(0.15), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+                if let error = workout.errorMessage {
+                    Text(error).font(.footnote).foregroundStyle(.red)
+                }
+                RouteLink()
+                    .padding(.top, 4)
+                // For a session that was stopped by mistake.
+                Button("Run it again") { start(today.session) }
+                    .font(.footnote)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+        }
+    }
+
+    private func start(_ session: PlannedSession?) {
+        workout.start(session, maxHeartRate: plan.plan?.maxHeartRate, voiceOptions: plan.plan?.voiceOptions)
     }
 }
 
