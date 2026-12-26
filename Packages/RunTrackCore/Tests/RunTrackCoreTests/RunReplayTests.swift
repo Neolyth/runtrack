@@ -192,10 +192,11 @@ final class RunReplayTests: XCTestCase {
         var ground = ReplayGround(line: hills(), meters: 3000)
         let markers = ground.markers
         var seen = Dictionary(uniqueKeysWithValues: (0...20).map { ($0, markers[$0].elevation) })
-        seen[7] = markers[7].elevation + 260
+        for i in 7...9 { seen[i] = markers[i].elevation + 260 }
         ground.learn(seen, weight: 1)
-        XCTAssertEqual(ground.height(at: markers[7].fraction, elevation: markers[7].elevation), markers[7].elevation, accuracy: 15.1)
-        XCTAssertEqual(ground.height(at: markers[8].fraction, elevation: markers[8].elevation), markers[8].elevation, accuracy: 0.01)
+        for i in 0...20 {
+            XCTAssertEqual(ground.height(at: markers[i].fraction, elevation: markers[i].elevation), markers[i].elevation, accuracy: 0.01)
+        }
     }
 
     func testRunWithoutHeightsGoesByTheMarkers() {

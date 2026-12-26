@@ -147,7 +147,7 @@ public struct ReplayGround: Sendable {
     /// What most markers in sight say the map is off by.
     private var usual = 0.0
     /// How far single markers may be from that, in meters. While the hills load, some markers
-    /// stand on ground that is far too high or low, and the line must not jump up to them.
+    /// stand on ground that is far too high or low. Those are left out, or the line would jump to them.
     private let leeway: Double
 
     public init(line: ReplayLine, count: Int = 200, meters: Double) {
@@ -189,8 +189,8 @@ public struct ReplayGround: Sendable {
             let mid = (low + high + 1) / 2
             if markers[mid].fraction <= fraction { low = mid } else { high = mid - 1 }
         }
-        let before = stride(from: low, through: 0, by: -1).first { sights[$0] != nil }
-        let after = (min(low + 1, markers.count)..<markers.count).first { sights[$0] != nil }
+        let before = stride(from: low, through: 0, by: -1).first { trusts($0) }
+        let after = (min(low + 1, markers.count)..<markers.count).first { trusts($0) }
         let offset: Double
         switch (before.flatMap { sights[$0]?.offset }, after.flatMap { sights[$0]?.offset }) {
         case let (b?, a?):
@@ -200,6 +200,11 @@ public struct ReplayGround: Sendable {
         case let (nil, a?): offset = a
         case (nil, nil): return 0
         }
-        return elevation + min(usual + leeway, max(usual - leeway, offset)) - level
+        return elevation + offset - level
+    }
+
+    /// Whether a marker is in sight and about as far off as most others.
+    private func trusts(_ marker: Int) -> Bool {
+        sights[marker].map { abs($0.offset - usual) <= leeway } ?? false
     }
 }
