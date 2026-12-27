@@ -57,7 +57,7 @@ struct HistoryView: View {
                                 )
                                 ForEach(month.runs) { run in
                                     NavigationLink(value: run.id) {
-                                        RunCard(run: run)
+                                        RunCard(run: run, now: Date())
                                     }
                                     .buttonStyle(.plain)
                                 }

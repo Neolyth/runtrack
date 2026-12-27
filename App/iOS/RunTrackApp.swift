@@ -162,6 +162,10 @@ struct RootView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            // Midnight passed while the app was open: reading the runs again redraws what depends on the day.
+            Task { await health.reloadRuns() }
+        }
         .onOpenURL { url in
             // Invite link runtrack://follow/<code>, from a message or a scanned QR code.
             guard let code = FriendCode.parse(url: url) else { return }
