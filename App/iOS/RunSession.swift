@@ -92,7 +92,7 @@ final class RunSession: ObservableObject {
         sessionGuide = plannedSession.map { SessionGuide(steps: $0.steps) }
         var coach = LiveCoach(session: plannedSession, maxHeartRate: CoachVoice.maxHeartRate, options: CoachVoice.options)
         voice.prepare()
-        for line in coach.start(guide: sessionGuide) { voice.coach(line) }
+        voice.coach(coach.start(guide: sessionGuide), goodFor: coach.cueLifetime)
         self.coach = coach
         location.start()
         startTimer()
@@ -132,7 +132,7 @@ final class RunSession: ObservableObject {
         guard var steps = sessionGuide else { return }
         steps.advance(elapsed: elapsed, meters: tracker.distanceMeters)
         sessionGuide = steps
-        if let line = steps.isFinished ? LiveCoach.completeText : steps.current.map(LiveCoach.announcement) { voice.coach(line) }
+        if let line = steps.isFinished ? LiveCoach.completeText : steps.current.map(LiveCoach.announcement) { voice.coach([line], newStep: true) }
     }
 
     func pause() {
@@ -269,9 +269,8 @@ final class RunSession: ObservableObject {
             changed = steps.update(elapsed: elapsed, meters: tracker.distanceMeters)
             sessionGuide = steps
         }
-        for line in coach.update(elapsed: elapsed, meters: tracker.distanceMeters, heartRate: nil, guide: sessionGuide, stepChanged: changed) {
-            voice.coach(line)
-        }
+        let lines = coach.update(elapsed: elapsed, meters: tracker.distanceMeters, heartRate: nil, guide: sessionGuide, stepChanged: changed)
+        voice.coach(lines, goodFor: coach.cueLifetime, newStep: changed)
         self.coach = coach
     }
 

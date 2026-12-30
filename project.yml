@@ -52,7 +52,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        UIBackgroundModes: [location]
+        # audio: the coach keeps talking while the iPhone is locked.
+        UIBackgroundModes: [location, audio]
         # The run on the lock screen and in the Dynamic Island (target RunTrackLive).
         NSSupportsLiveActivities: true
         # Filled in at build time from the build settings of the same names.
@@ -154,6 +155,8 @@ targets:
         # The watch app must work on a run without the phone.
         WKRunsIndependentlyOfCompanionApp: true
         WKBackgroundModes: [workout-processing]
+        # Apple requires this for speech during a workout while the wrist is down.
+        UIBackgroundModes: [audio]
         OpenRouteServiceKey: $(ORS_API_KEY)
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: RunTrack uses your location to record the route, distance and pace of your runs, and to plan routes from where you are.

@@ -2,22 +2,36 @@ import AVFoundation
 import RunTrackCore
 #if os(watchOS)
 import WatchKit
+#else
+import UIKit
 #endif
 
-/// Speaks route directions through the earbuds (or the speaker), turning music down while it talks.
-/// On the Watch each cue also taps the wrist.
+/// Speaks route directions and the coach through the earbuds (or the speaker), turning music down
+/// while it talks. On the Watch each direction also taps the wrist.
 ///
-/// Music comes back up only when the audio session is let go after the last sentence. The
-/// synthesizer can still report that it is speaking when it says a sentence is finished, and
-/// letting go right then can fail while its sound is still playing out, which left music quiet
-/// for the rest of the run. So the voice counts its own sentences, lets go a moment after the
-/// last one, and tries again if that fails.
+/// Speech is made on the device by AVSpeechSynthesizer. It can be held up by the system (a call,
+/// earbuds reconnecting, the screen going dark), and then the synthesizer reports nothing: music stays
+/// quiet and sentences pile up. So this class keeps the queue itself and hands over one sentence
+/// at a time. If a sentence does not start or finish in time, it gives the music back, starts
+/// over with a new synthesizer, and drops what is no longer worth hearing.
+///
+/// Music comes back up only when the audio session is let go after the last sentence. Letting go
+/// while the last sound is still playing out can fail, so it happens a moment later, with retries.
 final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
-    private let synthesizer = AVSpeechSynthesizer()
-    /// Sentences handed to the synthesizer and not yet finished or cancelled.
-    private var pending = 0
+    private var synthesizer = AVSpeechSynthesizer()
+    private var queue = SpeechQueue()
+    /// The sentence handed to the synthesizer, until it is finished.
+    private var current: (line: SpeechQueue.Line, utterance: AVSpeechUtterance, started: Bool)?
+    /// Fires when the current sentence takes too long to start or to finish.
+    private var watchdog: DispatchWorkItem?
+    /// Set while waiting to try again after speech was held up.
+    private var retry: DispatchWorkItem?
+    private var failures = 0
     private var release: DispatchWorkItem?
     private var isActive = false
+
+    /// How long the synthesizer gets to start a sentence. The first one on a Watch loads the voice.
+    private static let startLimit: TimeInterval = 4
 
     /// The runner can turn the voice off; taps on the Watch stay.
     static var isEnabled: Bool {
@@ -28,10 +42,18 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
     override init() {
         super.init()
         synthesizer.delegate = self
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        center.addObserver(self, selector: #selector(audioReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
     }
 
     /// Call when the run starts, while the app is on screen: audio can only be set up then.
     func prepare() {
+        setCategory()
+        _ = Self.voice
+    }
+
+    private func setCategory() {
         let session = AVAudioSession.sharedInstance()
         #if os(watchOS)
         try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
@@ -42,61 +64,180 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     func announce(_ cue: GuidanceCue) {
         tap(for: cue)
-        speak(cue.spokenText)
+        say([cue.spokenText], source: .route, goodFor: cue.goodFor, replacing: false)
     }
 
-    /// A line from the coach (next step, pace, heart rate, splits). On the Watch it taps the wrist too.
-    func coach(_ text: String) {
-        #if os(watchOS)
-        WKInterfaceDevice.current().play(.notification)
-        #endif
-        speak(text)
+    /// Lines from the coach (next step, pace, heart rate, splits), worth hearing for `goodFor` seconds.
+    /// A new step drops what the coach still had to say about the one before.
+    func coach(_ lines: [String], goodFor: TimeInterval = 30, newStep: Bool = false) {
+        say(lines, source: .coach, goodFor: goodFor, replacing: newStep)
     }
 
-    func speak(_ text: String) {
-        guard Self.isEnabled else { return }
+    private func say(_ texts: [String], source: SpeechQueue.Source, goodFor: TimeInterval, replacing: Bool) {
+        guard Self.isEnabled, !texts.isEmpty else { return }
         onMain {
-            self.release?.cancel()
-            self.release = nil
-            if !self.isActive {
-                do {
-                    try AVAudioSession.sharedInstance().setActive(true)
-                    self.isActive = true
-                } catch {
-                    RunLog.shared.event("audio", ["error": "activate: \(error.localizedDescription)"])
-                }
-            }
-            RunLog.shared.event("say", ["text": text, "queued": self.pending])
-            let utterance = AVSpeechUtterance(string: text)
-            utterance.voice = Self.voice
-            utterance.rate = AVSpeechUtteranceDefaultSpeechRate
-            utterance.prefersAssistiveTechnologySettings = false
-            self.pending += 1
-            self.synthesizer.speak(utterance)
+            let now = Date()
+            for text in texts { RunLog.shared.event("say", ["text": text, "queued": self.queue.waiting.count + (self.current == nil ? 0 : 1)]) }
+            let dropped = self.queue.add(texts.map { SpeechQueue.Line($0, source: source, added: now, goodFor: goodFor) }, replacing: replacing)
+            self.logDropped(dropped, why: "new step")
+            if self.retry == nil { self.speakNext() }
         }
     }
 
     func stop() {
         onMain {
+            self.queue.clear()
+            self.retry?.cancel()
+            self.retry = nil
+            self.failures = 0
+            self.watchdog?.cancel()
+            self.current = nil
             self.synthesizer.stopSpeaking(at: .immediate)
-            self.pending = 0
             self.scheduleRelease(after: 0.1)
         }
     }
 
+    // MARK: One sentence at a time
+
+    private func speakNext() {
+        guard current == nil else { return }
+        let (next, expired) = queue.next(at: Date())
+        logDropped(expired, why: "too late")
+        guard let line = next else {
+            // Let the music come back up once there is nothing more to say.
+            scheduleRelease(after: 0.4)
+            return
+        }
+        release?.cancel()
+        release = nil
+        if !isActive {
+            do {
+                try AVAudioSession.sharedInstance().setActive(true)
+                isActive = true
+            } catch {
+                RunLog.shared.event("audio", ["error": "activate: \(error.localizedDescription)", "screen": Self.screen])
+            }
+        }
+        let utterance = AVSpeechUtterance(string: line.text)
+        utterance.voice = Self.voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        utterance.prefersAssistiveTechnologySettings = false
+        current = (line, utterance, false)
+        watch(for: Self.startLimit)
+        synthesizer.speak(utterance)
+    }
+
+    private func watch(for seconds: TimeInterval) {
+        watchdog?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let current = self.current else { return }
+            self.heldUp(current.started ? "did not finish" : "did not start")
+        }
+        watchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    /// Speech got stuck. Give the music back, start over with a new synthesizer and try again soon.
+    private func heldUp(_ why: String) {
+        watchdog?.cancel()
+        if var line = current?.line {
+            if current?.started == true { line.breaks += 1 }
+            queue.putBack(line)
+        }
+        current = nil
+        failures += 1
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType.rawValue).joined(separator: ", ")
+        RunLog.shared.event("audio", ["held": why, "failures": failures, "screen": Self.screen, "output": outputs])
+        synthesizer.delegate = nil
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = self
+        scheduleRelease(after: 0)
+
+        retry?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.retry = nil
+            self?.speakNext()
+        }
+        retry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + min(10, pow(2, Double(failures - 1))), execute: work)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        onMain {
+            guard let line = self.current?.line, self.current?.utterance === utterance else { return }
+            self.current?.started = true
+            self.failures = 0
+            let wait = Date().timeIntervalSince(line.added)
+            RunLog.shared.event("speaking", ["wait": (wait * 10).rounded() / 10, "screen": Self.screen])
+            // Twice as long as the slowest sentence needs.
+            self.watch(for: 6 + Double(line.text.count) / 7)
+        }
+    }
+
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        sentenceEnded()
+        sentenceEnded(utterance)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        sentenceEnded()
+        sentenceEnded(utterance)
     }
 
-    private func sentenceEnded() {
+    private func sentenceEnded(_ utterance: AVSpeechUtterance) {
         onMain {
-            self.pending = max(0, self.pending - 1)
-            // Let the music come back up once there is nothing more to say.
-            if self.pending == 0 { self.scheduleRelease(after: 0.4) }
+            guard self.current?.utterance === utterance else { return }
+            self.watchdog?.cancel()
+            self.current = nil
+            self.speakNext()
+        }
+    }
+
+    private func logDropped(_ lines: [SpeechQueue.Line], why: String) {
+        for line in lines { RunLog.shared.event("dropped", ["text": line.text, "why": why]) }
+    }
+
+    /// Whether the app is on screen, for the run log: audio rules differ with the wrist down.
+    private static var screen: String {
+        // Only read on the main thread, like everything here.
+        MainActor.assumeIsolated {
+            #if os(watchOS)
+            let state = WKApplication.shared().applicationState
+            #else
+            let state = UIApplication.shared.applicationState
+            #endif
+            switch state {
+            case .active: return "active"
+            case .inactive: return "inactive"
+            default: return "background"
+            }
+        }
+    }
+
+    // MARK: Interruptions
+
+    /// Something else took the audio (a call, Siri). The system has already switched our session off.
+    @objc private func interrupted(_ note: Notification) {
+        let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+        let began = raw == AVAudioSession.InterruptionType.began.rawValue
+        onMain {
+            RunLog.shared.event("audio", ["interruption": began ? "began" : "ended"])
+            if began {
+                self.isActive = false
+                if self.current != nil { self.heldUp("interrupted") }
+            } else if self.retry != nil {
+                self.retry?.cancel()
+                self.retry = nil
+                self.speakNext()
+            }
+        }
+    }
+
+    /// The system's audio service restarted, so everything has to be set up again.
+    @objc private func audioReset() {
+        onMain {
+            self.isActive = false
+            self.setCategory()
+            self.heldUp("audio service restarted")
         }
     }
 
@@ -105,7 +246,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
     private func scheduleRelease(after delay: TimeInterval, attempt: Int = 0) {
         release?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self, self.pending == 0 else { return }
+            guard let self, self.current == nil else { return }
             do {
                 try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                 self.isActive = false
