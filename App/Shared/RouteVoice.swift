@@ -53,6 +53,14 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         _ = Self.voice
     }
 
+    /// A stuck synthesizer may stay stuck, also for a run started right after, so it is thrown away.
+    private func replaceSynthesizer() {
+        synthesizer.delegate = nil
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = self
+    }
+
     private func setCategory() {
         let session = AVAudioSession.sharedInstance()
         #if os(watchOS)
@@ -92,7 +100,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
             self.failures = 0
             self.watchdog?.cancel()
             self.current = nil
-            self.synthesizer.stopSpeaking(at: .immediate)
+            self.replaceSynthesizer()
             self.scheduleRelease(after: 0.1)
         }
     }
@@ -148,11 +156,10 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         failures += 1
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType.rawValue).joined(separator: ", ")
         RunLog.shared.event("audio", ["held": why, "failures": failures, "screen": Self.screen, "output": outputs])
-        synthesizer.delegate = nil
-        synthesizer.stopSpeaking(at: .immediate)
-        synthesizer = AVSpeechSynthesizer()
-        synthesizer.delegate = self
+        replaceSynthesizer()
         scheduleRelease(after: 0)
+        // Even if letting go fails, the next try must set the audio up again.
+        isActive = false
 
         retry?.cancel()
         let work = DispatchWorkItem { [weak self] in
