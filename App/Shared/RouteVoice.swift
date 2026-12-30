@@ -30,8 +30,17 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
     private var release: DispatchWorkItem?
     private var isActive = false
 
-    /// How long the synthesizer gets to start a sentence. The first one on a Watch loads the voice.
-    private static let startLimit: TimeInterval = 4
+    /// Whether this synthesizer has spoken yet. Its first sentence may have to load the voice, which
+    /// takes several seconds for German, so that one gets more time before it counts as stuck.
+    private var hasSpoken = false
+    private var startLimit: TimeInterval { hasSpoken ? 5 : 12 }
+
+    /// Makes a word without playing it before the run, so the voice is loaded when the run starts.
+    /// Kept afterwards, and kept apart from the one that speaks.
+    private var warmer: AVSpeechSynthesizer?
+    private var warmedAt: Date?
+    /// How long loading took, for the run log.
+    private var warmSeconds: Double?
 
     /// The runner can turn the voice off; taps on the Watch stay.
     static var isEnabled: Bool {
@@ -47,6 +56,27 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         center.addObserver(self, selector: #selector(audioReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
     }
 
+    /// Call when a screen appears from which a run can start. Plays nothing and leaves music alone.
+    func warmUp() {
+        guard Self.isEnabled else { return }
+        onMain {
+            if let last = self.warmedAt, Date().timeIntervalSince(last) < 300 { return }
+            let began = Date()
+            self.warmedAt = began
+            self.warmSeconds = nil
+            let warmer = AVSpeechSynthesizer()
+            self.warmer = warmer
+            let utterance = AVSpeechUtterance(string: "1")
+            utterance.voice = Self.voice
+            utterance.prefersAssistiveTechnologySettings = false
+            warmer.write(utterance) { [weak self] _ in
+                self?.onMain {
+                    if self?.warmSeconds == nil { self?.warmSeconds = Date().timeIntervalSince(began) }
+                }
+            }
+        }
+    }
+
     /// Call when the run starts, while the app is on screen: audio can only be set up then.
     func prepare() {
         setCategory()
@@ -59,6 +89,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.stopSpeaking(at: .immediate)
         synthesizer = AVSpeechSynthesizer()
         synthesizer.delegate = self
+        hasSpoken = false
     }
 
     private func setCategory() {
@@ -131,7 +162,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.prefersAssistiveTechnologySettings = false
         current = (line, utterance, false)
-        watch(for: Self.startLimit)
+        watch(for: startLimit)
         synthesizer.speak(utterance)
     }
 
@@ -176,7 +207,11 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
             self.current?.started = true
             self.failures = 0
             let wait = Date().timeIntervalSince(line.added)
-            RunLog.shared.event("speaking", ["wait": (wait * 10).rounded() / 10, "screen": Self.screen])
+            var fields: [String: Any] = ["wait": (wait * 10).rounded() / 10, "screen": Self.screen]
+            // For the first sentence: how long loading the voice took beforehand, -1 when it was not done.
+            if !self.hasSpoken { fields["warm"] = ((self.warmSeconds ?? -1) * 10).rounded() / 10 }
+            self.hasSpoken = true
+            RunLog.shared.event("speaking", fields)
             // Twice as long as the slowest sentence needs.
             self.watch(for: 6 + Double(line.text.count) / 7)
         }

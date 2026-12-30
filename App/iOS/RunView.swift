@@ -68,7 +68,10 @@ struct RunView: View {
         }
         .onAppear {
             if session.route != nil { camera = .automatic }
-            if !AppMode.isDemo { session.requestLocationPermission() }
+            if !AppMode.isDemo {
+                session.requestLocationPermission()
+                session.warmUpVoice()
+            }
         }
         .confirmationDialog("Finish this run?", isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("Finish and save") {

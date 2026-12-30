@@ -165,6 +165,12 @@ final class WorkoutManager: NSObject, ObservableObject {
         return Pace(meters: distanceMeters, seconds: elapsed)
     }
 
+    /// Loads the coach's voice while the runner is still on the start screen.
+    func warmUpVoice() {
+        guard !Self.isDemo, phase == .idle || phase == .finished else { return }
+        voice.warmUp()
+    }
+
     func requestAuthorization() {
         guard !Self.isDemo else { return }
         locationManager.requestWhenInUseAuthorization()
@@ -241,9 +247,9 @@ final class WorkoutManager: NSObject, ObservableObject {
                 let lines = coach.start(guide: sessionGuide)
                 opening = (lines, coach.cueLifetime)
                 self.coach = coach
-                // Audio with the wrist down is allowed only once the workout runs, about a second
-                // from now. Don't wait for that word forever.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { self.sayOpening() }
+                // Audio with the wrist down is allowed only once the workout runs, moments from now.
+                // Don't wait for that word for long.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.sayOpening() }
             }
             startTicker()
         } catch {
@@ -447,6 +453,7 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
             switch toState {
             case .running:
                 if self.phase == .paused || self.phase == .running { self.phase = .running }
+                RunLog.shared.event("workout", ["running": true])
                 self.sayOpening()
             case .paused: if self.phase == .running { self.phase = .paused }
             default: break

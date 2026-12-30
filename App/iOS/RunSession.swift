@@ -62,6 +62,12 @@ final class RunSession: ObservableObject {
         location.requestPermission()
     }
 
+    /// Loads the coach's voice while the runner has not pressed Start yet.
+    func warmUpVoice() {
+        guard state == .idle || state == .finished else { return }
+        voice.warmUp()
+    }
+
     func start() {
         tracker = RunTracker()
         locations = []
