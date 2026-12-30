@@ -331,8 +331,62 @@ public enum SessionReplay {
         var guide = SessionGuide(steps: planned)
         for sample in samples { guide.update(elapsed: sample.t, meters: sample.m * scale, at: sample.date) }
         guide.closeOut(elapsed: last.t, meters: last.m * scale, at: last.date)
-        let steps = guide.recorded
+        let steps = lineUp(guide.recorded, samples: samples.map { ($0.t, $0.m * scale, $0.date) })
         return looksRight(steps) && breaksLineUp(steps, samples: samples.map { ($0.date, $0.m) }) ? steps : nil
+    }
+
+    /// The Watch and the GPS track differ by a few meters, so a set of short timed parts after an
+    /// easy stretch can start some seconds early or late here. That matters for a 20 second
+    /// stride, so the whole set is moved to where the runner really was fast.
+    static func lineUp(_ steps: [RecordedStep], samples: [(t: Double, m: Double, date: Date)], most: Int = 25) -> [RecordedStep] {
+        let timed = steps.dropFirst()
+        guard let last = samples.last, steps[0].step.meters != nil, timed.contains(where: { $0.position.repeats > 1 && $0.step.kind == .run }),
+              timed.allSatisfy({ $0.step.seconds != nil }) else { return steps }
+        // Never so far that a fast part could land on its neighbor.
+        let shortest = timed.filter { $0.step.kind == .recover && $0.completed }.map(\.seconds).min() ?? 0
+        let limit = min(most, Int(shortest / 2))
+        guard limit > 0 else { return steps }
+
+        let sample = { (t: Double) -> (m: Double, date: Date) in
+            var low = 0, high = samples.count - 1
+            guard t > samples[0].t else { return (samples[0].m, samples[0].date) }
+            while low < high {
+                let mid = (low + high + 1) / 2
+                if samples[mid].t <= t { low = mid } else { high = mid - 1 }
+            }
+            guard low < samples.count - 1 else { return (last.m, last.date) }
+            let a = samples[low], b = samples[low + 1]
+            let share = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0
+            return (a.m + (b.m - a.m) * share, a.date.addingTimeInterval(b.date.timeIntervalSince(a.date) * share))
+        }
+        // Moving seconds at the end of every step.
+        var ends: [Double] = []
+        for step in steps { ends.append((ends.last ?? 0) + step.seconds) }
+        let fastMeters = { (shift: Double) -> Double in
+            steps.indices.dropFirst().filter { steps[$0].step.kind == .run && steps[$0].position.repeats > 1 }
+                .reduce(0) { $0 + sample(ends[$1] + shift).m - sample(ends[$1 - 1] + shift).m }
+        }
+        // The smallest move wins a tie.
+        let shifts = (-limit...limit).sorted { abs($0) < abs($1) }.map(Double.init)
+        var best = 0.0, most = fastMeters(0)
+        for shift in shifts {
+            let meters = fastMeters(shift)
+            if meters > most + 0.5 { best = shift; most = meters }
+        }
+        guard best != 0 else { return steps }
+
+        return steps.indices.map { i in
+            var step = steps[i]
+            let from = i == 0 ? 0 : ends[i - 1] + best
+            // The last part ends where the run ends, at the latest.
+            let to = min(last.t, ends[i] + best)
+            let a = sample(from), b = sample(to)
+            step.seconds = max(0, to - from)
+            step.meters = max(0, b.m - a.m)
+            if i > 0 { step.start = a.date }
+            step.end = b.date
+            return step
+        }
     }
 
     /// The faster parts must really have been faster than the easy ones. Otherwise the steps

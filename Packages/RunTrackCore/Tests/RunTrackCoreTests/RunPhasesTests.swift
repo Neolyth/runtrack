@@ -42,6 +42,27 @@ final class RunPhasesTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(SessionReview(steps: steps, heartRates: steady, isDetected: true)).nextTime)
     }
 
+    /// The Watch counted a few meters more or less than the GPS track, so the plan alone puts the strides at the wrong moment.
+    func testReplayLinesStridesUpWithTheTrack() throws {
+        var plan = [WorkoutStep(id: 0, kind: .run, label: "Easy", meters: 3500)]
+        for _ in 0..<6 {
+            plan.append(WorkoutStep(id: plan.count, kind: .run, label: "Stride", seconds: 20))
+            plan.append(WorkoutStep(id: plan.count, kind: .recover, label: "Jog", seconds: 60))
+        }
+        for easy in [3475.0, 3500, 3525] {
+            let points = track(easyMeters: easy)
+            let steps = try XCTUnwrap(SessionReplay.steps(of: plan, in: points, measuredMeters: 0), "\(easy)")
+            let efforts = SessionReview.efforts(in: steps)
+            XCTAssertEqual(efforts.count, 6)
+            for (i, effort) in efforts.enumerated() {
+                XCTAssertEqual(effort.start.timeIntervalSince(start), easy * 0.48 + Double(i) * 80, accuracy: 3, "\(easy)")
+                XCTAssertEqual(try XCTUnwrap(effort.pace).secondsPerKilometer, 260, accuracy: 15, "\(easy)")
+            }
+        }
+        // Moving the set must not make strides out of an even run.
+        XCTAssertNil(SessionReplay.steps(of: plan, in: track(easyMeters: 4600, strides: 0, noise: 0.8), measuredMeters: 0))
+    }
+
     func testAnEvenRunHasNoFastParts() {
         XCTAssertNil(FastParts.find(in: TrackProfile(track: track(strides: 0, noise: 0.8))))
         // Two quick moments, say across a road, are not a session.
