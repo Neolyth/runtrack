@@ -273,6 +273,8 @@ public struct SessionReview: Equatable, Sendable {
     private static func recoveryDrop(steps: [RecordedStep], heartRates: [HeartRateSample]) -> Double? {
         var drops: [Double] = []
         for (effort, rest) in zip(steps, steps.dropFirst()) where effort.step.kind == .run && rest.step.kind == .recover && rest.seconds >= 45 {
+            // The heart rate only catches up with a short stride during the break, so its drop says nothing.
+            guard effort.seconds >= 40 else { continue }
             let high = heartRates.filter { $0.timestamp >= effort.start && $0.timestamp <= rest.end }.map(\.beatsPerMinute).max()
             let low = heartRates.filter { $0.timestamp >= rest.start && $0.timestamp <= rest.end.addingTimeInterval(10) }
             guard let high, low.count >= 3, let least = low.map(\.beatsPerMinute).min() else { continue }

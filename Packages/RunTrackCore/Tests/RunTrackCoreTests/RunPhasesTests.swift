@@ -37,6 +37,9 @@ final class RunPhasesTests: XCTestCase {
         }
         XCTAssertTrue(review.notes[0].contains("per km on average"), "\(review.notes)")
         XCTAssertNil(review.nextTime)
+        // A steady heart rate through strides is normal, not a sign of breaks run too hard.
+        let steady = stride(from: 0.0, to: 2400, by: 5).map { HeartRateSample(timestamp: start.addingTimeInterval($0), beatsPerMinute: 155) }
+        XCTAssertNil(try XCTUnwrap(SessionReview(steps: steps, heartRates: steady, isDetected: true)).nextTime)
     }
 
     func testAnEvenRunHasNoFastParts() {
