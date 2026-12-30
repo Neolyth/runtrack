@@ -131,7 +131,7 @@ enum DemoData {
             default: pace = 468 + 14 * sin(seconds / 47) + 10 * sin(seconds / 19)
             }
             // A round loop, down into a valley and up again.
-            let angle = meters / 4700 * 2 * .pi, radius = 4700 / (2 * .pi)
+            let angle: Double = meters / 4700 * 2 * Double.pi, radius: Double = 4700 / (2 * Double.pi)
             track.append(CLLocation(
                 coordinate: CLLocationCoordinate2D(latitude: 52.5139 + radius * cos(angle) / 111_195,
                                                    longitude: 13.3570 + radius * sin(angle) / (111_195 * cos(52.5139 * .pi / 180))),
