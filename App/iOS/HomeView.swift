@@ -22,7 +22,7 @@ struct HomeView: View {
                         MonthRecapCard(recap: recap) { showRecap = recap }
                     }
                     if let plan = plans.plan {
-                        TodayCard(plan: plan, runs: health.runs)
+                        TodayCard(plan: plan, runs: health.runs, now: Date())
                         if let feedback = plan.lastRunFeedback, Date().timeIntervalSince(feedback.date) < 86_400 {
                             RunFeedbackCard(feedback: feedback)
                         }
@@ -76,7 +76,7 @@ struct HomeView: View {
         let now = Date()
         let week = plans.plan?.week(containing: now)
         let isPlanDone = week.flatMap { plans.plan?.isComplete($0, runs: health.runs, now: now) } ?? false
-        return WeekCard(runs: health.runs, goalKm: week?.plannedKm ?? weeklyGoalKm, isPlanDone: isPlanDone)
+        return WeekCard(runs: health.runs, goalKm: week?.plannedKm ?? weeklyGoalKm, isPlanDone: isPlanDone, now: now)
     }
 
     private var header: some View {
@@ -129,7 +129,7 @@ struct HomeView: View {
         if let run = health.runs.first {
             SectionTitle(text: String(localized: "Last run"))
             NavigationLink(value: run.id) {
-                RunCard(run: run)
+                RunCard(run: run, now: Date())
             }
             .buttonStyle(.plain)
         } else {
@@ -149,9 +149,11 @@ struct HomeView: View {
 struct TodayCard: View {
     let plan: TrainingPlan
     let runs: [RunSummary]
+    /// Passed in, not read here: SwiftUI skips a view whose inputs are the same, so on a new day
+    /// without new runs the card would keep showing yesterday's session as today's.
+    let now: Date
 
     var body: some View {
-        let now = Date()
         let statuses = plan.statuses(runs: runs, now: now)
         let today = plan.sessions(on: now).first
         let next = today ?? plan.nextSession(from: Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now)
@@ -203,9 +205,10 @@ struct WeekCard: View {
     let goalKm: Double
     /// Every planned run of the week is done, even if the distance is a little below the goal.
     var isPlanDone = false
+    /// Passed in so a new day redraws the card, see `TodayCard`.
+    let now: Date
 
     var body: some View {
-        let now = Date()
         let week = RunStats.weeklyTotals(for: runs, weeks: 1, endingAt: now).first
         let distance = week?.distanceMeters ?? 0
         let progress = isPlanDone ? 1 : goalKm > 0 ? distance / (goalKm * 1000) : 0
@@ -255,7 +258,7 @@ struct WeekCard: View {
                 Spacer(minLength: 0)
             }
 
-            DayBars(distances: days)
+            DayBars(distances: days, now: now)
         }
         .card(padding: 18)
     }
@@ -264,13 +267,14 @@ struct WeekCard: View {
 /// Seven small bars, one per day of the current week.
 private struct DayBars: View {
     let distances: [Double]
+    let now: Date
 
     var body: some View {
         let calendar = Calendar.current
         let symbols = calendar.veryShortWeekdaySymbols
         let first = calendar.firstWeekday - 1
         let longest = max(distances.max() ?? 0, 1)
-        let today = (calendar.component(.weekday, from: Date()) - calendar.firstWeekday + 7) % 7
+        let today = (calendar.component(.weekday, from: now) - calendar.firstWeekday + 7) % 7
 
         HStack(alignment: .bottom, spacing: 8) {
             ForEach(0..<7, id: \.self) { day in
@@ -293,12 +297,14 @@ private struct DayBars: View {
 /// One run as a card, used on the home screen and in history.
 struct RunCard: View {
     let run: RunSummary
+    /// Passed in so "Today" turns into "Yesterday" on a new day, see `TodayCard`.
+    let now: Date
 
     private var dateText: String {
         let calendar = Calendar.current
         let time = run.startDate.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(run.startDate) { return String(localized: "Today, \(time)") }
-        if calendar.isDateInYesterday(run.startDate) { return String(localized: "Yesterday, \(time)") }
+        if calendar.isDate(run.startDate, inSameDayAs: now) { return String(localized: "Today, \(time)") }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(run.startDate, inSameDayAs: yesterday) { return String(localized: "Yesterday, \(time)") }
         return run.startDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) + ", \(time)"
     }
 
