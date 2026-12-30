@@ -19,9 +19,13 @@ struct RunTrackWatchApp: App {
                     workout.onRunSaved = { [weak plan = plan] in plan?.add($0) }
                     workout.requestAuthorization()
                     plan.refreshRuns()
+                    workout.warmUpVoice()
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { plan.refreshRuns() }
+                    if phase == .active {
+                        plan.refreshRuns()
+                        workout.warmUpVoice()
+                    }
                 }
         }
     }

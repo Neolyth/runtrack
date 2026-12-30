@@ -45,6 +45,8 @@ public struct LiveCoach: Sendable {
     /// Set when the last `update` told the runner to change pace, so the Watch taps the wrist
     /// together with the words and never without them.
     public private(set) var paceAdvice: PaceAdvice?
+    /// For how many seconds the lines last returned are still worth hearing, should speech be held up.
+    public private(set) var cueLifetime: Double = 30
 
     public enum PaceAdvice: Equatable, Sendable { case easeOff, speedUp }
 
@@ -81,6 +83,7 @@ public struct LiveCoach: Sendable {
     public mutating func start(guide: SessionGuide?) -> [String] {
         guard options.steps, let step = guide?.current else { return [] }
         lastCue = 0
+        cueLifetime = 90
         let intro = sessionTitle.map { L10n.tr("Today: %@.", $0) } ?? ""
         return [[intro, Self.announcement(step)].filter { !$0.isEmpty }.joined(separator: " ")]
     }
@@ -91,6 +94,7 @@ public struct LiveCoach: Sendable {
         samples.removeAll { t - $0.t > 60 }
         var cues: [String] = []
         paceAdvice = nil
+        cueLifetime = 30
 
         if stepChanged, let guide {
             resetStepState()
@@ -103,10 +107,19 @@ public struct LiveCoach: Sendable {
         if let split = splitCue(t: t, m: m, guide: guide) { cues.append(split) }
 
         if !stepChanged, let guide, let step = guide.current {
-            if let countdown = countdownCue(step: step, guide: guide, t: t, m: m) { cues.append(countdown) }
+            if let countdown = countdownCue(step: step, guide: guide, t: t, m: m) {
+                cues.append(countdown)
+                cueLifetime = 8
+            }
             let slow = isTooSlow(step: step, guide: guide, t: t, m: m, heartRate: heartRate)
-            if cues.isEmpty, let pace = paceCue(step: step, guide: guide, t: t, m: m, tooSlow: slow) { cues.append(pace) }
-            if cues.isEmpty, let heart = heartRateCue(step: step, t: t, heartRate: heartRate) { cues.append(heart) }
+            if cues.isEmpty, let pace = paceCue(step: step, guide: guide, t: t, m: m, tooSlow: slow) {
+                cues.append(pace)
+                cueLifetime = 12
+            }
+            if cues.isEmpty, let heart = heartRateCue(step: step, t: t, heartRate: heartRate) {
+                cues.append(heart)
+                cueLifetime = 12
+            }
         }
 
         // Fuel waits for a quiet moment, so it is not lost in a step change or a countdown,

@@ -61,6 +61,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var ticker: Timer?
     private let voice = RouteVoice()
     private var coach: LiveCoach?
+    /// The coach's opening words, held until the workout is running.
+    private var opening: (lines: [String], goodFor: Double)?
     private var maxHeartRate: Double?
     /// Heart rate readings of the run, for the effort estimate.
     private var heartSamples: [HeartRateSample] = []
@@ -163,6 +165,12 @@ final class WorkoutManager: NSObject, ObservableObject {
         return Pace(meters: distanceMeters, seconds: elapsed)
     }
 
+    /// Loads the coach's voice while the runner is still on the start screen.
+    func warmUpVoice() {
+        guard !Self.isDemo, phase == .idle || phase == .finished else { return }
+        voice.warmUp()
+    }
+
     func requestAuthorization() {
         guard !Self.isDemo else { return }
         locationManager.requestWhenInUseAuthorization()
@@ -236,13 +244,25 @@ final class WorkoutManager: NSObject, ObservableObject {
             locationManager.startUpdatingLocation()
             phase = .running
             if var coach {
-                for line in coach.start(guide: sessionGuide) { voice.coach(line) }
+                let lines = coach.start(guide: sessionGuide)
+                opening = (lines, coach.cueLifetime)
                 self.coach = coach
+                // Audio with the wrist down is allowed only once the workout runs, moments from now.
+                // Don't wait for that word for long.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.sayOpening() }
             }
             startTicker()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func sayOpening() {
+        guard let opening else { return }
+        self.opening = nil
+        guard phase == .running || phase == .paused else { return }
+        if !opening.lines.isEmpty { WKInterfaceDevice.current().play(.notification) }
+        voice.coach(opening.lines, goodFor: opening.goodFor)
     }
 
     func pause() {
@@ -263,7 +283,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         saveLastStep()
         WKInterfaceDevice.current().play(steps.isFinished ? .success : .click)
         if coach?.options.steps ?? true, let line = steps.isFinished ? LiveCoach.completeText : steps.current.map(LiveCoach.announcement) {
-            voice.speak(line)
+            opening = nil
+            voice.coach([line], newStep: true)
         }
     }
 
@@ -291,10 +312,9 @@ final class WorkoutManager: NSObject, ObservableObject {
         if var coach {
             let fuelBefore = coach.fuelCues
             // The step change already tapped the wrist, so the coach only speaks.
-            for line in coach.update(elapsed: elapsed, meters: distanceMeters, heartRate: heartRate > 0 ? heartRate : nil,
-                                     guide: sessionGuide, stepChanged: changed) {
-                voice.speak(line)
-            }
+            let lines = coach.update(elapsed: elapsed, meters: distanceMeters, heartRate: heartRate > 0 ? heartRate : nil,
+                                     guide: sessionGuide, stepChanged: changed)
+            voice.coach(lines, goodFor: coach.cueLifetime, newStep: changed)
             if let advice = coach.paceAdvice {
                 WKInterfaceDevice.current().play(advice == .easeOff ? .directionDown : .directionUp)
                 RunLog.shared.event("tap", ["why": advice == .easeOff ? "too fast" : "too slow"])
@@ -336,6 +356,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
         phase = .saving
         locationManager.stopUpdatingLocation()
+        opening = nil
         voice.stop()
         // The log goes to the iPhone, where it can be shared from Settings.
         if let log = RunLog.shared.end(["meters": Int(distanceMeters), "seconds": Int(finalElapsed)]) {
@@ -430,7 +451,10 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
     func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {
         DispatchQueue.main.async {
             switch toState {
-            case .running: if self.phase == .paused || self.phase == .running { self.phase = .running }
+            case .running:
+                if self.phase == .paused || self.phase == .running { self.phase = .running }
+                RunLog.shared.event("workout", ["running": true])
+                self.sayOpening()
             case .paused: if self.phase == .running { self.phase = .paused }
             default: break
             }
