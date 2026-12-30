@@ -8222,6 +8222,116 @@
           }
         }
       }
+    },
+    "Parts shown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angezeigte Abschnitte"
+          }
+        }
+      }
+    },
+    "All parts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Abschnitte"
+          }
+        }
+      }
+    },
+    "Only the fast ones": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die schnellen"
+          }
+        }
+      }
+    },
+    "± m": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "± m"
+          }
+        }
+      }
+    },
+    "Fast parts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnelle Abschnitte"
+          }
+        }
+      }
+    },
+    "Height %lld–%lld m": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe %1$lld–%2$lld m"
+          }
+        }
+      }
+    },
+    "Touch the chart to see the pace at any point.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe ins Diagramm, um die Pace an jeder Stelle zu sehen."
+          }
+        }
+      }
+    },
+    "over the run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "über den Lauf"
+          }
+        }
+      }
+    },
+    "Easy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locker"
+          }
+        }
+      }
+    },
+    "Stride": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steigerung"
+          }
+        }
+      }
+    },
+    "High": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoch"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

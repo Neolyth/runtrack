@@ -111,30 +111,38 @@ enum DemoData {
         return plan
     }
 
-    /// Six times 800 m, started a little too fast.
-    static func review(start: Date) -> SessionReview? {
-        let easy = PaceRange(fast: 342, slow: 380), target = PaceRange(around: 277)
-        let steps = SessionBuilder.expand([
-            StepBlock(steps: [WorkoutStep(id: 0, kind: .warmup, label: String(localized: "Warm up"), meters: 2000, pace: easy)]),
+    /// Easy kilometers in the hills with six strides at the end, like in a base week.
+    static func strides(start: Date) -> (steps: [RecordedStep], track: [CLLocation], meters: Double, seconds: Double) {
+        var guide = SessionGuide(steps: SessionBuilder.expand([
+            StepBlock(steps: [WorkoutStep(id: 0, kind: .run, label: String(localized: "Easy"), meters: 3600, pace: PaceRange(fast: 440, slow: 490))]),
             StepBlock(repeats: 6, steps: [
-                WorkoutStep(id: 0, kind: .run, label: String(localized: "Fast"), meters: 800, pace: target),
-                WorkoutStep(id: 0, kind: .recover, label: String(localized: "Jog"), seconds: 90),
-            ]),
-        ])
-        var guide = SessionGuide(steps: steps)
-        let paces: [Double] = [262, 268, 275, 279, 284, 289]
-        var elapsed = 0.0, meters = 0.0
+                WorkoutStep(id: 0, kind: .run, label: String(localized: "Stride"), seconds: 20, pace: PaceRange(around: 265)),
+                WorkoutStep(id: 0, kind: .recover, label: String(localized: "Jog"), seconds: 60),
+            ], skipLastRecovery: false),
+        ]))
+        let paces: [Double] = [292, 281, 268, 272, 249, 243]
+        var meters = 0.0, seconds = 0.0
+        var track: [CLLocation] = []
         while let step = guide.current {
-            let rep = guide.repeatPosition?.rep ?? 1
-            let pace: Double = step.kind == .run ? paces[rep - 1] : (step.kind == .recover ? 460 : 355)
-            elapsed += step.seconds ?? (step.meters ?? 0) / 1000 * pace
-            meters += step.meters ?? (step.seconds ?? 0) / pace * 1000
-            if guide.recorded.isEmpty { guide.update(elapsed: 0, meters: 0, at: start) }
-            guide.advance(elapsed: elapsed, meters: meters, at: start.addingTimeInterval(elapsed))
+            let pace: Double
+            switch step.kind {
+            case .recover: pace = 590 + 40 * sin(seconds / 9)
+            case .run where guide.repeatPosition != nil: pace = paces[(guide.repeatPosition?.rep ?? 1) - 1]
+            default: pace = 468 + 14 * sin(seconds / 47) + 10 * sin(seconds / 19)
+            }
+            // A round loop, down into a valley and up again.
+            let angle: Double = meters / 4700 * 2 * Double.pi, radius: Double = 4700 / (2 * Double.pi)
+            track.append(CLLocation(
+                coordinate: CLLocationCoordinate2D(latitude: 52.5139 + radius * cos(angle) / 111_195,
+                                                   longitude: 13.3570 + radius * sin(angle) / (111_195 * cos(52.5139 * .pi / 180))),
+                altitude: 52 + 14 * cos(angle) + 2 * sin(angle * 5), horizontalAccuracy: 5, verticalAccuracy: 4,
+                timestamp: start.addingTimeInterval(seconds)
+            ))
+            seconds += 1
+            meters += 1000 / pace
+            guide.update(elapsed: seconds, meters: meters, at: start.addingTimeInterval(seconds))
         }
-        var recorded = guide.recorded
-        for i in recorded.indices where recorded[i].step.kind == .run { recorded[i].averageHeartRate = 160 + 2.4 * Double(recorded[i].position.rep) }
-        return SessionReview(steps: recorded)
+        return (guide.recorded, track, meters, seconds)
     }
 
     static let chat: [CoachMessage] = [

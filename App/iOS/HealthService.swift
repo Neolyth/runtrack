@@ -23,6 +23,11 @@ final class HealthService: ObservableObject {
     init() {
         if AppMode.isDemo {
             runs = DemoData.runs(now: Date())
+            if AppMode.screen.hasPrefix("intervals"), runs.count > 1 {
+                let run = runs[1], demo = DemoData.strides(start: run.startDate)
+                runs[1] = RunSummary(id: run.id, startDate: run.startDate, duration: demo.seconds, distanceMeters: demo.meters, averageHeartRate: 154,
+                                     activeEnergyKilocalories: 318, sourceName: run.sourceName)
+            }
         }
     }
 
@@ -89,9 +94,8 @@ final class HealthService: ObservableObject {
 
     /// The GPS track of a run, or an empty list when it has none (for example a treadmill run).
     func route(for id: UUID) async -> [CLLocation] {
-        // The repeats sit below the map; leave it out so the screenshot shows them.
-        if AppMode.isDemo, AppMode.screen == "intervals" { return [] }
         if AppMode.isDemo, let run = runs.first(where: { $0.id == id }) {
+            if AppMode.screen.hasPrefix("intervals") { return DemoData.strides(start: run.startDate).track }
             return DemoData.route(distanceMeters: run.distanceMeters, duration: run.duration, start: run.startDate)
         }
         // When several apps saved the run, the kept copy may lack the GPS track another one has.
@@ -138,22 +142,26 @@ final class HealthService: ObservableObject {
     }
 
     /// How the parts of a structured session went. Uses the steps RunTrack saved with the run;
-    /// for older runs it finds the planned steps again in the GPS track. Nil for a plain run.
+    /// for other runs it finds the planned steps again in the GPS track, or fast parts that stand out
+    /// from the rest. Nil for a plain run.
     func sessionReview(for run: RunSummary, session: PlannedSession?, track: [TrackPoint]? = nil, heartRates: [HeartRateSample]? = nil) async -> SessionReview? {
-        if AppMode.isDemo { return AppMode.screen == "intervals" ? DemoData.review(start: run.startDate) : nil }
+        if AppMode.isDemo {
+            guard AppMode.screen.hasPrefix("intervals") else { return nil }
+            return SessionReview(steps: DemoData.strides(start: run.startDate).steps, heartRates: heartRates ?? [])
+        }
         let copies = [run.id] + (duplicates.first { $0.kept.id == run.id }?.dropped.map(\.id) ?? [])
         let saved = copies.lazy.map { self.savedSteps(for: $0) }.first { !$0.isEmpty }
-        guard saved != nil || (session?.steps.count ?? 0) >= 2 else { return nil }
         var beats = heartRates ?? []
         if heartRates == nil { beats = await self.heartRates(for: run.id) }
         if let saved { return SessionReview(steps: saved, heartRates: beats) }
-        guard let session else { return nil }
         var points = track ?? []
         if track == nil { points = await route(for: run.id).map(\.trackPoint) }
-        let planned = session.steps, measured = run.distanceMeters
+        let planned = session?.steps ?? [], measured = run.distanceMeters
         return await Task.detached {
-            SessionReplay.steps(of: planned, in: points, measuredMeters: measured)
-                .flatMap { SessionReview(steps: $0, heartRates: beats, isEstimate: true) }
+            if let steps = SessionReplay.steps(of: planned, in: points, measuredMeters: measured),
+               let review = SessionReview(steps: steps, heartRates: beats, isEstimate: true) { return review }
+            return FastParts.find(in: TrackProfile(track: points, measuredDistance: measured))
+                .flatMap { SessionReview(steps: $0, heartRates: beats, isEstimate: true, isDetected: true) }
         }.value
     }
 

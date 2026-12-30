@@ -359,3 +359,13 @@
 "Your fastest runs lately point to a 5 km time %@ min slower than 8 weeks ago." = "Deine schnellsten Läufe der letzten Zeit sprechen für eine um %@ min langsamere 5-km-Zeit als vor 8 Wochen.";
 "At a heart rate of %@ you run %@ s per km slower than 8 weeks ago." = "Bei Puls %1$@ läufst du %2$@ s pro km langsamer als vor 8 Wochen.";
 "Get well first, then go for it." = "Werd erst gesund, dann greif an.";
+
+/* Parts of a run */
+"Before" = "Davor";
+"After" = "Danach";
+"Break" = "Pause";
+"%@ fast parts found." = "%@ schnelle Abschnitte gefunden.";
+"%@ per km on average, the fastest was number %@ at %@." = "Im Schnitt %1$@ pro km, am schnellsten war Nummer %2$@ mit %3$@.";
+"The later ones were slower." = "Die späteren waren langsamer.";
+"Take a longer break in between, so each one is as fast and relaxed as the first." = "Mach dazwischen längere Pausen, damit jede so schnell und locker ist wie die erste.";
+"They got faster as you went." = "Sie wurden nach und nach schneller.";

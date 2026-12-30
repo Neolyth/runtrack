@@ -110,6 +110,8 @@ public struct SessionReview: Equatable, Sendable {
     public let steps: [RecordedStep]
     /// The steps were worked out from the GPS track afterwards, not marked during the run.
     public let isEstimate: Bool
+    /// The fast parts were found by their speed alone; no plan was followed.
+    public let isDetected: Bool
     /// "5 of 6 on pace."
     public let headline: String
     /// What stood out, at most three sentences.
@@ -122,14 +124,15 @@ public struct SessionReview: Equatable, Sendable {
     public var hasRepeats: Bool { steps.contains { $0.position.repeats > 1 } }
 
     /// Nil when there is nothing to say about the parts, like on a plain easy run.
-    public init?(steps recorded: [RecordedStep], heartRates: [HeartRateSample] = [], isEstimate: Bool = false) {
+    public init?(steps recorded: [RecordedStep], heartRates: [HeartRateSample] = [], isEstimate: Bool = false, isDetected: Bool = false) {
         let steps = Self.addHeartRates(heartRates, to: recorded)
         let efforts = Self.efforts(in: steps)
         guard steps.count >= 2, !efforts.isEmpty else { return nil }
         self.steps = steps
         self.isEstimate = isEstimate
+        self.isDetected = isDetected
         let words = Self.words(steps: steps, efforts: efforts, heartRates: heartRates)
-        headline = words.headline
+        headline = isDetected ? L10n.tr("%@ fast parts found.", "\(efforts.count)") : words.headline
         notes = Array(words.notes.prefix(3))
         nextTime = words.nextTime
     }
@@ -186,6 +189,26 @@ public struct SessionReview: Equatable, Sendable {
         if repeated && done < planned {
             if !judged.isEmpty { notes.append(L10n.tr("You finished %@ of %@ repeats.", "\(done)", "\(planned)")) }
             tips.append(L10n.tr("If the last repeats were too much, start a little slower or plan one or two fewer. Finishing the set matters more than speed."))
+        }
+
+        // Strides and sprints are too short to hold against a target, but they can be compared.
+        if judged.isEmpty, repeated {
+            let finished = efforts.enumerated().filter { $0.element.completed && $0.element.pace != nil }
+            let paces = finished.compactMap { $0.element.pace?.secondsPerKilometer }
+            if let average = Pace(meters: finished.reduce(0) { $0 + $1.element.meters }, seconds: finished.reduce(0) { $0 + $1.element.seconds }),
+               let best = finished.min(by: { ($0.element.pace?.secondsPerKilometer ?? 0) < ($1.element.pace?.secondsPerKilometer ?? 0) }), paces.count >= 2 {
+                notes.append(L10n.tr("%@ per km on average, the fastest was number %@ at %@.", average.formatted,
+                                     "\(best.element.position.rep)", best.element.pace?.formatted ?? ""))
+                let half = paces.count / 2
+                let early = mean(Array(paces.prefix(half))), late = mean(Array(paces.suffix(half)))
+                // GPS is rough over so few meters, so only a clear change counts.
+                if paces.count >= 4, late > 1.08 * early {
+                    notes.append(L10n.tr("The later ones were slower."))
+                    tips.append(L10n.tr("Take a longer break in between, so each one is as fast and relaxed as the first."))
+                } else if paces.count >= 4, late < 0.92 * early {
+                    notes.append(L10n.tr("They got faster as you went."))
+                }
+            }
         }
 
         // Compare like with like: only efforts that share the first one's target and length.
@@ -250,6 +273,8 @@ public struct SessionReview: Equatable, Sendable {
     private static func recoveryDrop(steps: [RecordedStep], heartRates: [HeartRateSample]) -> Double? {
         var drops: [Double] = []
         for (effort, rest) in zip(steps, steps.dropFirst()) where effort.step.kind == .run && rest.step.kind == .recover && rest.seconds >= 45 {
+            // The heart rate only catches up with a short stride during the break, so its drop says nothing.
+            guard effort.seconds >= 40 else { continue }
             let high = heartRates.filter { $0.timestamp >= effort.start && $0.timestamp <= rest.end }.map(\.beatsPerMinute).max()
             let low = heartRates.filter { $0.timestamp >= rest.start && $0.timestamp <= rest.end.addingTimeInterval(10) }
             guard let high, low.count >= 3, let least = low.map(\.beatsPerMinute).min() else { continue }
@@ -306,8 +331,62 @@ public enum SessionReplay {
         var guide = SessionGuide(steps: planned)
         for sample in samples { guide.update(elapsed: sample.t, meters: sample.m * scale, at: sample.date) }
         guide.closeOut(elapsed: last.t, meters: last.m * scale, at: last.date)
-        let steps = guide.recorded
+        let steps = lineUp(guide.recorded, samples: samples.map { ($0.t, $0.m * scale, $0.date) })
         return looksRight(steps) && breaksLineUp(steps, samples: samples.map { ($0.date, $0.m) }) ? steps : nil
+    }
+
+    /// The Watch and the GPS track differ by a few meters, so a set of short timed parts after an
+    /// easy stretch can start some seconds early or late here. That matters for a 20 second
+    /// stride, so the whole set is moved to where the runner really was fast.
+    static func lineUp(_ steps: [RecordedStep], samples: [(t: Double, m: Double, date: Date)], most: Int = 25) -> [RecordedStep] {
+        let timed = steps.dropFirst()
+        guard let last = samples.last, steps[0].step.meters != nil, timed.contains(where: { $0.position.repeats > 1 && $0.step.kind == .run }),
+              timed.allSatisfy({ $0.step.seconds != nil }) else { return steps }
+        // Never so far that a fast part could land on its neighbor.
+        let shortest = timed.filter { $0.step.kind == .recover && $0.completed }.map(\.seconds).min() ?? 0
+        let limit = min(most, Int(shortest / 2))
+        guard limit > 0 else { return steps }
+
+        let sample = { (t: Double) -> (m: Double, date: Date) in
+            var low = 0, high = samples.count - 1
+            guard t > samples[0].t else { return (samples[0].m, samples[0].date) }
+            while low < high {
+                let mid = (low + high + 1) / 2
+                if samples[mid].t <= t { low = mid } else { high = mid - 1 }
+            }
+            guard low < samples.count - 1 else { return (last.m, last.date) }
+            let a = samples[low], b = samples[low + 1]
+            let share = b.t > a.t ? (t - a.t) / (b.t - a.t) : 0
+            return (a.m + (b.m - a.m) * share, a.date.addingTimeInterval(b.date.timeIntervalSince(a.date) * share))
+        }
+        // Moving seconds at the end of every step.
+        var ends: [Double] = []
+        for step in steps { ends.append((ends.last ?? 0) + step.seconds) }
+        let fastMeters = { (shift: Double) -> Double in
+            steps.indices.dropFirst().filter { steps[$0].step.kind == .run && steps[$0].position.repeats > 1 }
+                .reduce(0) { $0 + sample(ends[$1] + shift).m - sample(ends[$1 - 1] + shift).m }
+        }
+        // The smallest move wins a tie.
+        let shifts = (-limit...limit).sorted { abs($0) < abs($1) }.map(Double.init)
+        var best = 0.0, most = fastMeters(0)
+        for shift in shifts {
+            let meters = fastMeters(shift)
+            if meters > most + 0.5 { best = shift; most = meters }
+        }
+        guard best != 0 else { return steps }
+
+        return steps.indices.map { i in
+            var step = steps[i]
+            let from = i == 0 ? 0 : ends[i - 1] + best
+            // The last part ends where the run ends, at the latest.
+            let to = min(last.t, ends[i] + best)
+            let a = sample(from), b = sample(to)
+            step.seconds = max(0, to - from)
+            step.meters = max(0, b.m - a.m)
+            if i > 0 { step.start = a.date }
+            step.end = b.date
+            return step
+        }
     }
 
     /// The faster parts must really have been faster than the easy ones. Otherwise the steps
