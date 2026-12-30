@@ -73,6 +73,7 @@ shot 3-run 12 run
 shot 4-history 8 history
 shot 5-detail 12 detail
 shot 25-intervals 8 intervals
+shot 25-intervals-2 8 intervals-2
 shot 26-replay 16 replay
 # The 3D replay as a video too, because what matters is how it moves.
 if [[ "replay-3d" =~ ${ONLY:-.} ]]; then
@@ -138,6 +139,7 @@ shot de-7-coach-memory 6 coach-memory
 shot de-8-goal 8 goal
 shot de-9-friends 8 friends
 shot de-10-intervals 8 intervals
+shot de-10-intervals-2 8 intervals-2
 shot de-11-replay 16 replay
 shot de-13-progress 8 progress
 shot de-13-progress-2 8 progress-2

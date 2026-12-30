@@ -87,17 +87,33 @@ struct StepRow: View {
     }
 }
 
-/// How each repeat went against its target, and one thing to do next time.
+/// The run part by part: warm up, every repeat, every break, cool down, with one thing to do next time.
 struct SessionReviewCard: View {
     let review: SessionReview
+    /// Places the parts on the track, for their climb. Nil without GPS.
+    var profile: TrackProfile?
+    @State private var repeatsOnly = false
 
     var body: some View {
+        let phases = review.phases(on: profile)
+        let efforts = phases.filter { phase in review.efforts.contains { $0.start == phase.step.start && $0.step.id == phase.step.step.id } }
+        let shown = repeatsOnly ? efforts : phases
         VStack(alignment: .leading, spacing: 14) {
             Text(verbatim: review.headline)
                 .font(.headline)
-            VStack(spacing: 9) {
-                ForEach(Array(review.efforts.enumerated()), id: \.offset) { _, effort in
-                    row(effort)
+            if efforts.count < phases.count, review.hasRepeats {
+                Picker("Parts shown", selection: $repeatsOnly) {
+                    Text("All parts").tag(false)
+                    Text("Only the fast ones").tag(true)
+                }
+                .pickerStyle(.segmented)
+            }
+            let hasHeight = shown.contains { $0.elevationChange != nil }
+            let hasHeart = shown.contains { $0.step.averageHeartRate != nil }
+            VStack(spacing: 8) {
+                TableHeader(height: hasHeight, heart: hasHeart, trailing: 22)
+                ForEach(shown) { phase in
+                    row(phase, among: shown, hasHeight: hasHeight, hasHeart: hasHeart)
                 }
             }
             if !review.notes.isEmpty {
@@ -131,59 +147,52 @@ struct SessionReviewCard: View {
         .card()
     }
 
-    private var paces: [Double] { review.efforts.compactMap { $0.pace?.secondsPerKilometer } }
-
-    private func row(_ effort: RecordedStep) -> some View {
-        let fastest = paces.min() ?? 1, slowest = paces.max() ?? 1
-        // Faster repeats get longer bars, as on the splits card. Close paces look close.
-        let spread = max(slowest - fastest, 30)
-        let pace = effort.pace?.secondsPerKilometer ?? slowest
-        let fraction = 1 - 0.55 * (pace - fastest) / spread
-        return HStack(spacing: 10) {
-            name(effort)
-            GeometryReader { proxy in
-                Capsule()
-                    .fill(color(effort.verdict).opacity(effort.completed ? 0.8 : 0.35))
-                    .frame(width: max(8, proxy.size.width * fraction))
-            }
-            .frame(height: 12)
-            if let heartRate = effort.averageHeartRate {
-                HStack(spacing: 2) {
-                    Text(verbatim: "\(Int(heartRate.rounded()))").monospacedDigit()
-                    Image(systemName: "heart.fill").font(.system(size: 8)).foregroundStyle(Theme.heart)
+    private func row(_ phase: RunPhase, among shown: [RunPhase], hasHeight: Bool, hasHeart: Bool) -> some View {
+        let part = phase.step
+        let paces = shown.compactMap { $0.step.pace?.secondsPerKilometer }
+        let fast = part.step.kind == .run
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    if part.position.repeats > 1, fast {
+                        Text(verbatim: "\(part.position.rep)").monospacedDigit()
+                    }
+                    Text(verbatim: part.step.label)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-            Text(verbatim: effort.pace?.formatted ?? "–")
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .frame(width: 44, alignment: .trailing)
-            Image(systemName: icon(effort.verdict))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(color(effort.verdict))
-                .frame(width: 14)
-                .accessibilityLabel(meaning(effort.verdict))
-        }
-    }
-
-    /// The repeat's number, with the step's name when one repeat holds several efforts.
-    @ViewBuilder
-    private func name(_ effort: RecordedStep) -> some View {
-        let named = Set(review.efforts.map(\.step.label)).count > 1 || !review.hasRepeats
-        HStack(spacing: 6) {
-            if effort.position.repeats > 1 {
-                Text(verbatim: "\(effort.position.rep)")
+                .font(.subheadline.weight(fast ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                Text(verbatim: "\(length(part.meters)) · \(RunFormat.duration(part.seconds))")
+                    .font(.caption2)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .frame(width: 20, alignment: .trailing)
-            }
-            if named {
-                Text(verbatim: effort.step.label)
                     .lineLimit(1)
-                    .frame(width: 76, alignment: .leading)
+                    .minimumScaleFactor(0.8)
             }
+            .frame(width: 88, alignment: .leading)
+            PaceBar(pace: part.pace?.secondsPerKilometer, among: paces, fill: AnyShapeStyle(fast ? color(part.verdict).opacity(part.completed ? 0.85 : 0.4) : Color(.systemGray4)))
+            Text(verbatim: part.pace?.formatted ?? "–")
+                .font(.subheadline.weight(fast ? .semibold : .regular).monospacedDigit())
+                .frame(width: 44, alignment: .trailing)
+            TableNumbers(elevationChange: phase.elevationChange, heartRate: part.averageHeartRate, height: hasHeight, heart: hasHeart)
+            Group {
+                if fast, part.verdict != .none {
+                    Image(systemName: icon(part.verdict))
+                        .foregroundStyle(color(part.verdict))
+                        .accessibilityLabel(meaning(part.verdict))
+                } else {
+                    Color.clear
+                }
+            }
+            .font(.caption.weight(.bold))
+            .frame(width: 14, height: 14)
         }
-        .font(.subheadline)
+        .foregroundStyle(fast ? .primary : .secondary)
+    }
+
+    /// "75 m", "1.2 km".
+    private func length(_ meters: Double) -> String {
+        meters < 995 ? "\(Int((meters / 5).rounded()) * 5) m" : String(format: "%.1f km", locale: Locale.current, meters / 1000)
     }
 
     private func color(_ verdict: SessionGuide.PaceFeedback) -> Color {
@@ -214,8 +223,8 @@ struct SessionReviewCard: View {
 }
 
 extension SessionReview {
-    /// The heading for this review: "6 repeats" makes sense only when there were some.
-    var sectionTitle: String { hasRepeats ? String(localized: "Repeats") : String(localized: "Session parts") }
+    /// The heading for this review: "Repeats" makes sense only when there were some.
+    var sectionTitle: String { isDetected ? String(localized: "Fast parts") : hasRepeats ? String(localized: "Repeats") : String(localized: "Session parts") }
     var targetText: String? {
         guard let target = efforts.first?.step.pace, efforts.allSatisfy({ $0.step.pace == target }) else { return nil }
         return String(localized: "target \(target.formatted) /km")

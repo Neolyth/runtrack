@@ -14,7 +14,8 @@ struct RunDetailView: View {
 
     @State private var route: [CLLocationCoordinate2D] = []
     @State private var trackPoints: [TrackPoint] = []
-    @State private var splits: [Split] = []
+    @State private var splits: [TrackProfile.KilometerSplit] = []
+    @State private var paceSamples: [TrackProfile.PaceSample] = []
     @State private var heartRates: [HeartRateSample] = []
     @State private var climb: Double?
     @State private var loaded = false
@@ -29,9 +30,20 @@ struct RunDetailView: View {
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
+        ScrollViewReader { scroller in
+            page
+                .onChange(of: loaded) {
+                    // Screenshots of the lower half.
+                    if AppMode.isDemo, AppMode.screen == "intervals-2" { scroller.scrollTo("intervals-2", anchor: .top) }
+                }
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                map
+                // The repeats sit below the map; leave it out so the screenshot shows them.
+                if !(AppMode.isDemo && AppMode.screen.hasPrefix("intervals")) { map }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(RunFormat.title(for: run.startDate))
@@ -50,15 +62,21 @@ struct RunDetailView: View {
                     StatTile(icon: "mountain.2.fill", tint: Theme.climb, title: String(localized: "Climb"), value: climb.map { String(Int($0.rounded())) } ?? "–", unit: "m")
                 }
 
+                if let review {
+                    SectionTitle(text: review.sectionTitle, detail: review.targetText)
+                    SessionReviewCard(review: review, profile: profile)
+                }
+
+                if !paceSamples.isEmpty {
+                    SectionTitle(text: String(localized: "Pace"), detail: String(localized: "over the run"))
+                        .id("intervals-2")
+                    PaceChartCard(samples: paceSamples, phases: review?.phases(on: profile) ?? [])
+                }
+
                 // Right below the pace it explains, not at the end of the page where it is missed.
                 if let profile, !profile.isEmpty {
                     SectionTitle(text: String(localized: "Hills"))
                     HillsCard(profile: profile)
-                }
-
-                if let review {
-                    SectionTitle(text: review.sectionTitle, detail: review.targetText)
-                    SessionReviewCard(review: review)
                 }
 
                 let achievements = records.book(for: health.runs).achievements(for: run.id)
@@ -123,13 +141,14 @@ struct RunDetailView: View {
             let locations = await health.route(for: run.id)
             route = locations.map(\.coordinate)
             trackPoints = locations.map(\.trackPoint)
-            splits = RunStats.splits(for: trackPoints)
             climb = trackPoints.isEmpty ? nil : RunStats.elevationGain(for: trackPoints)
             let points = trackPoints, measured = run.distanceMeters
             profile = await Task.detached { TrackProfile(track: points, measuredDistance: measured) }.value
             // The same smoothed climb as the hills card, so the two numbers agree.
             if let profile, !profile.isEmpty { climb = profile.gainMeters }
             heartRates = await health.heartRates(for: run.id)
+            splits = profile?.kilometerSplits(heartRates: heartRates) ?? []
+            paceSamples = profile?.paceSamples() ?? []
             if let profile { replay = RunReplay(profile: profile, heartRates: heartRates) }
             if AppMode.isDemo, AppMode.screen.hasPrefix("replay") { playing = replay.map(ReplayItem.init) }
             let planned = plans.plan?.session(for: run.id, runs: health.runs, now: Date())
@@ -337,39 +356,6 @@ private struct EffortBar: View {
             }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// One bar per kilometer. Faster kilometers get longer bars, the fastest is highlighted.
-private struct SplitsCard: View {
-    let splits: [Split]
-
-    var body: some View {
-        let fastest = splits.map(\.seconds).min() ?? 1
-        let slowest = splits.map(\.seconds).max() ?? 1
-        VStack(spacing: 8) {
-            ForEach(splits, id: \.kilometer) { split in
-                // Map pace onto 45% to 100% of the width so differences are visible.
-                let spread = max(slowest - fastest, 1)
-                let fraction = 1 - 0.55 * (split.seconds - fastest) / spread
-                HStack(spacing: 10) {
-                    Text(verbatim: "\(split.kilometer)")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24, alignment: .trailing)
-                    GeometryReader { proxy in
-                        Capsule()
-                            .fill(split.seconds == fastest ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.blue.opacity(0.35)))
-                            .frame(width: max(8, proxy.size.width * fraction))
-                    }
-                    .frame(height: 12)
-                    Text(split.pace.formatted)
-                        .font(.subheadline.weight(split.seconds == fastest ? .bold : .regular).monospacedDigit())
-                        .frame(width: 48, alignment: .trailing)
-                }
-            }
-        }
-        .card()
     }
 }
 

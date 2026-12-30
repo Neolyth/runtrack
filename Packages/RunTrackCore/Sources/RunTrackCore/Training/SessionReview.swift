@@ -110,6 +110,8 @@ public struct SessionReview: Equatable, Sendable {
     public let steps: [RecordedStep]
     /// The steps were worked out from the GPS track afterwards, not marked during the run.
     public let isEstimate: Bool
+    /// The fast parts were found by their speed alone; no plan was followed.
+    public let isDetected: Bool
     /// "5 of 6 on pace."
     public let headline: String
     /// What stood out, at most three sentences.
@@ -122,14 +124,15 @@ public struct SessionReview: Equatable, Sendable {
     public var hasRepeats: Bool { steps.contains { $0.position.repeats > 1 } }
 
     /// Nil when there is nothing to say about the parts, like on a plain easy run.
-    public init?(steps recorded: [RecordedStep], heartRates: [HeartRateSample] = [], isEstimate: Bool = false) {
+    public init?(steps recorded: [RecordedStep], heartRates: [HeartRateSample] = [], isEstimate: Bool = false, isDetected: Bool = false) {
         let steps = Self.addHeartRates(heartRates, to: recorded)
         let efforts = Self.efforts(in: steps)
         guard steps.count >= 2, !efforts.isEmpty else { return nil }
         self.steps = steps
         self.isEstimate = isEstimate
+        self.isDetected = isDetected
         let words = Self.words(steps: steps, efforts: efforts, heartRates: heartRates)
-        headline = words.headline
+        headline = isDetected ? L10n.tr("%@ fast parts found.", "\(efforts.count)") : words.headline
         notes = Array(words.notes.prefix(3))
         nextTime = words.nextTime
     }
@@ -186,6 +189,26 @@ public struct SessionReview: Equatable, Sendable {
         if repeated && done < planned {
             if !judged.isEmpty { notes.append(L10n.tr("You finished %@ of %@ repeats.", "\(done)", "\(planned)")) }
             tips.append(L10n.tr("If the last repeats were too much, start a little slower or plan one or two fewer. Finishing the set matters more than speed."))
+        }
+
+        // Strides and sprints are too short to hold against a target, but they can be compared.
+        if judged.isEmpty, repeated {
+            let finished = efforts.enumerated().filter { $0.element.completed && $0.element.pace != nil }
+            let paces = finished.compactMap { $0.element.pace?.secondsPerKilometer }
+            if let average = Pace(meters: finished.reduce(0) { $0 + $1.element.meters }, seconds: finished.reduce(0) { $0 + $1.element.seconds }),
+               let best = finished.min(by: { ($0.element.pace?.secondsPerKilometer ?? 0) < ($1.element.pace?.secondsPerKilometer ?? 0) }), paces.count >= 2 {
+                notes.append(L10n.tr("%@ per km on average, the fastest was number %@ at %@.", average.formatted,
+                                     "\(best.element.position.rep)", best.element.pace?.formatted ?? ""))
+                let half = paces.count / 2
+                let early = mean(Array(paces.prefix(half))), late = mean(Array(paces.suffix(half)))
+                // GPS is rough over so few meters, so only a clear change counts.
+                if paces.count >= 4, late > 1.08 * early {
+                    notes.append(L10n.tr("The later ones were slower."))
+                    tips.append(L10n.tr("Take a longer break in between, so each one is as fast and relaxed as the first."))
+                } else if paces.count >= 4, late < 0.92 * early {
+                    notes.append(L10n.tr("They got faster as you went."))
+                }
+            }
         }
 
         // Compare like with like: only efforts that share the first one's target and length.
