@@ -55,7 +55,9 @@ final class PathNetworkStore: @unchecked Sendable {
     /// download failed (tried again at most every 10 minutes).
     @discardableResult
     func fetch(for route: Route) async -> PathNetwork? {
-        if let saved = network(for: route) { return saved }
+        // Paths saved before footpaths and steps were told apart are fetched once more, and used until then.
+        let saved = network(for: route)
+        if let saved, saved.namesWays { return saved }
         let id = route.id
         let allowed: Bool = lock.withLock {
             if downloading.contains(id) { return false }
@@ -63,7 +65,7 @@ final class PathNetworkStore: @unchecked Sendable {
             downloading.insert(id)
             return true
         }
-        guard allowed else { return nil }
+        guard allowed else { return saved }
         defer { _ = lock.withLock { downloading.remove(id) } }
         do {
             let (data, response) = try await URLSession.shared.data(for: OverpassPaths.urlRequest(around: route))
@@ -78,7 +80,7 @@ final class PathNetworkStore: @unchecked Sendable {
         } catch {
             lock.withLock { lastFailure[id] = Date() }
             setLastResult("failed: \(error)", for: id)
-            return nil
+            return saved
         }
     }
 

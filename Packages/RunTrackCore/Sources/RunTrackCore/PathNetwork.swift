@@ -74,6 +74,8 @@ public struct PathNetwork: Codable, Sendable {
 
     public var nodeCount: Int { lat.count }
     public var isEmpty: Bool { edges.isEmpty }
+    /// Whether it knows which ways are footpaths and steps.
+    public var namesWays: Bool { kinds != nil }
 
     /// Whether it was made for this route as it is now.
     public func fits(_ route: Route) -> Bool {
