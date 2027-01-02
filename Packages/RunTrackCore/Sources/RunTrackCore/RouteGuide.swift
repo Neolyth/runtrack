@@ -84,7 +84,14 @@ public enum GuidanceCue: Equatable, Sendable {
 
     /// Instruction for a maneuver, like "turn left onto Park Lane".
     public static func instruction(_ m: RouteManeuver) -> String {
-        let street = m.street.map { " onto \($0)" } ?? ""
+        let street = m.street.map { " onto \($0)" } ?? englishWay(m.way)
+        if m.atFork == true {
+            switch m.kind {
+            case .keepLeft: return "at the fork, keep left" + street
+            case .keepRight: return "at the fork, keep right" + street
+            default: return "take the middle way" + street
+            }
+        }
         switch m.kind {
         case .roundabout:
             if let exit = m.exitNumber { return "at the roundabout, take the \(ordinal(exit)) exit" + street }
@@ -96,6 +103,22 @@ public enum GuidanceCue: Equatable, Sendable {
         case .slightLeft: return "bear left" + street
         case .slightRight: return "bear right" + street
         default: return m.kind.englishTitle.lowercased() + street
+        }
+    }
+
+    private static func englishWay(_ way: WayKind?) -> String {
+        switch way {
+        case .footpath?: return " onto the footpath"
+        case .steps?: return " onto the steps"
+        case .road?, .driveway?, nil: return ""
+        }
+    }
+
+    private static func germanWay(_ way: WayKind?) -> String {
+        switch way {
+        case .footpath?: return " auf den Fußweg"
+        case .steps?: return " auf die Treppe"
+        case .road?, .driveway?, nil: return ""
         }
     }
 
@@ -202,7 +225,14 @@ public enum GuidanceCue: Equatable, Sendable {
 
     /// "links abbiegen auf Parkstraße", in the infinitive style of German navigation.
     static func germanInstruction(_ m: RouteManeuver) -> String {
-        let street = m.street.map { " auf \($0)" } ?? ""
+        let street = m.street.map { " auf \($0)" } ?? germanWay(m.way)
+        if m.atFork == true {
+            switch m.kind {
+            case .keepLeft: return "an der Gabelung links halten" + street
+            case .keepRight: return "an der Gabelung rechts halten" + street
+            default: return "den mittleren Weg nehmen" + street
+            }
+        }
         switch m.kind {
         case .roundabout:
             if let exit = m.exitNumber { return "im Kreisverkehr die \(germanOrdinal(exit)) Ausfahrt nehmen" + street }
@@ -268,6 +298,8 @@ public struct GuidanceStatus: Equatable, Sendable {
     public var remainingMeters: Double
     public var nextTurn: RouteManeuver?
     public var metersToNextTurn: Double?
+    /// Meters to the turn after the next one.
+    public var metersToFollowingTurn: Double?
     public var isOffRoute: Bool
     /// Meters between the runner and the route.
     public var metersFromRoute: Double
@@ -357,6 +389,7 @@ public struct RouteGuide: Sendable {
     private var backwardMeters = 0.0
     private var lastXY: LocalPlane.XY?
     private var lastMatchTime: Date?
+    /// Turns already told, by their point on the route.
     private var announcedEarly: Set<Int> = []
     private var announcedNow: Set<Int> = []
     private var kilometersAnnounced = 0
@@ -377,10 +410,11 @@ public struct RouteGuide: Sendable {
     private var directionCues = 0
 
     public init(route: Route, network: PathNetwork? = nil) {
-        let route = route.withMissingTurnsAdded()
+        let network = network.flatMap { $0.isEmpty ? nil : $0 }
+        let route = TurnRefiner.refine(route, network: network)
         plannedRoute = route
         self.route = route
-        self.network = network.flatMap { $0.isEmpty ? nil : $0 }
+        self.network = network
         status = GuidanceStatus(progressMeters: 0, remainingMeters: route.distanceMeters, nextTurn: nil, metersToNextTurn: nil,
                                 isOffRoute: false, metersFromRoute: 0, isApproaching: true, isFinished: false)
         setRoute(route)
@@ -391,9 +425,14 @@ public struct RouteGuide: Sendable {
     public mutating func attach(_ network: PathNetwork) {
         guard !network.isEmpty else { return }
         self.network = network
+        // Now that the junctions are known, look at the turns again. The points stay the same.
+        route = TurnRefiner.refine(route, network: network)
+        turns = route.turns
+        if matched, !status.isOffRoute, !status.isFinished { setProgress(status.progressMeters) }
     }
 
     private mutating func setRoute(_ new: Route) {
+        let new = TurnRefiner.refine(new, network: network)
         route = new
         revision += 1
         origin = new.points.first?.geoPoint ?? GeoPoint(latitude: 0, longitude: 0)
@@ -650,8 +689,10 @@ public struct RouteGuide: Sendable {
     private mutating func setProgress(_ along: Double) {
         status.progressMeters = max(0, min(route.distanceMeters, along))
         status.remainingMeters = max(0, route.distanceMeters - status.progressMeters)
-        let next = turns.first { route.distance(of: $0) > status.progressMeters + 5 }
+        let ahead = turns.drop { route.distance(of: $0) <= status.progressMeters + 5 }
+        let next = ahead.first
         status.nextTurn = next
+        status.metersToFollowingTurn = ahead.dropFirst().first.map { route.distance(of: $0) - status.progressMeters }
         status.metersToNextTurn = next.map { route.distance(of: $0) - status.progressMeters }
     }
 
@@ -665,13 +706,13 @@ public struct RouteGuide: Sendable {
         let then = following.flatMap { route.distance(of: $0) - nextDistance <= 60 ? $0.kind : nil }
 
         if meters <= turnNowMeters {
-            guard !announcedNow.contains(index) else { return [] }
-            announcedNow.insert(index)
-            announcedEarly.insert(index)
+            guard !announcedNow.contains(next.pointIndex) else { return [] }
+            announcedNow.insert(next.pointIndex)
+            announcedEarly.insert(next.pointIndex)
             return [.now(next, then: then)]
         }
-        if meters <= earlyWarningMeters + 20, !announcedEarly.contains(index) {
-            announcedEarly.insert(index)
+        if meters <= earlyWarningMeters + 20, !announcedEarly.contains(next.pointIndex) {
+            announcedEarly.insert(next.pointIndex)
             // Skip the early warning when the previous turn was just before: it would only crowd the "now".
             let previousDistance = index > 0 ? route.distance(of: turns[index - 1]) : -Double.infinity
             guard meters > turnNowMeters + 50, nextDistance - previousDistance > 100 else { return [] }

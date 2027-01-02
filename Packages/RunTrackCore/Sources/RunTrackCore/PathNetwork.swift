@@ -18,27 +18,31 @@ public struct PathNetwork: Codable, Sendable {
     let lon: [Int32]
     /// Each way is a list of node indices.
     let ways: [[Int32]]
+    /// What each way is, for directions like "onto the footpath". Nil in files saved before 2027.
+    let kinds: [WayKind]?
 
     // Worked out when the network is made or read.
-    private var origin = GeoPoint(latitude: 0, longitude: 0)
-    private var xy: [LocalPlane.XY] = []
-    private var neighbors: [[Link]] = []
-    private var edges: [(a: Int, b: Int)] = []
+    private(set) var origin = GeoPoint(latitude: 0, longitude: 0)
+    private(set) var xy: [LocalPlane.XY] = []
+    private(set) var neighbors: [[Link]] = []
+    private(set) var edges: [(a: Int, b: Int)] = []
+    private var edgeWays: [Int] = []
     private var grid: [Cell: [Int]] = [:]
 
-    struct Link: Sendable { var node: Int; var meters: Double }
+    struct Link: Sendable { var node: Int; var meters: Double; var way: Int }
     struct Cell: Hashable, Sendable { var x: Int; var y: Int }
     private static let cellSize = 100.0
 
-    private enum CodingKeys: String, CodingKey { case routeID, routeMeters, createdAt, lat, lon, ways }
+    private enum CodingKeys: String, CodingKey { case routeID, routeMeters, createdAt, lat, lon, ways, kinds }
 
-    public init(routeID: UUID?, routeMeters: Double, createdAt: Date = Date(), nodes: [GeoPoint], ways: [[Int]]) {
+    public init(routeID: UUID?, routeMeters: Double, createdAt: Date = Date(), nodes: [GeoPoint], ways: [[Int]], kinds: [WayKind]? = nil) {
         self.routeID = routeID
         self.routeMeters = routeMeters
         self.createdAt = createdAt
         lat = nodes.map { Int32(($0.latitude * 1_000_000).rounded()) }
         lon = nodes.map { Int32(($0.longitude * 1_000_000).rounded()) }
         self.ways = ways.map { $0.map(Int32.init) }
+        self.kinds = kinds
         build()
     }
 
@@ -50,6 +54,7 @@ public struct PathNetwork: Codable, Sendable {
         lat = try c.decode([Int32].self, forKey: .lat)
         lon = try c.decode([Int32].self, forKey: .lon)
         ways = try c.decode([[Int32]].self, forKey: .ways)
+        kinds = try c.decodeIfPresent([WayKind].self, forKey: .kinds)
         guard lat.count == lon.count else {
             throw DecodingError.dataCorruptedError(forKey: .lon, in: c, debugDescription: "lat and lon differ in length")
         }
@@ -64,10 +69,13 @@ public struct PathNetwork: Codable, Sendable {
         try c.encode(lat, forKey: .lat)
         try c.encode(lon, forKey: .lon)
         try c.encode(ways, forKey: .ways)
+        try c.encodeIfPresent(kinds, forKey: .kinds)
     }
 
     public var nodeCount: Int { lat.count }
     public var isEmpty: Bool { edges.isEmpty }
+    /// Whether it knows which ways are footpaths and steps.
+    public var namesWays: Bool { kinds != nil }
 
     /// Whether it was made for this route as it is now.
     public func fits(_ route: Route) -> Bool {
@@ -84,17 +92,18 @@ public struct PathNetwork: Codable, Sendable {
         xy = (0..<lat.count).map { LocalPlane.project(node($0), origin: origin) }
         neighbors = Array(repeating: [], count: lat.count)
         var seen = Set<Int>()
-        for way in ways {
+        for (w, way) in ways.enumerated() {
             for (p, q) in zip(way, way.dropFirst()) {
                 let a = Int(p), b = Int(q)
                 guard a != b, a >= 0, b >= 0, a < lat.count, b < lat.count else { continue }
                 let key = min(a, b) * lat.count + max(a, b)
                 guard seen.insert(key).inserted else { continue }
                 let meters = hypot(xy[a].x - xy[b].x, xy[a].y - xy[b].y)
-                neighbors[a].append(Link(node: b, meters: meters))
-                neighbors[b].append(Link(node: a, meters: meters))
+                neighbors[a].append(Link(node: b, meters: meters, way: w))
+                neighbors[b].append(Link(node: a, meters: meters, way: w))
                 let index = edges.count
                 edges.append((a, b))
+                edgeWays.append(w)
                 for cell in cells(from: xy[a], to: xy[b]) { grid[cell, default: []].append(index) }
             }
         }
@@ -112,19 +121,32 @@ public struct PathNetwork: Codable, Sendable {
         return result
     }
 
-    /// The closest path to a point, within `radius` meters.
-    func nearestEdge(to p: LocalPlane.XY, within radius: Double) -> (edge: Int, fraction: Double, distance: Double)? {
+    func wayKind(ofEdge e: Int) -> WayKind? {
+        kind(ofWay: edgeWays[e])
+    }
+
+    func kind(ofWay w: Int) -> WayKind? {
+        guard let kinds, w < kinds.count else { return nil }
+        return kinds[w]
+    }
+
+    /// The edges that may lie within `radius` meters of a point.
+    func edgeIndices(near p: LocalPlane.XY, within radius: Double) -> Set<Int> {
         let reach = Int((radius / Self.cellSize).rounded(.up))
         let c = cell(p)
-        var best: (edge: Int, fraction: Double, distance: Double)?
-        var checked = Set<Int>()
+        var result = Set<Int>()
         for x in (c.x - reach)...(c.x + reach) {
-            for y in (c.y - reach)...(c.y + reach) {
-                for e in grid[Cell(x: x, y: y)] ?? [] where checked.insert(e).inserted {
-                    let (d, t) = LocalPlane.distance(from: p, toSegment: xy[edges[e].a], xy[edges[e].b])
-                    if d <= radius, best.map({ d < $0.distance }) ?? true { best = (e, t, d) }
-                }
-            }
+            for y in (c.y - reach)...(c.y + reach) { result.formUnion(grid[Cell(x: x, y: y)] ?? []) }
+        }
+        return result
+    }
+
+    /// The closest path to a point, within `radius` meters.
+    func nearestEdge(to p: LocalPlane.XY, within radius: Double) -> (edge: Int, fraction: Double, distance: Double)? {
+        var best: (edge: Int, fraction: Double, distance: Double)?
+        for e in edgeIndices(near: p, within: radius) {
+            let (d, t) = LocalPlane.distance(from: p, toSegment: xy[edges[e].a], xy[edges[e].b])
+            if d <= radius, best.map({ d < $0.distance }) ?? true { best = (e, t, d) }
         }
         return best
     }
@@ -209,6 +231,23 @@ public struct PathNetwork: Codable, Sendable {
     }
 }
 
+/// What a path is, as far as a runner can tell it from others at a fork.
+public enum WayKind: Int, Codable, Sendable {
+    case road = 0, footpath = 1, steps = 2
+    /// Driveways and the lanes of parking lots, which nobody takes for the way on.
+    case driveway = 3
+
+    /// From OpenStreetMap's tags. A pavement beside a road counts as the road.
+    init(tags: [String: String]) {
+        switch tags["highway"] {
+        case "steps": self = .steps
+        case "footway", "path": self = ["sidewalk", "crossing"].contains(tags["footway"]) ? .road : .footpath
+        case "service": self = ["driveway", "parking_aisle"].contains(tags["service"]) ? .driveway : .road
+        default: self = .road
+        }
+    }
+}
+
 /// A way to the route along real paths.
 public struct Detour: Equatable, Sendable {
     /// From the runner to the point where it joins the route.
@@ -220,7 +259,7 @@ public struct Detour: Equatable, Sendable {
 }
 
 /// The route's segments in a grid, to find quickly where a path comes close to it.
-private struct RouteSegments {
+struct RouteSegments {
     let route: Route
     let xy: [LocalPlane.XY]
     var grid: [PathNetwork.Cell: [Int]] = [:]
@@ -320,7 +359,7 @@ public enum OverpassPaths {
         [out:json][timeout:90];
         way["highway"~"^(\(highways))$"]["access"!~"^(private|no)$"]["foot"!~"^(no|private)$"](around:\(radius),\(line));
         (._;>;);
-        out skel qt;
+        out body qt;
         """
     }
 
@@ -350,6 +389,7 @@ public enum OverpassPaths {
             var lat: Double?
             var lon: Double?
             var nodes: [Int64]?
+            var tags: [String: String]?
         }
         var elements: [Element]
         var remark: String?
@@ -367,11 +407,13 @@ public enum OverpassPaths {
         }
         var position: [Int64: GeoPoint] = [:]
         var wayNodes: [[Int64]] = []
+        var wayKinds: [WayKind] = []
         for e in response.elements {
             if e.type == "node", let lat = e.lat, let lon = e.lon {
                 position[e.id] = GeoPoint(latitude: lat, longitude: lon)
             } else if e.type == "way", let nodes = e.nodes, nodes.count > 1 {
                 wayNodes.append(nodes)
+                wayKinds.append(WayKind(tags: e.tags ?? [:]))
             }
         }
         if wayNodes.isEmpty, let remark = response.remark { throw Failure.badResponse(remark) }
@@ -387,13 +429,14 @@ public enum OverpassPaths {
         var index: [Int64: Int] = [:]
         var nodes: [GeoPoint] = []
         var ways: [[Int]] = []
+        var kinds: [WayKind] = []
         func indexOf(_ id: Int64) -> Int {
             if let i = index[id] { return i }
             index[id] = nodes.count
             nodes.append(position[id]!)
             return nodes.count - 1
         }
-        for way in wayNodes {
+        for (way, kind) in zip(wayNodes, wayKinds) {
             let ids = way.filter { position[$0] != nil }
             guard ids.count > 1 else { continue }
             let xy = ids.map { LocalPlane.project(position[$0]!, origin: origin) }
@@ -416,9 +459,10 @@ public enum OverpassPaths {
                     stack.append((farthest, b))
                 }
             }
+            kinds.append(kind)
             ways.append(ids.indices.filter { keep[$0] }.map { indexOf(ids[$0]) })
         }
-        return PathNetwork(routeID: route.id, routeMeters: route.distanceMeters, nodes: nodes, ways: ways)
+        return PathNetwork(routeID: route.id, routeMeters: route.distanceMeters, nodes: nodes, ways: ways, kinds: kinds)
     }
 }
 

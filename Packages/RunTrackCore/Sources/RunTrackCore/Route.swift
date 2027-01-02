@@ -162,6 +162,10 @@ public struct RouteManeuver: Codable, Equatable, Sendable {
     public var street: String?
     /// For roundabouts: which exit to take.
     public var exitNumber: Int?
+    /// True where another way leads on in much the same direction, so the runner must pick a side.
+    public var atFork: Bool?
+    /// What the turn leads onto, when that differs from the way before it.
+    public var way: WayKind?
 
     public init(kind: TurnKind, pointIndex: Int, street: String? = nil, exitNumber: Int? = nil) {
         self.kind = kind
@@ -216,6 +220,13 @@ public struct Route: Codable, Identifiable, Equatable, Sendable {
         source = try c.decode(String.self, forKey: .source)
         ground = try c.decodeIfPresent(GroundMix.self, forKey: .ground)
         recompute()
+    }
+
+    /// The same route with other maneuvers.
+    func replacingManeuvers(_ new: [RouteManeuver]) -> Route {
+        var copy = self
+        copy.maneuvers = new.sorted { $0.pointIndex < $1.pointIndex }
+        return copy
     }
 
     public var distanceMeters: Double { cumulativeDistances.last ?? 0 }

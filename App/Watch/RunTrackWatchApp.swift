@@ -583,8 +583,8 @@ private struct WatchNavigationView: View {
 private struct WatchMapRunView: View {
     @EnvironmentObject private var workout: WorkoutManager
     @State private var camera: MapCameraPosition = WorkoutManager.isDemo ? .automatic : .userLocation(followsHeading: true, fallback: .automatic)
-    /// The zoom the map chose when it first showed the runner, kept once the map follows them itself.
-    @State private var zoom: Double?
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var compass = Compass()
 
     var body: some View {
         ZStack {
@@ -596,6 +596,9 @@ private struct WatchMapRunView: View {
             stats
         }
         .ignoresSafeArea(edges: .bottom)
+        .onAppear { compass.start(); followRunner() }
+        .onDisappear { compass.stop() }
+        .onChange(of: scenePhase) { scenePhase == .active ? compass.start() : compass.stop() }
     }
 
     private var map: some View {
@@ -621,28 +624,28 @@ private struct WatchMapRunView: View {
                     .stroke(WatchTheme.blue.opacity(0.9), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             }
             if WorkoutManager.isDemo, let last = workout.trail.last {
-                Annotation("", coordinate: last) {
-                    Circle().fill(WatchTheme.blue).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
-                }
+                Annotation("", coordinate: last) { RunnerDot(compass: compass, mapHeading: mapHeading) }
             } else {
-                UserAnnotation()
+                UserAnnotation { _ in RunnerDot(compass: compass, mapHeading: mapHeading) }
             }
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
-        .onMapCameraChange(frequency: .onEnd) { context in
-            if zoom == nil { zoom = context.camera.distance }
-        }
+        .mapControls {}
         .onChange(of: workout.trail.count) { followRunner() }
         .onChange(of: workout.runningCourse) { followRunner() }
     }
 
-    /// Centers the map on the runner with the direction they are running pointing up.
+    /// The direction that is up on the map: where the runner is going, or north until that is known.
+    private var mapHeading: Double { workout.runningCourse ?? 0 }
+
+    /// Turns the map the way the runner is going and zooms it to the stretch up to the next corner.
     /// The camera moves over a second, so with a fix each second it glides rather than jumps.
     private func followRunner() {
-        guard !WorkoutManager.isDemo, let here = workout.trail.last, let course = workout.runningCourse else { return }
-        withAnimation(.linear(duration: 1)) {
-            camera = .camera(MapCamera(centerCoordinate: here, distance: zoom ?? 700, heading: course, pitch: 0))
-        }
+        guard let here = workout.trail.last else { return }
+        let framing = MapFraming(runner: GeoPoint(here), course: mapHeading, guidance: workout.guidance)
+        let next = MapCamera(centerCoordinate: framing.center.coordinate, distance: framing.cameraDistance, heading: mapHeading, pitch: 0)
+        if WorkoutManager.isDemo { camera = .camera(next); return }
+        withAnimation(.linear(duration: 1)) { camera = .camera(next) }
     }
 
     private var stats: some View {
@@ -660,18 +663,22 @@ private struct WatchMapRunView: View {
                     stepChip(guide, step: step)
                 }
                 Spacer(minLength: 0)
-                if let status = workout.guidance {
-                    turnChip(status)
+                // One row, so the runner's dot just above it stays in sight.
+                HStack(spacing: 8) {
+                    if let status = workout.guidance {
+                        turnChip(status)
+                    }
+                    HStack(spacing: 3) {
+                        Text(workout.heartRate > 0 ? String(Int(workout.heartRate.rounded())) : "––")
+                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                        Image(systemName: "heart.fill")
+                            .font(.caption2)
+                            .foregroundStyle(WatchTheme.heart)
+                    }
+                    .fixedSize()
                 }
-                HStack(spacing: 3) {
-                    Text(workout.heartRate > 0 ? String(Int(workout.heartRate.rounded())) : "––")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                    Image(systemName: "heart.fill")
-                        .font(.caption2)
-                        .foregroundStyle(WatchTheme.heart)
-                }
-                .padding(.top, 2)
+                .padding(.horizontal, 8)
             }
             .shadow(color: .black.opacity(0.6), radius: 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -734,6 +741,7 @@ private struct WatchMapRunView: View {
                 Text(status.headline)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .foregroundStyle(.white)
@@ -750,6 +758,39 @@ private struct WatchMapRunView: View {
         }
         let index = route.cumulativeDistances.firstIndex { $0 >= progress } ?? coordinates.count - 1
         return (Array(coordinates[...index]), Array(coordinates[index...]))
+    }
+}
+
+/// The runner on the map, with a beam that shows which way the Watch is held. At a corner the
+/// runner turns until the beam lies on the route.
+private struct RunnerDot: View {
+    @ObservedObject var compass: Compass
+    let mapHeading: Double
+
+    var body: some View {
+        ZStack {
+            if let heading = compass.heading {
+                Beam()
+                    .fill(LinearGradient(colors: [Color(red: 0.6, green: 0.8, blue: 1), Color(red: 0.6, green: 0.8, blue: 1).opacity(0.1)], startPoint: .center, endPoint: .top))
+                    .frame(width: 84, height: 84)
+                    .rotationEffect(.degrees(heading - mapHeading))
+            }
+            Circle().fill(WatchTheme.blue).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
+        }
+        .frame(width: 84, height: 84)
+        .allowsHitTesting(false)
+    }
+
+    /// A wedge from the middle up, 50 degrees wide.
+    private struct Beam: Shape {
+        func path(in rect: CGRect) -> Path {
+            let middle = CGPoint(x: rect.midX, y: rect.midY)
+            var path = Path()
+            path.move(to: middle)
+            path.addArc(center: middle, radius: rect.width / 2, startAngle: .degrees(-115), endAngle: .degrees(-65), clockwise: false)
+            path.closeSubpath()
+            return path
+        }
     }
 }
 
