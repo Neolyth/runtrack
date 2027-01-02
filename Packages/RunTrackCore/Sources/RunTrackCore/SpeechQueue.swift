@@ -12,11 +12,17 @@ public struct SpeechQueue: Sendable {
         public var expires: Date
         /// How often speaking this line broke off after it had begun.
         public var breaks = 0
+        /// Has to be heard right now, as "turn left now" does. It cuts short anything less pressing.
+        public var urgent: Bool
 
-        public init(_ text: String, source: Source, added: Date, goodFor seconds: TimeInterval) {
+        /// Urgent lines go first, then directions, then the coach.
+        fileprivate var rank: Int { urgent ? 2 : source == .route ? 1 : 0 }
+
+        public init(_ text: String, source: Source, added: Date, goodFor seconds: TimeInterval, urgent: Bool = false) {
             self.text = text
             self.source = source
             self.added = added
+            self.urgent = urgent
             expires = added.addingTimeInterval(seconds)
         }
     }
@@ -27,7 +33,7 @@ public struct SpeechQueue: Sendable {
 
     public var isEmpty: Bool { waiting.isEmpty }
 
-    /// Adds lines that belong together. With `replacing`, what the same source still had waiting
+    /// Adds lines that belong together, behind what matters as much and ahead of what matters less. With `replacing`, what the same source still had waiting
     /// is dropped, as when a new step begins. Returns the dropped lines.
     @discardableResult
     public mutating func add(_ lines: [Line], replacing: Bool = false) -> [Line] {
@@ -36,14 +42,21 @@ public struct SpeechQueue: Sendable {
             dropped = waiting.filter { $0.source == source }
             waiting.removeAll { $0.source == source }
         }
-        waiting += lines
+        for line in lines {
+            waiting.insert(line, at: waiting.firstIndex { $0.rank < line.rank } ?? waiting.endIndex)
+        }
         return dropped
     }
 
-    /// Puts a line that could not be spoken back at the front. A line that broke off twice is given up.
+    /// Whether something waiting is too pressing to let this line finish.
+    public func interrupts(_ current: Line) -> Bool {
+        !current.urgent && waiting.contains { $0.urgent }
+    }
+
+    /// Puts a line that could not be spoken back, ahead of others that matter as much. A line that broke off twice is given up.
     public mutating func putBack(_ line: Line) {
         guard line.breaks < 2 else { return }
-        waiting.insert(line, at: 0)
+        waiting.insert(line, at: waiting.firstIndex { $0.rank <= line.rank } ?? waiting.endIndex)
     }
 
     /// Takes the next line still worth saying, and says which ones had become too old.
@@ -57,6 +70,14 @@ public struct SpeechQueue: Sendable {
 }
 
 extension GuidanceCue {
+    /// Whether the runner has to hear it at once, even in the middle of another sentence.
+    public var isUrgent: Bool {
+        switch self {
+        case .now, .wrongWay: return true
+        default: return false
+        }
+    }
+
     /// For how many seconds the cue is still true. "Turn left now" is wrong a moment later.
     public var goodFor: TimeInterval {
         switch self {
