@@ -15,7 +15,7 @@ public struct MapFraming: Equatable, Sendable {
     /// Where on the screen the runner and the end of the stretch sit, from the top (0...1).
     /// The numbers above and below leave about this band free.
     static let runnerFromTop = 0.79
-    static let stretchEndFromTop = 0.42
+    static let stretchEndFromTop = 0.47
     /// MapKit puts the map's center in the middle of the part below the clock, not of the screen.
     static let centerFromTop = 0.61
 
