@@ -224,7 +224,7 @@ final class RouteAdaptTests: XCTestCase {
         let route = Route(name: "North", points: line([(0, 0), (0, 1000)]), isLoop: false, source: "test")
         let query = OverpassPaths.query(around: route)
         XCTAssertTrue(query.contains("around:500,50.00000,8.00000"), query)
-        XCTAssertTrue(query.contains("out skel qt;"))
+        XCTAssertTrue(query.contains("out body qt;"))
 
         // Way 1 is a straight line of 5 nodes (3 in the middle only shape it); way 2 branches off at node 3.
         var elements: [String] = []

@@ -23,7 +23,8 @@ public enum TurnDetector {
 
     /// Finds the clear turns of a route: sharp changes of direction at least `minimumGap`
     /// meters apart. Gentle curves spread over a long stretch are not turns.
-    public static func detectTurns(in route: Route, minimumGap: Double = 30) -> [RouteManeuver] {
+    /// With `keepsSwaps` a right right after a left stays a turn of its own.
+    public static func detectTurns(in route: Route, minimumGap: Double = 30, keepsSwaps: Bool = false) -> [RouteManeuver] {
         let d = route.cumulativeDistances
         guard route.points.count > 2 else { return [] }
         var candidates: [(index: Int, change: Double)] = []
@@ -46,7 +47,7 @@ public enum TurnDetector {
             group = []
         }
         for candidate in candidates {
-            if let last = group.last, d[candidate.index] - d[last.index] > 15 { flush() }
+            if let last = group.last, d[candidate.index] - d[last.index] > 15 || (keepsSwaps && last.change * candidate.change < 0) { flush() }
             group.append(candidate)
         }
         flush()

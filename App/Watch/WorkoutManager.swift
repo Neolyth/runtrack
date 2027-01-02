@@ -104,6 +104,9 @@ final class WorkoutManager: NSObject, ObservableObject {
                 guide = demo.guide
                 guidance = demo.guide.status
                 trail = demo.fixes.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+                if let last = demo.fixes.last, let before = demo.fixes.dropLast(3).last {
+                    runningCourse = before.geoPoint.bearing(to: last.geoPoint)
+                }
                 distanceMeters = demo.guide.status.progressMeters
                 heartRate = 148
                 demoElapsed = demo.guide.status.progressMeters / 3
