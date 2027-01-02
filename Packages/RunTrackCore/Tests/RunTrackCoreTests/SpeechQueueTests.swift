@@ -36,6 +36,24 @@ final class SpeechQueueTests: XCTestCase {
         XCTAssertEqual(queue.waiting.map(\.text), ["turn left", "feedback", "new step"])
     }
 
+    /// From the run of 2 January 2027: "turn right now" came one second into a heart rate warning,
+    /// waited behind it for 6 seconds and was dropped.
+    func testTurnCutsInOnTheCoach() {
+        var queue = SpeechQueue()
+        let heart = line("heart rate", goodFor: 12)
+        queue.add([line("split"), line("step")])
+        queue.add([line("in 200 meters", .route)])
+        XCTAssertFalse(queue.interrupts(heart))
+        let turn = SpeechQueue.Line("turn right now", source: .route, added: t0, goodFor: 6, urgent: true)
+        queue.add([turn])
+        XCTAssertTrue(queue.interrupts(heart))
+        XCTAssertFalse(queue.interrupts(turn))
+        XCTAssertEqual(queue.waiting.map(\.text), ["turn right now", "in 200 meters", "split", "step"])
+        // The cut-off coach line comes back after the directions, before later coach lines.
+        queue.putBack(heart)
+        XCTAssertEqual(queue.waiting.map(\.text), ["turn right now", "in 200 meters", "heart rate", "split", "step"])
+    }
+
     func testPutBackComesFirstUntilItBrokeOffTwice() {
         var queue = SpeechQueue()
         queue.add([line("b")])

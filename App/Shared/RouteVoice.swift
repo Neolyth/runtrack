@@ -21,7 +21,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
     private var synthesizer = AVSpeechSynthesizer()
     private var queue = SpeechQueue()
     /// The sentence handed to the synthesizer, until it is finished.
-    private var current: (line: SpeechQueue.Line, utterance: AVSpeechUtterance, started: Bool)?
+    private var current: (line: SpeechQueue.Line, utterance: AVSpeechUtterance, started: Bool, cut: Bool)?
     /// Fires when the current sentence takes too long to start or to finish.
     private var watchdog: DispatchWorkItem?
     /// Set while waiting to try again after speech was held up.
@@ -103,7 +103,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     func announce(_ cue: GuidanceCue) {
         tap(for: cue)
-        say([cue.spokenText], source: .route, goodFor: cue.goodFor, replacing: false)
+        say([cue.spokenText], source: .route, goodFor: cue.goodFor, urgent: cue.isUrgent, replacing: false)
     }
 
     /// Lines from the coach (next step, pace, heart rate, splits), worth hearing for `goodFor` seconds.
@@ -112,15 +112,26 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         say(lines, source: .coach, goodFor: goodFor, replacing: newStep)
     }
 
-    private func say(_ texts: [String], source: SpeechQueue.Source, goodFor: TimeInterval, replacing: Bool) {
+    private func say(_ texts: [String], source: SpeechQueue.Source, goodFor: TimeInterval, urgent: Bool = false, replacing: Bool) {
         guard Self.isEnabled, !texts.isEmpty else { return }
         onMain {
             let now = Date()
             for text in texts { RunLog.shared.event("say", ["text": text, "queued": self.queue.waiting.count + (self.current == nil ? 0 : 1)]) }
-            let dropped = self.queue.add(texts.map { SpeechQueue.Line($0, source: source, added: now, goodFor: goodFor) }, replacing: replacing)
+            let dropped = self.queue.add(texts.map { SpeechQueue.Line($0, source: source, added: now, goodFor: goodFor, urgent: urgent) }, replacing: replacing)
             self.logDropped(dropped, why: "new step")
             if self.retry == nil { self.speakNext() }
+            self.cutInIfNeeded()
         }
+    }
+
+    /// Breaks off the sentence being spoken when a turn cannot wait for its end.
+    private func cutInIfNeeded() {
+        guard let current, !current.cut, queue.interrupts(current.line) else { return }
+        self.current?.cut = true
+        RunLog.shared.event("cut", ["text": current.line.text])
+        // The synthesizer reports the sentence as cancelled, and then the turn is next.
+        watch(for: 1)
+        synthesizer.stopSpeaking(at: .immediate)
     }
 
     func stop() {
@@ -161,7 +172,7 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
         utterance.voice = Self.voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.prefersAssistiveTechnologySettings = false
-        current = (line, utterance, false)
+        current = (line, utterance, false, false)
         watch(for: startLimit)
         synthesizer.speak(utterance)
     }
@@ -212,23 +223,31 @@ final class RouteVoice: NSObject, AVSpeechSynthesizerDelegate {
             if !self.hasSpoken { fields["warm"] = ((self.warmSeconds ?? -1) * 10).rounded() / 10 }
             self.hasSpoken = true
             RunLog.shared.event("speaking", fields)
+            // It was told to stop: the short wait for that stays.
+            if self.current?.cut == true { return }
             // Twice as long as the slowest sentence needs.
             self.watch(for: 6 + Double(line.text.count) / 7)
         }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        sentenceEnded(utterance)
+        sentenceEnded(utterance, cancelled: false)
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        sentenceEnded(utterance)
+        sentenceEnded(utterance, cancelled: true)
     }
 
-    private func sentenceEnded(_ utterance: AVSpeechUtterance) {
+    private func sentenceEnded(_ utterance: AVSpeechUtterance, cancelled: Bool) {
         onMain {
             guard self.current?.utterance === utterance else { return }
             self.watchdog?.cancel()
+            // A cut-off coach line is said again if it is still worth it. A cut-off direction is
+            // not: the turn that cut in is the newer word.
+            if cancelled, self.current?.cut == true, var line = self.current?.line, line.source == .coach {
+                line.breaks += 1
+                self.queue.putBack(line)
+            }
             self.current = nil
             self.speakNext()
         }
