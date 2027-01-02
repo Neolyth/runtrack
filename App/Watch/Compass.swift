@@ -14,7 +14,7 @@ final class Compass: NSObject, ObservableObject, CLLocationManagerDelegate {
         super.init()
         manager.delegate = self
         manager.headingFilter = 3
-        if WorkoutManager.isDemo { heading = 205 }
+        if WorkoutManager.isDemo { heading = 130 }
     }
 
     func start() {

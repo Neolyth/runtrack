@@ -630,6 +630,7 @@ private struct WatchMapRunView: View {
             }
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+        .mapControls {}
         .onChange(of: workout.trail.count) { followRunner() }
         .onChange(of: workout.runningCourse) { followRunner() }
     }
@@ -662,18 +663,22 @@ private struct WatchMapRunView: View {
                     stepChip(guide, step: step)
                 }
                 Spacer(minLength: 0)
-                if let status = workout.guidance {
-                    turnChip(status)
+                // One row, so the runner's dot just above it stays in sight.
+                HStack(spacing: 8) {
+                    if let status = workout.guidance {
+                        turnChip(status)
+                    }
+                    HStack(spacing: 3) {
+                        Text(workout.heartRate > 0 ? String(Int(workout.heartRate.rounded())) : "––")
+                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                        Image(systemName: "heart.fill")
+                            .font(.caption2)
+                            .foregroundStyle(WatchTheme.heart)
+                    }
+                    .fixedSize()
                 }
-                HStack(spacing: 3) {
-                    Text(workout.heartRate > 0 ? String(Int(workout.heartRate.rounded())) : "––")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                    Image(systemName: "heart.fill")
-                        .font(.caption2)
-                        .foregroundStyle(WatchTheme.heart)
-                }
-                .padding(.top, 2)
+                .padding(.horizontal, 8)
             }
             .shadow(color: .black.opacity(0.6), radius: 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -736,6 +741,7 @@ private struct WatchMapRunView: View {
                 Text(status.headline)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .foregroundStyle(.white)
@@ -765,7 +771,7 @@ private struct RunnerDot: View {
         ZStack {
             if let heading = compass.heading {
                 Beam()
-                    .fill(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0)], startPoint: .center, endPoint: .top))
+                    .fill(LinearGradient(colors: [Color(red: 0.6, green: 0.8, blue: 1), Color(red: 0.6, green: 0.8, blue: 1).opacity(0.1)], startPoint: .center, endPoint: .top))
                     .frame(width: 84, height: 84)
                     .rotationEffect(.degrees(heading - mapHeading))
             }

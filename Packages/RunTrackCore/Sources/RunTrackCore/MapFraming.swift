@@ -14,13 +14,15 @@ public struct MapFraming: Equatable, Sendable {
     public static let shortestStretch = 60.0
     /// Where on the screen the runner and the end of the stretch sit, from the top (0...1).
     /// The numbers above and below leave about this band free.
-    static let runnerFromTop = 0.76
-    static let stretchEndFromTop = 0.34
+    static let runnerFromTop = 0.79
+    static let stretchEndFromTop = 0.42
+    /// MapKit puts the map's center in the middle of the part below the clock, not of the screen.
+    static let centerFromTop = 0.61
 
     public init(runner: GeoPoint, course: Double, guidance: GuidanceStatus?) {
         let stretch = Self.stretch(for: guidance, from: runner)
         heightMeters = stretch / (Self.runnerFromTop - Self.stretchEndFromTop)
-        center = runner.moved(meters: heightMeters * (Self.runnerFromTop - 0.5), bearing: course)
+        center = runner.moved(meters: heightMeters * (Self.runnerFromTop - Self.centerFromTop), bearing: course)
     }
 
     /// Meters ahead that must be visible.
@@ -34,7 +36,7 @@ public struct MapFraming: Equatable, Sendable {
         wanted = guidance.metersToNextTurn ?? guidance.remainingMeters
         // Two turns in quick succession are shown together.
         if let following = guidance.metersToFollowingTurn, following - wanted <= 40 { wanted = following }
-        return min(longestStretch, max(shortestStretch, wanted * 1.1))
+        return min(longestStretch, max(shortestStretch, wanted * 1.05))
     }
 
     /// The camera distance at which MapKit shows `heightMeters` from bottom to top, looking straight

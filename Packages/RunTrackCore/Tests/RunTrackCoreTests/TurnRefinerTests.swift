@@ -103,10 +103,10 @@ final class TurnRefinerTests: XCTestCase {
 
     func testMapReachesToTheNextCorner() {
         func stretch(_ s: GuidanceStatus?) -> Double { MapFraming.stretch(for: s, from: origin) }
-        XCTAssertEqual(stretch(status(next: 100)), 110, accuracy: 0.1)
+        XCTAssertEqual(stretch(status(next: 100)), 105, accuracy: 0.1)
         XCTAssertEqual(stretch(status(next: 900)), 200, "a long straight shows 200 m")
         XCTAssertEqual(stretch(status(next: 8)), 60, "not closer than 60 m")
-        XCTAssertEqual(stretch(status(next: 80, following: 110)), 121, accuracy: 0.1, "two quick turns are shown together")
+        XCTAssertEqual(stretch(status(next: 80, following: 110)), 115.5, accuracy: 0.1, "two quick turns are shown together")
         XCTAssertEqual(stretch(nil), 200)
     }
 
@@ -115,8 +115,8 @@ final class TurnRefinerTests: XCTestCase {
         // The center lies ahead of the runner, in the direction they run.
         XCTAssertEqual(origin.bearing(to: framing.center), 90, accuracy: 1)
         let ahead = origin.distance(to: framing.center)
-        XCTAssertEqual(ahead / framing.heightMeters, 0.26, accuracy: 0.01)
+        XCTAssertEqual(ahead / framing.heightMeters, 0.18, accuracy: 0.01)
         XCTAssertLessThan(150 - ahead, framing.heightMeters / 2, "the corner is on the map")
-        XCTAssertLessThan(framing.heightMeters, 500)
+        XCTAssertLessThan(framing.heightMeters, 550)
     }
 }
